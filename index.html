@@ -24171,7 +24171,7 @@ function statusPick(u,foes,ally,env){
   if((oppArch==="stall"||oppArch==="disruption")&&f==="b")score+=12;
   if(f==="hazard"){const kind=a[0],hz=env.hazards[1-u.s];if(kind==="rock"&&!hz.rock)score+=88;else if(kind==="spikes"&&hz.spikes<3)score+=58+hz.spikes*8;else if(kind==="toxic"&&hz.toxic<2)score+=hz.toxic?42:70;else if(kind==="web"&&!hz.web)score+=66;if(arch==="stall"||arch==="disruption")score+=10}
   else if(f==="clearhazard"){const own=env.hazards[u.s],ownCount=(own.rock?1:0)+own.spikes+own.toxic+(own.web?1:0);if(ownCount)score+=Math.min(110,55+ownCount*16);score-=defogNet(u.s,env).foe*10}
-  else if(f==="prot"){if(!u.prot2){const _pt=protThreat(u,foes,env);score+=(hpr<.25?105:hpr<.4?75:hpr<.58?35:0)+(_pt.ko?(hpr>=.5?62:30):0)+(_pt.stall?45:0)}}
+  else if(f==="prot"){if(!u.prot2){const _pt=protThreat(u,foes,env);/* 우리 순풍으로 선공 우위가 남았고 공격이 가능하면, 급사 방지·상대 순풍 시간끌기가 아닌 방어로 턴을 버리지 않는다. */if(sd.tw>1&&!env.tr&&!env.side[1-u.s]?.tw&&normalEdge>=.5&&ownChoice&&ownChoice.m&&ownChoice.m.c!=="x"&&!_pt.ko&&!_pt.stall)continue;score+=(hpr<.25?105:hpr<.4?75:hpr<.58?35:0)+(_pt.ko?(hpr>=.5?62:30):0)+(_pt.stall?45:0)}}
   else if(f==="hh"){if(ally&&!(allyChoice&&allyChoice.m&&chargesNow(ally,allyChoice.m))&&supportActsBefore(u,m,ally,foes,env)){const av=allyChoice?.v||0,ov=ownChoice?.v||0;score+=av>ov*1.12?82:av>ov?65:18}}
   else if(f==="fm"){if(ally&&!sd.fm){const bulk=u.stats.hp+u.stats.def+u.stats.spd,allyBulk=ally.stats.hp+ally.stats.def+ally.stats.spd;score+=bulk>=allyBulk?52:18}}
   else if(f==="tw"){
