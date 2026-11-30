@@ -59,3 +59,32 @@ test('queued actions keep a living active target and safely fall back when its s
 test('the action loop refreshes stale single-target references before resolving the move', () => {
   assert.match(app, /resolveActionTarget\(x\.c\.t,x\.c\._slot,foes\)/);
 });
+
+test('observed item and ability immunities are remembered for the same opponent', () => {
+  const ai = loadAI();
+  const env = {};
+  const target = { id: 'opponent-1', hpNow: 100, ability: '부유', item: null, type: ['전기', '고스트'] };
+  const move = { n: '지진', t: '땅' };
+  assert.equal(ai.rememberImmunity(env, target, move), true);
+  assert.equal(ai.knowsImmunity(env, target, move), true);
+});
+
+test('remembered immunity expires when the relevant item, ability, or typing changes', () => {
+  const ai = loadAI();
+  const env = {};
+  const target = { id: 'opponent-2', ability: null, item: '풍선', type: ['물'] };
+  const move = { n: '지진', t: '땅' };
+  ai.rememberImmunity(env, target, move);
+  assert.equal(ai.knowsImmunity(env, target, move), true);
+  target.item = null;
+  assert.equal(ai.knowsImmunity(env, target, move), false);
+  target.item = '풍선';
+  target.type = ['물', '비행'];
+  assert.equal(ai.knowsImmunity(env, target, move), false);
+});
+
+test('move selection consults learned immunity and battle execution records observed immunity', () => {
+  assert.match(app, /knowsImmunity\(env,t,m\)&&immune\(t,m\)/);
+  assert.match(app, /rememberImmunity\(env,d,m\)/);
+  assert.match(app, /_aiMemory:new Map\(\)/);
+});
