@@ -38,3 +38,24 @@ test('single-target moves and missing target data are not incorrectly rejected',
 test('battle move selection skips an all-immune spread move before scoring it', () => {
   assert.match(app, /if\(spread&&globalThis\.PPL_BATTLE_AI\?\.skipSpreadMoveWhenNoEffectiveTargets\(vals\)\)continue/);
 });
+
+test('queued single-target actions follow the replacement in the original battle slot', () => {
+  const ai = loadAI();
+  const original = { hpNow: 0 };
+  const replacement = { hpNow: 80 };
+  const other = { hpNow: 70 };
+  assert.equal(ai.resolveActionTarget(original, 0, [replacement, other]), replacement);
+});
+
+test('queued actions keep a living active target and safely fall back when its slot is gone', () => {
+  const ai = loadAI();
+  const target = { hpNow: 50 };
+  const fallback = { hpNow: 60 };
+  assert.equal(ai.resolveActionTarget(target, 0, [target, fallback]), target);
+  assert.equal(ai.resolveActionTarget({ hpNow: 0 }, 8, [fallback]), fallback);
+  assert.equal(ai.resolveActionTarget({ hpNow: 0 }, 0, []), null);
+});
+
+test('the action loop refreshes stale single-target references before resolving the move', () => {
+  assert.match(app, /resolveActionTarget\(x\.c\.t,x\.c\._slot,foes\)/);
+});
