@@ -4477,7 +4477,7 @@ const DRAIN_MOVES={"흡수":.5,"메가드레인":.5,"흡혈":.5,"기가드레인
 const SELF_HP_COST={"깜짝헤드":.5,"철제광선":.5};
 /* 0.67.1: 철제광선은 상대가 보호해도 사용자가 최대 HP의 절반을 잃는다(보호에 막힌 경우의 반동). */
 const COST_EVEN_IF_PROTECTED=new Set(["철제광선"]);
-function protectedSelfCost(u,m,log){if(!COST_EVEN_IF_PROTECTED.has(m.n)||!SELF_HP_COST[m.n]||u.hpNow<=0)return;const c=Math.max(1,Math.ceil(u.stats.hp*SELF_HP_COST[m.n]));u.hpNow=Math.max(0,u.hpNow-c);log.push(u.name+"은(는) "+m.n+"의 반동으로 "+c+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}
+function protectedSelfCost(u,m,log){if(!COST_EVEN_IF_PROTECTED.has(m.n)||!SELF_HP_COST[m.n]||u.hpNow<=0||hasAbility(u,"매직가드",CUR_ENV))return;const c=Math.max(1,Math.ceil(u.stats.hp*SELF_HP_COST[m.n]));u.hpNow=Math.max(0,u.hpNow-c);log.push(u.name+"은(는) "+m.n+"의 반동으로 "+c+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}
 const RAMPAGE_MOVES=new Set(["난동부리기","꽃잎댄스","역린"]);
 const BIND_MOVES=new Set(["조이기","김밥말이","회오리불꽃","껍질끼우기","모래지옥","마그마스톰","엉겨붙기","집게덫","썬더프리즌","바다회오리"]);
 const TRAP_ONLY_MOVES=new Set(["그림자꿰매기","앵커샷","사우전드웨이브"]);
@@ -4573,7 +4573,7 @@ function afterHit(u,m,moveHit,tg,env,log){if(env)env._mb=null;PPX.afterMove(env,
   else if(!u.rampage)u.rampage={n:m.n,left:rand(1,2)};
   else{u.rampage.left--;if(u.rampage.left<=0){u.rampage=null;if(!(u.conf>0)){u.conf=rand(1,4);log.push(u.name+"은(는) 날뛴 탓에 혼란에 빠졌다!")}}}
  }
- if(moveHit&&SELF_HP_COST[m.n]&&u.hpNow>0){const c=Math.max(1,Math.ceil(u.stats.hp*SELF_HP_COST[m.n]));u.hpNow=Math.max(0,u.hpNow-c);log.push(u.name+"은(는) "+m.n+"의 반동으로 "+c+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}
+ if(moveHit&&SELF_HP_COST[m.n]&&u.hpNow>0&&!hasAbility(u,"매직가드",env)){const c=Math.max(1,Math.ceil(u.stats.hp*SELF_HP_COST[m.n]));u.hpNow=Math.max(0,u.hpNow-c);log.push(u.name+"은(는) "+m.n+"의 반동으로 "+c+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}
  if(moveHit&&(BIND_MOVES.has(m.n)||TRAP_ONLY_MOVES.has(m.n)||m.n==="물고버티기")){
   tg.forEach(d=>{if(!d||d.hpNow<=0||d.trap||u.hpNow<=0||(d.type||[]).includes("고스트"))return;
    const chip=BIND_MOVES.has(m.n);d.trap={src:u,name:m.n,turns:chip?rand(4,5):999,chip};
