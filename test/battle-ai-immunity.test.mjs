@@ -88,3 +88,15 @@ test('move selection consults learned immunity and battle execution records obse
   assert.match(app, /rememberImmunity\(env,d,m\)/);
   assert.match(app, /_aiMemory:new Map\(\)/);
 });
+
+test('double-battle coordination checks for a likely KO before redirecting the partner', () => {
+  assert.match(app, /function coordinateDoubleTarget\(A,foes,env,acts,s\)/);
+  assert.match(app, /firstExpected<target\.hpNow\*1\.08/);
+  assert.match(app, /if\(best\)second\.c\.t=best\.target/);
+  assert.match(app, /coordinateFocusPunch\(A,foes,env,acts,s\);coordinateDoubleTarget\(A,foes,env,acts,s\)/);
+});
+
+test('double-battle target coordination avoids spread, forced, and locked actions', () => {
+  assert.match(app, /!a\.c\.m\.a&&!a\.c\.forced&&!a\.u\.lock&&!a\.u\.chargeMove&&!a\.u\.rampage/);
+  assert.match(app, /if\(first\.pr===second\.pr&&!!first\.qd===!!second\.qd&&!!first\.stl===!!second\.stl&&speed\(first\)===speed\(second\)\)return/);
+});
