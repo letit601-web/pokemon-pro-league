@@ -17,7 +17,8 @@ test("Wishiwashi form base stats switch and restore without treating level stats
   assert.notEqual(schoolingFormBaseStats(solo, false).atk, schoolingFormBaseStats(solo, true).atk);
 
   assert.match(app, /function syncSchoolingForm\(p,log,env=CUR_ENV\).*p\._schoolingBaseStats=clone\(p\.baseStats\|\|/);
-  assert.match(app, /schoolingFormBaseStats\(p\._schoolingBaseStats,school\)/);
+  assert.match(app, /function schoolingFormBaseStats\(baseStats,school\)/);
+  assert.match(app, /levelStats\(schoolingFormBaseStats\(p\._schoolingBaseStats,school\),p\.level,p\.nature\)/);
   assert.match(app, /Number\(p\.level\)\|\|1\)>=20&&p\.hpNow>p\.stats\.hp\/4/);
   assert.match(app, /if\(dex===746\).*폼체인지 · 어군/);
 });
