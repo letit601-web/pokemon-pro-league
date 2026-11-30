@@ -1,5 +1,33 @@
 /* Battle-action prediction helpers used by move-selection heuristics. */
 globalThis.PPL_BATTLE_AI = Object.freeze({
+  rememberImmunity(env, target, move) {
+    if (!env || !target || !move || !move.n) return false;
+    if (!(env._aiMemory instanceof Map)) env._aiMemory = new Map();
+    const key = target.id ?? target;
+    let learned = env._aiMemory.get(key);
+    if (!learned) {
+      learned = new Map();
+      env._aiMemory.set(key, learned);
+    }
+    learned.set(move.n, {
+      moveType: move.t,
+      ability: target.ability || null,
+      item: target.item || null,
+      types: [...(target.type || [])]
+    });
+    return true;
+  },
+  knowsImmunity(env, target, move) {
+    if (!env || !(env._aiMemory instanceof Map) || !target || !move) return false;
+    const key = target.id ?? target;
+    const learned = env._aiMemory.get(key);
+    const fact = learned && learned.get(move.n);
+    if (!fact || fact.moveType !== move.t) return false;
+    if (fact.ability !== (target.ability || null) || fact.item !== (target.item || null)) return false;
+    const currentTypes = target.type || [];
+    return fact.types.length === currentTypes.length
+      && fact.types.every((type, index) => type === currentTypes[index]);
+  },
   skipSpreadMoveWhenNoEffectiveTargets(targetResults) {
     // Never spend a turn on a spread attack that cannot damage any opponent.
     // This also prevents repeated Earthquake into Flying / Levitate / Air Balloon teams.
