@@ -1,5 +1,93 @@
 /* Battle-action prediction helpers used by move-selection heuristics. */
 globalThis.PPL_BATTLE_AI = Object.freeze({
+  preferSecondaryAttack(statusMoveChance, attackStatusChance, damageFraction = 0) {
+    const direct = Math.max(0, Math.min(1, Number(statusMoveChance) || 0));
+    const proc = Math.max(0, Math.min(1, Number(attackStatusChance) || 0));
+    const damage = Math.max(0, Math.min(1, Number(damageFraction) || 0));
+    // Compare both choices on expected status value; the damaging move adds chip value too.
+    return proc * (1 + damage) >= direct;
+  },
+  preferStatusAction(statusUtility, attackUtility, margin = 1.05) {
+    const status = Math.max(0, Number(statusUtility) || 0);
+    const attack = Math.max(0, Number(attackUtility) || 0);
+    const required = Math.max(1, Number(margin) || 1.05);
+    // Status moves must beat the best legal attack by a small margin to avoid overly passive turns.
+    return status >= attack * required;
+  },
+  expectedRecoveryValue({ maxHp = 1, currentHp = maxHp, healAmount = 0, incomingDamage = 0, accuracy = 1, actionBeforeDamage = true, stayProbability = 1, valuePerHp = 0.4 } = {}) {
+    const hp = Math.max(1, Number(maxHp) || 1);
+    const current = Math.max(0, Math.min(hp, Number(currentHp) || 0));
+    const heal = Math.max(0, Number(healAmount) || 0);
+    const incoming = Math.max(0, Number(incomingDamage) || 0);
+    const hit = Math.max(0, Math.min(1, Number(accuracy) || 0));
+    const stay = Math.max(0, Math.min(1, Number(stayProbability) || 0));
+    const scale = Math.max(0, Number(valuePerHp) || 0);
+    if (current >= hp || heal <= 0 || (!actionBeforeDamage && incoming >= current)) return 0;
+    const withoutHeal = Math.max(0, current - incoming);
+    const withHeal = actionBeforeDamage ? Math.max(0, Math.min(hp, current + heal) - incoming) : Math.min(hp, current - incoming + heal);
+    return Math.max(0, withHeal - withoutHeal) * hit * stay * scale;
+  },
+  expectedSwitchValue({ outgoingDamage = 0, incomingDamage = 0, currentHp = 0, maxHp = 1, entryDamage = 0, tacticalBonus = 0 } = {}) {
+    const hp = Math.max(1, Number(maxHp) || 1);
+    const ratio = Math.max(0, Math.min(1, Number(currentHp) / hp || 0));
+    return (Number(outgoingDamage) || 0) - (Number(incomingDamage) || 0) * 0.92 + ratio * 18
+      - (Number(entryDamage) || 0) * 0.72 + (Number(tacticalBonus) || 0);
+  },
+  expectedSetupValue({ boostValue = 0, currentHp = 1, maxHp = 1, incomingDamage = 0, horizon = 2, discount = 0.5 } = {}) {
+    const value = Math.max(0, Number(boostValue) || 0);
+    const hp = Math.max(1, Number(maxHp) || 1);
+    const current = Math.max(0, Number(currentHp) || 0);
+    const incoming = Math.max(0, Number(incomingDamage) || 0);
+    const turns = Math.max(1, Math.min(4, Math.floor(Number(horizon) || 2)));
+    const decay = Math.max(0, Math.min(1, Number(discount) || 0));
+    const ratio = current / hp;
+    if (!value || ratio < 0.25 || incoming >= current * 1.25) return 0;
+    const survival = ratio > 0.78 ? 1 : ratio > 0.58 ? 0.82 : ratio > 0.4 ? 0.48 : 0.1;
+    const pressure = incoming > current * 0.72 ? 0.22 : incoming > current * 0.48 ? 0.56 : 1;
+    const horizonValue = Array.from({ length: turns }, (_, turn) => Math.pow(decay, turn)).reduce((sum, weight) => sum + weight, 0);
+    return value * survival * pressure * horizonValue;
+  },
+  expectedAilmentValue({ status, outgoingDamage = 0, maxHp = 1, currentHp = maxHp, physical = false, speedOrderShift = 0, toxic = false, sleepTalk = false, earlyBird = false, fireThaw = false, burnBoostsAttack = false, poisonHeals = false, residualBlocked = false, accuracy = 1, strategicFactor = 1, stayProbability = 1, horizon = 3, discount = 0.85 } = {}) {
+    const threat = Math.max(0, Number(outgoingDamage) || 0);
+    const hp = Math.max(1, Number(maxHp) || 1);
+    const hit = Math.max(0, Math.min(1, Number(accuracy) || 0));
+    const strategy = Math.max(0.5, Math.min(1.75, Number(strategicFactor) || 1));
+    const stay = Math.max(0, Math.min(1, Number(stayProbability) || 0));
+    const turns = Math.max(1, Math.min(5, Math.floor(Number(horizon) || 3)));
+    const decay = Math.max(0, Math.min(1, Number(discount) || 0));
+    const orderShift = Math.max(-1, Math.min(1, Number(speedOrderShift) || 0));
+    let value = 0, remainingHp = Math.max(0, Number(currentHp) || hp);
+    const sleepDurations = earlyBird ? [0, 1, 1] : [1, 2, 3];
+    const confusionDurations = [2, 3, 4, 5];
+    for (let turn = 0; turn < turns; turn++) {
+      const weight = Math.pow(decay, turn) * Math.pow(stay, turn + 1);
+      if (status === "slp") {
+        const blocked = sleepDurations.filter(duration => duration > turn).length / sleepDurations.length;
+        value += threat * blocked * (sleepTalk ? 0.55 : 1) * weight;
+      } else if (status === "frz") {
+        if (!fireThaw) value += threat * Math.pow(0.8, turn + 1) * weight;
+      } else if (status === "par") {
+        value += threat * Math.max(0, 0.25 + orderShift * 0.18) * weight;
+      } else if (status === "brn") {
+        value += (physical ? threat * (burnBoostsAttack ? -0.5 : 0.5) : 0) * weight;
+        const residual = residualBlocked ? 0 : Math.min(remainingHp, hp / 16);
+        value += residual * weight;
+        remainingHp -= residual;
+      } else if (status === "psn") {
+        const residual = residualBlocked ? 0 : hp * (toxic ? (turn + 1) / 16 : 1 / 8);
+        if (poisonHeals) value -= Math.min(Math.max(0, hp - remainingHp), residual) * weight;
+        else {
+          const damage = Math.min(remainingHp, residual);
+          value += damage * weight;
+          remainingHp -= damage;
+        }
+      } else if (status === "cnf") {
+        const confused = confusionDurations.filter(duration => duration > turn).length / confusionDurations.length;
+        value += (threat / 3 + hp * 0.12 / 3) * confused * weight;
+      }
+    }
+    return Math.max(0, value * hit * strategy);
+  },
   encoreLocksStatusMove(target, moveDex) {
     if (!target?.encore || target.encore.t <= 0) return false;
     return moveDex[target.encore.n]?.c === "x";
