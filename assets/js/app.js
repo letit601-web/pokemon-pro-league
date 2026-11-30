@@ -4936,7 +4936,8 @@ function lowerStage(target,key,amount,source,log,env){
  if(actual<0&&opposing&&!suppressed&&target.ability==="승기")target.st.spa=Math.min(6,(target.st.spa||0)+2);
  return true;
 }
-function syncSchoolingForm(p,log,env=CUR_ENV){if(!p||+p.dex!==746)return false;if(!p._schoolingBaseStats)p._schoolingBaseStats=clone(p.baseStats||{hp:45,atk:20,def:20,spa:25,spd:25,spe:40});const school=hasAbility(p,"어군",env)&&(Number(p.level)||1)>=20&&p.hpNow>p.stats.hp/4,next=school?"school":"solo";if(p._schoolingForm===next)return false;const formBase=globalThis.PPL_BATTLE_AI.schoolingFormBaseStats(p._schoolingBaseStats,school),stats=levelStats(formBase,p.level,p.nature);p.stats={...p.stats,atk:stats.atk,def:stats.def,spa:stats.spa,spd:stats.spd,spe:stats.spe};p._schoolingForm=next;if(log)log.push(p.name+"의 어군! "+(school?"무리폼":"단독폼")+"으로 변했다.");return true}
+function schoolingFormBaseStats(baseStats,school){const base={...(baseStats||{hp:45,atk:20,def:20,spa:25,spd:25,spe:40})};return school?{...base,atk:140,def:130,spa:140,spd:135,spe:30}:base}
+function syncSchoolingForm(p,log,env=CUR_ENV){if(!p||+p.dex!==746)return false;if(!p._schoolingBaseStats)p._schoolingBaseStats=clone(p.baseStats||{hp:45,atk:20,def:20,spa:25,spd:25,spe:40});const school=hasAbility(p,"어군",env)&&(Number(p.level)||1)>=20&&p.hpNow>p.stats.hp/4,next=school?"school":"solo";if(p._schoolingForm===next)return false;const stats=levelStats(schoolingFormBaseStats(p._schoolingBaseStats,school),p.level,p.nature);p.stats={...p.stats,atk:stats.atk,def:stats.def,spa:stats.spa,spd:stats.spd,spe:stats.spe};p._schoolingForm=next;if(log)log.push(p.name+"의 어군! "+(school?"무리폼":"단독폼")+"으로 변했다.");return true}
 function syncSchoolingForms(env,log){if(!env)return;activeMons(env).forEach(p=>syncSchoolingForm(p,log,env))}
 function setAegislashForm(u,form,log){
  if(!u||+u.dex!==681||!u._aegBaseStats)return;
