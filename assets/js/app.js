@@ -4502,6 +4502,7 @@ const HIGH_CRIT_MOVES=new Set(["태권당수","칼바람","잎날가르기","불
 const ALWAYS_CRIT_MOVES=new Set(["업어후리기","얼음숨결","암흑강타","수류연타"]);
 function restoreImposterForm(u){if(!u||!u._imposterOriginal)return;const o=u._imposterOriginal;u.type=[...o.type];u.stats={...u.stats,atk:o.stats.atk,def:o.stats.def,spa:o.stats.spa,spd:o.stats.spd,spe:o.stats.spe};u.moves=[...o.moves];u.ability=o.ability;u._imposterOriginal=null;u._imposterUsed=false;if(u._ppSave){u.pp=u._ppSave;u._ppSave=null}}
 function resetVolatile(u){PPX.clearUnit(u);restoreImposterForm(u);u.taunt=0;u.encore=null;u.disabledMove=null;u.disabledUntil=0;u.yawn=0;u._protectChain=0;u.protMove=null;if(u.tox>0)u.tox=1;u.chargeMove=null;u.semiInvuln=null;u.rampage=null;u.trap=null;u.st={};u.conf=0;u.infat=null;u.lock=null;u.seedSource=null;u.saltCure=false;u._hazardsApplied=false;u.roll=null;u.uproar=null;u.fury=0;u.furyTurn=0;u.lastMove=null;u.lastDmgBy=null;u.lowTurn=0;u._curFail=undefined;u._prevFail=undefined;u._round=false;u.subHP=0;u._boost=false;u._pbKey=null;u._stDrop=false;if(u._origType){u.type=u._origType;u._origType=null}if(u._castformOriginalName){u.name=u._castformOriginalName;u._castformOriginalName=null;u.castformForm="normal"}}
+function iceFaceRestoreActive(env,log){activeMons(env).forEach(p=>{if(p._iceBroken&&p.hpNow>0&&hasAbility(p,"아이스페이스",env)){p._iceBroken=false;log.push(p.name+"의 얼음 얼굴이 눈 속에서 원래대로 돌아왔다!")}})}
 function swapIn(env,out,rep,log,msg){
  const side=out.s,team=env.teams[side],idx=team.indexOf(out),bi=team.indexOf(rep);
  if(idx<0||bi<0||rep.hpNow<=0)return false;
@@ -4513,6 +4514,7 @@ function swapIn(env,out,rep,log,msg){
  applyEntryHazards(rep,side,env,log);
  activateEntryAbility(rep,side,env,log,env.teams[1-side].slice(0,2).filter(x=>x.hpNow>0&&!x._cmd));
  syncMimicry(env,log);syncForecast(env,log);
+ if(rep._iceBroken&&rep.hpNow>0&&hasAbility(rep,"아이스페이스",env)&&weatherIs("snow",env)){rep._iceBroken=false;log.push(rep.name+"의 얼음 얼굴이 눈 속에서 원래대로 돌아왔다!")}
  return true;
 }
 function pickReplacement(u,env,excluded=[]){
@@ -6106,7 +6108,8 @@ const abxEndTurn=abxSafe(function(u,s,env,log,T){
  if(hasAbility(u,"변덕쟁이",env)){const ks=["atk","def","spa","spd","spe","acc","eva"],up=ks[Math.floor(Math.random()*ks.length)],dn=ks.filter(x=>x!==up)[Math.floor(Math.random()*6)],o1=u.st[up]||0,o2=u.st[dn]||0;u.st[up]=Math.min(6,o1+2);u._stDrop=true;u.st[dn]=Math.max(-6,o2-1);log.push(u.name+"의 변덕쟁이!");stageChangeMsgs(u.name,[[up,u.st[up]-o1],[dn,u.st[dn]-o2]]).forEach(z=>log.push(z))}
  if(hasAbility(u,"나이트메어",env)){((T&&T[1-s])||[]).slice(0,2).forEach(z=>{if(z&&z.hpNow>0&&z.ail==="slp"&&!hasAbility(z,"매직가드",env)){const dm=Math.max(1,Math.floor(z.stats.hp/8));z.hpNow=Math.max(0,z.hpNow-dm);log.push(u.name+"의 나이트메어! "+z.name+"은(는) 악몽에 시달려 "+dm+" 피해를 입었다.");if(z.hpNow<=0){z._faintCause="recoil";log.push(z.name+" 전투불능!")}}})}
  if(u._cud&&env.turn>u._cud.turn){const b=u._cud.berry;u._cud=null;log.push(u.name+"의 되새김질! "+b+"을(를) 다시 먹었다.");eatBerry(u,b,log,true)}
- if(u._iceBroken&&weatherIs("snow",env)){u._iceBroken=false;log.push(u.name+"의 얼음 얼굴이 설원에서 원래대로 돌아왔다!")}
+ /* 0.67.96: 얼음 얼굴은 날씨가 눈으로 "바뀌는 순간"과 눈 속에 "교체로 등장하는 순간"에만 복구된다(매 턴 복구 아님). */
+ if(env._iceSnowTurn!==env.turn){env._iceSnowTurn=env.turn;const _sn=weatherIs("snow",env);if(_sn&&env._iceSnowPrev===false)iceFaceRestoreActive(env,log);env._iceSnowPrev=_sn}
  if(u._perish>0){u._perish--;if(u._perish>0)log.push(u.name+"의 멸망의 카운트가 "+u._perish+"이(가) 되었다!");else{u._perish=0;u.hpNow=0;u._faintCause="recoil";log.push(u.name+"은(는) 멸망의 카운트가 0이 되어 쓰러졌다!");log.push(u.name+" 전투불능!")}}
 },null);
 const abxSwapOut=abxSafe(function(out,env,log){if(out&&(out._cmd||out._cmdBy))abxCmdRelease(out,log);
