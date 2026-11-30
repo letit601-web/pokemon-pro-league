@@ -7,6 +7,18 @@ globalThis.PPL_BATTLE_AI = Object.freeze({
       && targetResults.length > 0
       && targetResults.every(result => !(Number(result?.eff) > 0));
   },
+  resolveActionTarget(target, slot, activeTargets) {
+    if (!Array.isArray(activeTargets)) return target || null;
+    if (target && target.hpNow > 0 && activeTargets.includes(target)) return target;
+
+    // A target may faint or switch after actions were queued at turn start.
+    // Prefer the active replacement in the original battle slot, not an arbitrary first target.
+    if (Number.isInteger(slot) && slot >= 0) {
+      const replacement = activeTargets[slot];
+      if (replacement && replacement.hpNow > 0) return replacement;
+    }
+    return activeTargets.find(pokemon => pokemon && pokemon.hpNow > 0) || null;
+  },
   preferSecondaryAttack(statusMoveChance, attackStatusChance, damageFraction = 0) {
     const direct = Math.max(0, Math.min(1, Number(statusMoveChance) || 0));
     const proc = Math.max(0, Math.min(1, Number(attackStatusChance) || 0));
