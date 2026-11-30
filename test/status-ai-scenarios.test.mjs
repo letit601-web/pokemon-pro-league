@@ -85,7 +85,7 @@ function runScenario(seedValue, { userMoves, userDex = 25, userName = '전기쥐
     homeSwitches:result.log.filter(line=>line.startsWith(`${userName} 교체!`)).length,
     userReserveEntered:!!(userBench&&result.log.some(line=>line.includes(userBench.name)&&line.includes('나왔다'))),
     healingActions:result.log.filter(line=>line.startsWith(`${userName}의 HP가 `)&&line.includes('회복')).length,
-    setupActions:result.log.filter(line=>line.startsWith(`${userName}의 `)&&line.includes('능력이 올랐다')).length,
+    setupActions:result.log.filter(line=>line.startsWith(`${userName}의 `)&&/이\(가\) (?:크게 )?올랐다|이 (?:크게 )?올랐다|가 (?:크게 )?올랐다/.test(line)).length,
     reserveParalyzed:!!(foeBench&&result.log.some(line=>line.includes(foeBench.name)&&line.includes('마비 상태가 되었다'))),
     battleLog:result.log,
     userDamage: userRecordStats?.damage || 0,

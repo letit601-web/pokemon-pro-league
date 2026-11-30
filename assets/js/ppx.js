@@ -565,7 +565,7 @@ function nestedMove(user,name,o){
 }
 function nativeStatus(user,m,target,foes){
   const [f,...a]=(m.fx||"").split(",");
-  if(f==="b"){a.forEach(tok=>{const k=tok.slice(0,3);user.st[k]=clamp((user.st[k]||0)+ +tok.slice(3),-6,6)});msg(user.name+"의 능력이 올랐다!");return {hit:true}}
+  if(f==="b"){const pairs=[];a.forEach(tok=>{const k=tok.slice(0,3),o=user.st[k]||0;user.st[k]=clamp(o+ +tok.slice(3),-6,6);pairs.push([k,user.st[k]-o])});const g={};pairs.forEach(([k,v])=>{if(!v)return;const key=(v>0?"올랐다":"떨어졌다")+"|"+(Math.abs(v)>=2?"크게 ":"");(g[key]||(g[key]=[])).push(KO_STAT[BOOST_MAP[k]||k]||k)});const ms=Object.entries(g).map(([key,ks])=>{const [verb,big]=key.split("|");return user.name+"의 "+ks.join("·")+"이(가) "+big+verb+"!"});if(ms.length)ms.forEach(z=>msg(z));else msg(user.name+"의 능력은 더 이상 오르지 않는다!");return {hit:true}}
   if(f==="t"&&target){a.forEach(tok=>{lowerStage(target,tok.slice(0,3),+tok.slice(3),user,LOG,envNow())});return {hit:true}}
   if(["par","brn","slp","psn","cnf","frz"].includes(f)&&target){return {hit:applyAil(target,f,LOG,envNow().terrain)}}
   if(f==="heal"){const b=user.hpNow;user.hpNow=Math.min(user.stats.hp,user.hpNow+Math.floor(user.stats.hp/2));msg(user.name+"의 HP가 "+(user.hpNow-b)+" 회복되었다.");return {hit:true}}
