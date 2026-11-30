@@ -100,3 +100,35 @@ test('double-battle target coordination avoids spread, forced, and locked action
   assert.match(app, /!a\.c\.m\.a&&!a\.c\.forced&&!a\.u\.lock&&!a\.u\.chargeMove&&!a\.u\.rampage/);
   assert.match(app, /if\(first\.pr===second\.pr&&!!first\.qd===!!second\.qd&&!!first\.stl===!!second\.stl&&speed\(first\)===speed\(second\)\)return/);
 });
+
+test('weather setup is rewarded only when active allies can benefit from it', () => {
+  const ai = loadAI();
+  const move = { fx: 'wx,rain' };
+  const team = [{ types: ['물'], moves: [{ type: '물', category: 's' }] }];
+  const foes = [{ speed: 100 }];
+  assert.ok(ai.teamSetupMoveBonus({ move, team, foes }) > 0);
+  assert.equal(ai.teamSetupMoveBonus({ move, team, foes, weatherId: 'rain' }), -80);
+  assert.ok(ai.teamSetupMoveBonus({ move, team: [{ types: [], moves: [{ type: '불꽃', category: 's' }] }], foes }) < 0);
+});
+
+test('sand and snow setup value reflects active allies defensive typing', () => {
+  const ai = loadAI();
+  const foes = [{ speed: 100 }];
+  assert.ok(ai.teamSetupMoveBonus({ move: { fx: 'wx,sand' }, team: [{ types: ['바위'], moves: [] }], foes }) > 0);
+  assert.ok(ai.teamSetupMoveBonus({ move: { fx: 'wx,snow' }, team: [{ types: ['얼음'], moves: [] }], foes }) > 0);
+});
+
+test('trick room is favored for slower allies and avoided when it would reverse a useful room', () => {
+  const ai = loadAI();
+  const move = { fx: 'tr' };
+  const foes = [{ speed: 110 }, { speed: 120 }];
+  assert.ok(ai.teamSetupMoveBonus({ move, team: [{ speed: 50 }, { speed: 60 }], foes }) > 0);
+  assert.ok(ai.teamSetupMoveBonus({ move, team: [{ speed: 130 }, { speed: 140 }], foes }) < 0);
+  assert.ok(ai.teamSetupMoveBonus({ move, team: [{ speed: 130 }, { speed: 140 }], foes, trickRoomActive: true }) > 0);
+  assert.equal(ai.teamSetupMoveBonus({ move, team: [{ speed: 50 }, { speed: 60 }], foes, trickRoomActive: true }), -42);
+});
+
+test('move selection adds the team setup synergy score to weather and trick room choices', () => {
+  assert.match(app, /teamSetupMoveBonus\(\{move:m,team:/);
+  assert.match(app, /utility=moveUtility\(u,m,validTargets,env\)\+teamSetupBonus/);
+});
