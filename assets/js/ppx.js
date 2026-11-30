@@ -79,7 +79,7 @@ function viewMove(name){
 const gstatus=(b)=>b.ail==="psn"?(b.tox>0?"tox":"psn"):(b.ail||null);
 const Q={
   hp:(b)=>b.hpNow,maxHp:(b)=>b.stats.hp,hpRatio:(b)=>b.hpNow/Math.max(1,b.stats.hp),level:(b)=>Number(b.level)||50,
-  weightKg:(b)=>{const w=b.weightKg||b._weight||estWeight(b);return Math.max(0.1,Math.floor(w*10)/10)},
+  weightKg:(b)=>{const form=b.giratinaForm||b.shayminForm||b.hoopaForm,formWeight=globalThis.PPL_POKEMON_FORM_WEIGHT_KG?.[b.dex]?.[form],raw=b.weightKg??b._weight??formWeight??globalThis.PPL_POKEMON_WEIGHT_KG?.[b.dex],w=Number.isFinite(Number(raw))?Number(raw):estWeight(b);return Math.max(0.1,Math.floor(w*10)/10)},
   enteredThisTurn:(b)=>b.lastSwitchTurn===(envNow().turn||0)&&b.lastSwitchTurn>0,gender:(b)=>b.gender,name:(b)=>b._species||b.name,
   stat:(b,k)=>bstat(b,k),baseStat:(b,k)=>b.stats[k],stage:(b,k)=>(b.st&&b.st[BOOST_MAP[k]||k])||0,speed:(b)=>bstat(b,"spe"),
   types:(b)=>(b.type||[]).slice(),hasType:(b,t)=>(b.type||[]).includes(t),
@@ -122,7 +122,7 @@ const Q={
   extra:(b,k)=>X(b).extra[k],
   statsRaisedThisTurn:(b)=>(b._px&&b._px.raisedTurn===envNow().turn)?Object.values(b._px.raised||{}).reduce((s,v)=>s+Math.max(0,v),0):0,
 };
-/* 몸무게: 게임에 몸무게 데이터가 없어 종족값 기반 추정치를 쓴다(근사). */
+/* 실제 도감 몸무게가 없는 테스트 더미 등에 한해 종족값 기반 근사치를 보조값으로 사용한다. */
 function estWeight(b){const st=b.baseStats||b.stats;const bulk=(st.hp||50)+(st.def||50)+(st.spd||50);return Math.max(1,Math.round(bulk*bulk/900*(b.type&&b.type.includes("강철")?1.6:1)))}
 /* 설치기: 게임 env.hazards[s] = {rock,spikes,toxic,web} ↔ DB 키 */
 const HZ_MAP={stealthrock:"rock",spikes:"spikes",toxicspikes:"toxic",stickyweb:"web"};
