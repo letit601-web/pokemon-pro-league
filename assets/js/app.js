@@ -4116,7 +4116,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    if(f==="heal")v+=Math.min(48,18+b*.075);
    if(f==="seed")v+=(p.type||[]).includes("풀")?13:28+Math.min(15,b*.025);
    if(f==="b"){const tg=String(m.fx||"").split(",").slice(1).map(x=>x.slice(0,3));if((physical&&tg.includes("atk"))||(!physical&&tg.includes("spa")))v+=31+Math.max(0,mainStat-80)*.12;if(tg.includes("spe"))v+=sp>=75?18:10;/* 0.67.13: 방어·특방을 올리는 기술(철벽·단단해지기 등)은 내구가 높은 선수에게만 점수 */if(tg.length&&tg.every(x=>x==="def"||x==="spd")&&b>=500)v+=20+Math.min(14,(b-500)*.15)}
-   if(["par","brn","slp","psn","frz","cnf"].includes(f))v+=22+(m.q||0)*.12+(sp<80?5:0);
+   if(f==="slp")v+=42+(m.q||0)*.08+(sp<80?7:0);else if(["par","brn","psn","frz","cnf"].includes(f))v+=22+(m.q||0)*.12+(sp<80?5:0);
    if(f==="prot")v+=24+Math.min(12,Math.max(0,b-210)*.12)+(n==="토치카"&&+p.dex===748?25:0);
    if(f==="rest")v+=candidates.some(x=>fx(x)==="heal")?0:(candidates.some(x=>x.n==="잠꼬대")?35:8);
    if(f==="stalk")v+=(candidates.some(x=>x.n==="잠자기")&&!candidates.some(x=>fx(x)==="heal"))?35:0;
@@ -4129,7 +4129,8 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    if(f==="wg")v+=27;
    if(f==="fo")v+=30;
    if(f==="tw"||f==="tr")v+=32;
-   if(f==="taunt"||f==="encore"||f==="yawn")v+=sp>=75?24:17;
+   if(f==="taunt"||f==="encore")v+=sp>=75?24:17;
+   if(f==="yawn")v+=34+(sp>=75?5:0)+Math.min(8,b*.008);
    if(f==="baton")v+=candidates.some(x=>fx(x)==="b")?25:0;
    if(f==="rf"||f==="ls")v+=b>=230?30:20;
    if(f==="ctr")v+=b>=240?28:16;
@@ -4177,6 +4178,8 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   {const wm=supports.find(x=>fx(x.m)==="wx"&&WSET[ab]===String(x.m.fx||"").split(",")[1]),tm2=supports.find(x=>fx(x.m)==="tn"&&TSET[ab]===String(x.m.fx||"").split(",")[1]);if(supN()<Math.max(supSlots,1))addSup(wm||tm2)}
   // 스타일에 따른 지원기 슬롯 채우기
   {const thr=st==="tank"?18:24;let guard=0;while(supN()<supSlots&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&x.score>=thr&&!kinds.has(kindOf(x.m)));if(!next)break;addSup(next)}}
+  // 수면기는 강력한 기점 기술이므로 지원기 슬롯이 없는 공격형도 합법적으로 배울 수 있으면 1칸을 허용한다.
+  if(supN()===0&&!CHOICE.has(p.item)&&p.item!=="돌격조끼"&&attacks.length>=2){const sleep=supports.find(x=>["slp","yawn"].includes(fx(x.m))&&x.score>=30);if(sleep)addSup(sleep)}
   // 스위퍼/브레이커는 지원기 슬롯이 없어도 자기 강화기만큼은 챙긴다
   if(supN()===0){const bst=supports.find(x=>fx(x.m)==="b"&&x.score>=38);if(bst)addSup(bst)}
   // 공격기: 타입 커버리지와 개성 점수로 선택
