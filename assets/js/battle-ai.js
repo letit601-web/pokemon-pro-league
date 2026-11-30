@@ -1,5 +1,98 @@
 /* Battle-action prediction helpers used by move-selection heuristics. */
 globalThis.PPL_BATTLE_AI = Object.freeze({
+  rememberImmunity(env, target, move) {
+    if (!env || !target || !move || !move.n) return false;
+    if (!(env._aiMemory instanceof Map)) env._aiMemory = new Map();
+    const key = target.id ?? target;
+    let learned = env._aiMemory.get(key);
+    if (!learned) {
+      learned = new Map();
+      env._aiMemory.set(key, learned);
+    }
+    learned.set(move.n, {
+      moveType: move.t,
+      ability: target.ability || null,
+      item: target.item || null,
+      types: [...(target.type || [])]
+    });
+    return true;
+  },
+  knowsImmunity(env, target, move) {
+    if (!env || !(env._aiMemory instanceof Map) || !target || !move) return false;
+    const key = target.id ?? target;
+    const learned = env._aiMemory.get(key);
+    const fact = learned && learned.get(move.n);
+    if (!fact || fact.moveType !== move.t) return false;
+    if (fact.ability !== (target.ability || null) || fact.item !== (target.item || null)) return false;
+    const currentTypes = target.type || [];
+    return fact.types.length === currentTypes.length
+      && fact.types.every((type, index) => type === currentTypes[index]);
+  },
+  skipSpreadMoveWhenNoEffectiveTargets(targetResults) {
+    // Never spend a turn on a spread attack that cannot damage any opponent.
+    // This also prevents repeated Earthquake into Flying / Levitate / Air Balloon teams.
+    return Array.isArray(targetResults)
+      && targetResults.length > 0
+      && targetResults.every(result => !(Number(result?.eff) > 0));
+  },
+  resolveActionTarget(target, slot, activeTargets) {
+    if (!Array.isArray(activeTargets)) return target || null;
+    if (target && target.hpNow > 0 && activeTargets.includes(target)) return target;
+
+    // A target may faint or switch after actions were queued at turn start.
+    // Prefer the active replacement in the original battle slot, not an arbitrary first target.
+    if (Number.isInteger(slot) && slot >= 0) {
+      const replacement = activeTargets[slot];
+      if (replacement && replacement.hpNow > 0) return replacement;
+    }
+    return activeTargets.find(pokemon => pokemon && pokemon.hpNow > 0) || null;
+  },
+  teamSetupMoveBonus({ move, team = [], foes = [], trickRoomActive = false, weatherId = null } = {}) {
+    if (!move || !Array.isArray(team) || !Array.isArray(foes) || !foes.length) return 0;
+    const [effect, setting] = String(move.fx || "").split(",");
+    if (effect === "wx") {
+      if (weatherId === setting) return -80;
+      const valueByWeather = {
+        sun: { "불꽃": 19, "물": -12 },
+        rain: { "물": 19, "불꽃": -12 },
+        sand: {},
+        snow: {}
+      };
+      const values = valueByWeather[setting];
+      if (!values) return 0;
+      let score = 0;
+      for (const member of team) {
+        const types = Array.isArray(member?.types) ? member.types : [];
+        const moves = Array.isArray(member?.moves) ? member.moves : [];
+        if (setting === "sand") {
+          if (types.some(type => ["바위", "땅", "강철"].includes(type))) score += 12;
+          else score -= 5;
+          continue;
+        }
+        if (setting === "snow") {
+          if (types.includes("얼음")) score += 16;
+          continue;
+        }
+        const counts = moves.filter(candidate => candidate && candidate.category !== "x");
+        for (const candidate of counts) {
+          score += values[candidate.type] || 0;
+          if (setting === "sun" && ["솔라빔", "솔라블레이드"].includes(candidate.name)) score += 12;
+          if (setting === "rain" && ["번개", "폭풍"].includes(candidate.name)) score += 7;
+        }
+      }
+      return Math.max(-35, Math.min(55, score));
+    }
+    if (effect === "tr") {
+      const ownSpeeds = team.map(member => Number(member?.speed)).filter(speed => Number.isFinite(speed) && speed > 0);
+      const foeSpeeds = foes.map(member => Number(member?.speed)).filter(speed => Number.isFinite(speed) && speed > 0);
+      if (!ownSpeeds.length || !foeSpeeds.length) return 0;
+      const average = values => values.reduce((sum, speed) => sum + speed, 0) / values.length;
+      const difference = average(ownSpeeds) - average(foeSpeeds);
+      if (!trickRoomActive) return difference < -10 ? Math.min(42, 18 + Math.abs(difference) * 0.35) : difference > 10 ? -18 : 0;
+      return difference > 10 ? Math.min(32, 14 + difference * 0.3) : -42;
+    }
+    return 0;
+  },
   preferSecondaryAttack(statusMoveChance, attackStatusChance, damageFraction = 0) {
     const direct = Math.max(0, Math.min(1, Number(statusMoveChance) || 0));
     const proc = Math.max(0, Math.min(1, Number(attackStatusChance) || 0));
