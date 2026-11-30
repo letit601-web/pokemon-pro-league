@@ -93,6 +93,30 @@ globalThis.PPL_BATTLE_AI = Object.freeze({
     }
     return 0;
   },
+  /* 0.67.100 트릭룸: 순풍은 턴 종료 때 1씩 줄어든다. 이번 턴이 마지막(남은 턴 1 이하)이면 트릭룸이 실제로 작동할 다음 턴에는 이미 사라져 있다. */
+  tailwindSpeedFactor(turnsLeft, { upcoming = false } = {}) {
+    const turns = Number(turnsLeft) || 0;
+    return turns > (upcoming ? 1 : 0) ? 2 : 1;
+  },
+  speedEdge(friends = [], foes = [], { upcoming = false } = {}) {
+    const factor = (entry) => (Number(entry?.tailwindTurns) || 0) > (upcoming ? 1 : 0) ? 2 : 1;
+    const speedOf = (entry) => (Number(entry?.speed) || 0) * factor(entry);
+    if (!Array.isArray(friends) || !Array.isArray(foes) || !friends.length || !foes.length) return 0;
+    let total = 0;
+    for (const friend of friends) {
+      for (const foe of foes) {
+        const own = speedOf(friend);
+        const other = speedOf(foe);
+        total += own > other ? 1 : own === other ? 0.5 : 0;
+      }
+    }
+    return total / (friends.length * foes.length);
+  },
+  /* 트릭룸은 우선도 -7이라 항상 마지막에 움직인다. 설치자가 먼저 쓰러질 것 같거나, 순풍·날씨가 정리된 뒤의 속도로도 이미 선공이 우세하면 켜지 않는다. */
+  trickRoomSetupBlocked({ trickRoomActive = false, upcomingEdge = 0, setterKoThreat = false } = {}) {
+    if (trickRoomActive) return false;
+    return Boolean(setterKoThreat) || Number(upcomingEdge) >= 0.55;
+  },
   preferSecondaryAttack(statusMoveChance, attackStatusChance, damageFraction = 0) {
     const direct = Math.max(0, Math.min(1, Number(statusMoveChance) || 0));
     const proc = Math.max(0, Math.min(1, Number(attackStatusChance) || 0));
