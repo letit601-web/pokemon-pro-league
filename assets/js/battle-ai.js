@@ -25,6 +25,10 @@ globalThis.PPL_BATTLE_AI = Object.freeze({
     }
     return target;
   },
+  schoolingFormBaseStats(baseStats, school) {
+    const base = { ...(baseStats || { hp: 45, atk: 20, def: 20, spa: 25, spd: 25, spe: 40 }) };
+    return school ? { ...base, atk: 140, def: 130, spa: 140, spd: 135, spe: 30 } : base;
+  },
   drainMoveBonus(user, targets, projectedDamage, hitChances, drainRate, bigRoot = false, liquidOoze = []) {
     if (!user || !Array.isArray(targets) || !drainRate) return 0;
 
