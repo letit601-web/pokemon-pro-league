@@ -1,5 +1,12 @@
 /* Battle-action prediction helpers used by move-selection heuristics. */
 globalThis.PPL_BATTLE_AI = Object.freeze({
+  skipSpreadMoveWhenNoEffectiveTargets(targetResults) {
+    // Never spend a turn on a spread attack that cannot damage any opponent.
+    // This also prevents repeated Earthquake into Flying / Levitate / Air Balloon teams.
+    return Array.isArray(targetResults)
+      && targetResults.length > 0
+      && targetResults.every(result => !(Number(result?.eff) > 0));
+  },
   preferSecondaryAttack(statusMoveChance, attackStatusChance, damageFraction = 0) {
     const direct = Math.max(0, Math.min(1, Number(statusMoveChance) || 0));
     const proc = Math.max(0, Math.min(1, Number(attackStatusChance) || 0));
