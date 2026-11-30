@@ -2,6 +2,7 @@ name: Validate game scripts
 on:
   push:
     branches:
+      - main
       - fix/battle-ai-immunity-learning
   pull_request:
     branches:
