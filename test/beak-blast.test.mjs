@@ -381,3 +381,47 @@ test('지형이 유지되면 의태가 유지된다', () => {
   assert.ok(!firstTurn.some(l => l.includes('필드가 사라졌다')), '방어로 막히면 필드가 유지되어야 한다');
   assert.ok(!firstTurn.some(l => /의태가 .*원래 타입으로 돌아왔다/.test(l)), '필드가 남아 있으면 의태도 유지된다');
 });
+
+/* 0.67.123: DB secondaries 에는 있는데 SEC 에 없어 발동하지 않던 부가효과들. */
+function playTurn(move, foeMoves) {
+  seed = 4242;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [player('u1', 6, '리자몽', [move], [500, 180, 130, 120, 140, 160], ['불꽃'], '맹화')];
+  away.players = [player('f1', 3, '이상해꽃', [foeMoves], [1000, 60, 150, 60, 150, 60], ['풀', '독'], '심록')];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  const cut = log.indexOf('— 2턴 —');
+  return cut > 0 ? log.slice(0, cut) : log;
+}
+
+test('플레어송은 적중하면 자기 특공이 오른다', () => {
+  const t = playTurn('플레어송', '에너지볼');
+  assert.ok(t.some(l => l.includes('리자몽의 특공이 올랐다')), '특공 상승 로그: ' + t.join(' | '));
+});
+
+test('아쿠아스텝은 자기 스피드를 올린다', () => {
+  const t = playTurn('아쿠아스텝', '에너지볼');
+  assert.ok(t.some(l => l.includes('리자몽의 스피드가 올랐다')), t.join(' | '));
+});
+
+test('천추지한은 상대 공격을 떨어뜨린다', () => {
+  const t = playTurn('천추지한', '에너지볼');
+  assert.ok(t.some(l => l.includes('이상해꽃의 공격이 떨어졌다')), t.join(' | '));
+});
+
+test('찬물끼얹기는 상대 공격을 떨어뜨린다', () => {
+  const t = playTurn('찬물끼얹기', '에너지볼');
+  assert.ok(t.some(l => l.includes('이상해꽃의 공격이 떨어졌다')), t.join(' | '));
+});
+
+test('달려들기는 상대 스피드를 떨어뜨린다', () => {
+  const t = playTurn('달려들기', '에너지볼');
+  assert.ok(t.some(l => l.includes('이상해꽃의 스피드가 떨어졌다')), t.join(' | '));
+});
+
+test('루미나콜리전은 상대 특방을 두 단계 떨어뜨린다', () => {
+  const t = playTurn('루미나콜리전', '에너지볼');
+  assert.ok(t.some(l => l.includes('이상해꽃의 특방이 크게 떨어졌다')), t.join(' | '));
+});

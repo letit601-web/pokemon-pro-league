@@ -269,8 +269,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "물",
@@ -526,8 +526,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "격투",
@@ -754,8 +754,8 @@
       gen: 8,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 엔진 탐침: 중독 부여·중독 대상 위력 2배 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "독",
@@ -1162,8 +1162,8 @@
       gen: 8,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "고스트",
@@ -1223,8 +1223,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "불꽃",
@@ -1814,8 +1814,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 엔진 탐침: 상대 공격 하락 로그 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "물",
@@ -2268,8 +2268,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "격투",
@@ -4533,8 +4533,8 @@
       gen: 8,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "에스퍼",
@@ -8324,8 +8324,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "고스트",
@@ -9145,8 +9145,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "에스퍼",
@@ -9530,8 +9530,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "페어리",
@@ -9866,8 +9866,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "독",
@@ -9999,8 +9999,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "풀",
@@ -10660,8 +10660,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "독",
@@ -10731,8 +10731,8 @@
       gen: 8,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "얼음",
@@ -11222,8 +11222,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "독",
@@ -12062,8 +12062,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "벌레",
@@ -12883,8 +12883,8 @@
       gen: 8,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "에스퍼",
@@ -15272,8 +15272,8 @@
       gen: 8,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "페어리",
@@ -17272,8 +17272,9 @@
     module.exports = {
       schema: 1, kind: 'move', name: '플레어송', en: 'Torch Song', gen: 9,
       census: {
-        presence: 'present', implState: '부분 구현',
-        evidence: '0.63.0 MOVES 에 기본 데이터(불꽃/특수)만 있고 SEC·fx·전용 분기 없음. 엔진 탐침(rng 0.0001)에서 사용 후 사용자 특공 랭크 변화 로그가 나타나지 않음 → "100% 특공+1" 미구현.',
+        presence: "present",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: '불꽃', category: 'special', power: 80, accuracy: 100, pp: 10, priority: 0, target: 'normal',
@@ -17499,8 +17500,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "풀",
@@ -18380,8 +18381,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.123 정정: DB secondaries 대로 SEC 에 등록해 부가효과가 실제로 발동한다."
       },
       data: {
         type: "악",
