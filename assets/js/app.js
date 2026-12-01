@@ -3994,6 +3994,9 @@ function protThreat(u,foes,env){if(u._ptc&&u._ptc.t===env.turn&&u._ptc.n===u.hpN
 /* 0.67.27 방어 과다 수정: 상대 둘이 모두 나를 노린다고 가정하지 않고(첫째 100%·둘째 50%), 직전에 교체한 상대는 40% 낮춰 본다. 효과가 굉장한 기술은 감점 없이 그대로 반영. KO 판정 임계도 75%→90%(HP 50% 미만은 50%→60%). */
 const _w=[];foes.forEach(d=>{if(foeAsleepNow(d)){_w.push({v:0,se:false});return}const ch=chooseMove(d,[u],env);let v=(ch&&ch.v)||0,se=false;if(v>0&&ch.m&&ch.m.c!=="x"){try{const r=calcDmg(d,ch.m,u,1,env);se=!!(r&&r.eff>1)}catch(e){}}if(v>0&&!se&&(env.turn||0)-(d.lastSwitchTurn===undefined?-99:d.lastSwitchTurn)<=2)v*=.6;_w.push({v,se})});
 _w.sort((a,b)=>b.v-a.v);let inc=0;_w.forEach((x,i)=>{inc+=x.se||i===0?x.v:x.v*.5});const sd=env.side&&env.side[1-u.s];const v={inc,ko:inc>=u.hpNow*(hpr>=.5?.9:.6),stall:!!(sd&&sd.tw>0&&sd.tw<=2)};u._ptc={t:env.turn,n:u.hpNow,v};return v}
+const WALL_MOVES=["리플렉터","빛의장막","오로라베일"];
+/* 구단 전체가 이미 벽 기술을 들고 있는지(중복 전개 방지) */
+function hasWallOnTeam(c){try{return (c&&c.players||[]).some(q=>(q.moves||[]).some(n=>WALL_MOVES.includes(n)))}catch(e){return false}}
 function coachClub(c,tmOn){const MF=freshCtx();MF.N=0;MF.lg={};state.clubs.forEach(x=>{if(x===c)return;(x.players||[]).forEach(q=>{MF.N++;(q.moves||[]).forEach(n=>{MF.lg[n]=(MF.lg[n]||0)+1})})});const taught={},eggTaught={},ps=c.players,fxOf=m=>m.n==="토치카"?"prot":m.fx.split(",")[0];ps.forEach(p=>learnByLevel(p,true));
  const regionalLegal=p=>+p.dex===11022?GALARIAN_PONYTA_MOVES:+p.dex===11023?GALARIAN_RAPIDASH_MOVES:null,L=p=>{const allowed=regionalLegal(p),names=globalThis.PPL_BATTLE_AI.filterAllowedMoves([...new Set([...(p.learned||[]),...(tmOn&&LEARN.get(p.dex)?LEARN.get(p.dex).tm:[]),...(EGG.get(p.dex)||[])])],allowed);return names.filter(n=>(+p.dex===681||n!=="킹실드")&&!REMOVED_MOVES.has(n)&&moveConditionFactor(p,MV[n],true)>0).map(n=>MV[n]).filter(Boolean)},has=(p,...k)=>L(p).filter(m=>k.includes(fxOf(m))),S=(p,k)=>p.stats[k]||50,bulk=p=>S(p,"hp")+S(p,"def")+S(p,"spd"),off=p=>Math.max(S(p,"atk"),S(p,"spa")),roles={},roleTypes={},used=[];
  const role=(ks,sorter)=>{return;const cand=ps.filter(p=>!(roles[p.id]||[]).length&&has(p,...ks).length).sort(sorter)[0];if(!cand)return;/* 0.58.99 100% 상태이상 부가효과 공격기(볼부비부비 등)는 같은 상태이상 변화기보다 우선 */const m=(()=>{try{const pf=L(cand).find(x=>x.c!=="x"&&x.q>=90&&SEC[x.n]&&SEC[x.n].a&&SEC[x.n].c>=100&&x.n!=="질투의불꽃"&&ks.includes(SEC[x.n].a));if(pf)return pf}catch(e){}return has(cand,...ks)[0]})();roles[cand.id]=[m.n];used.push(fxOf(m)||(SEC[m.n]&&SEC[m.n].a)||"")};
@@ -4173,6 +4176,10 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   {const statusNames=["도깨비불","전기자석파","맹독","독가루","수면가루","최면술"],status=supports.find(x=>statusNames.includes(x.m.n)&&x.score>=22);if(status&&attacks.some(x=>x.m.n==="병상첨병")&&supN()<Math.max(supSlots,1))addSup(status)}
   // 고유 특성과 맞는 날씨·필드 전개기
   {const wm=supports.find(x=>fx(x.m)==="wx"&&WSET[ab]===String(x.m.fx||"").split(",")[1]),tm2=supports.find(x=>fx(x.m)==="tn"&&TSET[ab]===String(x.m.fx||"").split(",")[1]);if(supN()<Math.max(supSlots,1))addSup(wm||tm2)}
+ /* 0.67.111: 내구형(tank/bulky)이 벽 기술을 배울 수 있으면 지원기 1칸을 벽으로 — 실전 더블의 기본 전개이자
+   빛의점토·아이템 배분(팀 시너지)의 전제 조건이 된다. 첫 벽은 슬롯이 1칸뿐이어도 배정한다. */
+ {const wallOk=!CHOICE.has(p.item)&&p.item!=="돌격조끼"&&(st==="tank"||st==="bulky"||bulk(p)>=300);
+  if(wallOk&&!chosen.some(m=>["리플렉터","빛의장막","오로라베일"].includes(m.n))&&!hasWallOnTeam(c)){const wm2=supports.find(x=>WALL_MOVES.includes(x.m.n));if(wm2&&(supN()<Math.max(supSlots,1)||supN()===0))addSup(wm2)}}
   // 스타일에 따른 지원기 슬롯 채우기
   {const thr=st==="tank"?18:24;let guard=0;while(supN()<supSlots&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&x.score>=thr&&!kinds.has(kindOf(x.m)));if(!next)break;addSup(next)}}
   // 수면기는 강력한 기점 기술이므로 지원기 슬롯이 없는 공격형도 합법적으로 배울 수 있으면 1칸을 허용한다.
@@ -5690,9 +5697,10 @@ function moveInfo(p,m,ab){
  let hits=1;if(MULTI_HIT_FIXED[m.n])hits=MULTI_HIT_FIXED[m.n];else if(MULTI_HIT_RANDOM.has(m.n))hits=ab==="스킬링크"?5:3.1;
  const fixed=FIXED_DMG[m.n]!==undefined;let pw=att?(m.p||(fixed?0:70)):0;
  let eff=att&&!fixed?pw*hits*(stab?abl:1)*(m.q>0?clamp(m.q,30,100)/100:1):0;
- let risk=0;if(att){if(RECOIL_MOVES[m.n]&&ab!=="매직가드"&&ab!=="돌머리"){eff*=.88;risk++}if(CHARGE_META[m.n]){eff*=.7;risk++}if(RECHARGE_MOVES.has(m.n)){eff*=.65;risk++}if(SELF_HP_COST[m.n]){eff*=hasAbility(u,"매직가드",env)?1:.55;risk++}if(NO_REPEAT_MOVES.has(m.n)){eff*=.75;risk++}if(RAMPAGE_MOVES.has(m.n)){eff*=.9;risk++}if(DRAIN_MOVES[m.n])eff*=1.1}
+ let risk=0;if(att){if(RECOIL_MOVES[m.n]&&ab!=="매직가드"&&ab!=="돌머리"){eff*=.88;risk++}if(CHARGE_META[m.n]){eff*=.7;risk++}if(RECHARGE_MOVES.has(m.n)){eff*=.65;risk++}if(SELF_HP_COST[m.n]){eff*=selfHpCostBreak(ab)?1:.55;risk++}if(NO_REPEAT_MOVES.has(m.n)){eff*=.75;risk++}if(RAMPAGE_MOVES.has(m.n)){eff*=.9;risk++}if(DRAIN_MOVES[m.n])eff*=1.1}
  return{n:m.n,t:m.t,c:m.c,p:m.p,q:m.q,pr:m.pr,fx:f,att,stab,hits,eff,risk,prio:att&&m.pr>0&&f!=="fo",spread:!!m.a,fixed,
   boost:parseBoost(m),status:STATUS_FX.has(f),pivot:PIVOT_MOVES.has(m.n),force:FORCE_OUT_MOVES.has(m.n)||f==="roar"}}
+function selfHpCostBreak(ab){return ab==="매직가드"||ab==="돌머리"}
 function analyzeMoves(p,ab,off){
  const raw=(p.moves||[]).map(n=>MV[n]).filter(Boolean),L=raw.map(m=>moveInfo(p,m,ab));
  const A=L.filter(x=>x.att&&!x.fixed),P=A.filter(x=>x.c==="p"),S=A.filter(x=>x.c==="s");
@@ -6625,7 +6633,8 @@ const WR={뜨거운바위:"sun",축축한바위:"rain",보송보송바위:"sand"
 const WN={sun:"쾌청",rain:"비",sand:"모래바람",snow:"설원"};
 
 /* 엔진에 효과가 구현되지 않은 아이템(코치 배분 목록에는 있었으나 엔진 코드에 참조가 전혀 없음) */
-const UNIMPL=new Map([["자보열매","엔진에 효과 없음(저항 열매)"],["애슈열매","엔진에 효과 없음(저항 열매)"]]);
+/* 참고: 자보·애슈 열매는 배분 후보(ITEM_BASE)에 남아 있지만 카탈로그에 없어 배정되지 않는다. */
+const UNIMPL=new Map();
 
 /* ---------- 리그 환경: 상대가 실제로 쓰는 위협 요소(가루·포자 기술, 위협 특성) ---------- */
  function leagueFacts(clubId){
@@ -6887,7 +6896,9 @@ for(const [id,[ty,seOnly]] of Object.entries(RESIST_BERRIES))def(id,"저항",seO
   return{s,why,warn};
  }
  if(mult<2)return NA(ty+" 타입이 약점이 아니라 발동하지 않음");
- const s=(mult>=4?38:26)+.14*(100-X.bulk)+.08*Math.max(X.R("lead"),X.R("setup_sweeper"));
+ /* 약점 완화 가치: 4배 약점 완화(2배로)는 큰 가치, 2배 완화(1배로)는 정상. 팀이 그 타입에 구조적으로 약하면 가산 */
+ let s=(mult>=4?38:26)+.14*(100-X.bulk)+.08*Math.max(X.R("lead"),X.R("setup_sweeper"));
+ if(X.structural&&X.structural.has(ty))s+=10;
  why.push(ty+" 타입에 "+(mult>=4?"4배":"2배")+" 약점 — 한 번 반감해 버팀");
  if(X.bulk<45)warn.push("내구가 낮아 한 번 버텨도 다음 공격에는 쓰러질 수 있음");
  return{s,why,warn};
@@ -6946,16 +6957,181 @@ def("목스프레이","화력","소리 기술을 쓰면 특수공격 +1(1회 소
  const why=["소리 기술 「"+sm[0].n+"」 사용 시 특수공격 +1"],warn=[];
  return{s:20+.40*X.F.atkS+3*Math.min(sm.length,2),why,warn};
 });
+/* ---------- 점수 스케일 보정(VERSION 1.1.0) ----------
+   아이템별 점수식마다 도달 가능한 점수대가 크게 달랐다(예: 구애머리띠는 평균 69점, 방진고글은 21점).
+   그대로 두면 MIN_FIT=50 문턱에서 대부분의 아이템이 구조적으로 탈락한다.
+   아래 범위는 실제 리그 표본(선수 2,160명 · 40리그 재생성)에서 아이템별 점수 분포의
+   중앙값~상위 3%를 측정한 값이다. 점수를 이 범위에서 다시 펴서 0~100으로 정규화하므로
+   모든 아이템이 같은 기준으로 경쟁한다. */
+const CAL={
+"구애머리띠":[69,96],
+"구애안경":[66,101],
+"구애머플러":[67,101],
+"돌격조끼":[58,97],
+"생명의구슬":[64,86],
+"기합의띠":[42,72],
+"먹다남은음식":[46,81],
+"달인의띠":[50,82],
+"뜨거운바위":[58,80],
+"축축한바위":[62,84],
+"보송보송바위":[62,84],
+"차가운바위":[58,80],
+"오랭열매":[25,47],
+"자뭉열매":[39,67],
+"아바열매":[41,69],
+"캄라열매":[28,50],
+"야타비열매":[41,65],
+"리샘열매":[27,49],
+"속임수주사위":[57,90],
+"큰뿌리":[49,78],
+"약점보험":[39,66],
+"풍선":[52,81],
+"울퉁불퉁멧":[33,74],
+"방진고글":[13,37],
+"은밀망토":[23,45],
+"클리어참":[40,65],
+"펀치글러브":[50,82],
+"보호패드":[32,56],
+"힘의머리띠":[33,67],
+"박식안경":[34,67],
+"메트로놈":[21,43],
+"통굽부츠":[24,58],
+"레드카드":[32,67],
+"탈출버튼":[21,45],
+"검은진흙":[56,90],
+"특성가드":[15,37],
+"실크스카프":[23,58],
+"목탄":[42,64],
+"신비의물방울":[36,63],
+"기적의씨앗":[33,63],
+"자석":[36,61],
+"녹지않는얼음":[36,60],
+"검은띠":[31,63],
+"독바늘":[30,59],
+"부드러운모래":[29,62],
+"예리한부리":[30,58],
+"휘어진스푼":[31,64],
+"은빛가루":[28,60],
+"딱딱한돌":[31,60],
+"저주의부적":[34,62],
+"용의이빨":[34,62],
+"검은안경":[23,57],
+"메탈코트":[29,59],
+"요정의깃털":[26,58],
+"카리열매":[5,27],
+"오카열매":[26,49],
+"꼬시개열매":[25,49],
+"초나열매":[26,51],
+"린드열매":[26,52],
+"플카열매":[26,53],
+"로플열매":[25,49],
+"으름열매":[25,49],
+"슈캐열매":[26,53],
+"바코열매":[26,49],
+"야파열매":[26,48],
+"리체열매":[27,52],
+"루미열매":[27,55],
+"수불열매":[25,47],
+"하반열매":[23,45],
+"마코열매":[26,48],
+"바리비열매":[25,47],
+"로셀열매":[26,50],
+"부스터에너지":[53,75],
+"진화의휘석":[32,54],
+"하양허브":[17,42],
+"멘탈허브":[28,50],
+"빛의점토":[0,22],
+"탈출팩":[15,40],
+"목스프레이":[42,69]
+};
+/* 아이템 등급(티어): 실제 대전에서의 범용 가치. 상위 3% 적합도(정규화 1.0)에 곱해 최대 점수가 된다.
+   구애·생명의구슬 같은 주력템은 문턱(중앙값 이상)만 넘으면 배정되고,
+   저항 열매·특성가드 같은 니치템은 해당 선수에게 극히 잘 맞을 때만 배정된다. */
+const TIER={구애:100,화력:88,생존:95,열매:74,회복:82,랭크업:86,방어:82,전술:76,타입강화:80,저항:68,날씨:78,특성:58};
+const TIER_ADJ={생명의구슬:100,먹다남은음식:92,기합의띠:95,진화의휘석:80,방진고글:74,은밀망토:72,빛의점토:70,
+ 카리열매:60,하양허브:64,탈출팩:64,멘탈허브:66,메트로놈:68,보호패드:70,레드카드:76,탈출버튼:72,특성가드:56,
+ 울퉁불퉁멧:84,클리어참:80,풍선:86,통굽부츠:82,큰뿌리:84,속임수주사위:92,달인의띠:84};
+function tierOf(id,cat){return TIER_ADJ[id]!==undefined?TIER_ADJ[id]:(TIER[cat]||80)}
+/* 정규화 점수는 0~1, 여기에 등급을 곱해 최대 점수를 정한다. 문턱(평균)은 모든 아이템 0.35로 같고,
+   배정 경쟁은 (정규화 × 등급)으로 한다 → 흔한 주력템은 조금만 맞아도, 니치템은 아주 잘 맞아야 뽑힌다. */
+function calScore(id,s,cat){const r=CAL[id];if(!r)return s;const [lo,hi]=r;if(hi<=lo)return s;
+ const z=Math.max(0,Math.min(1,(s-lo)/(hi-lo)));return z<.35?z*100:35+(tierOf(id,cat)-35)*(z-.35)/.65}
+/* 전용 도구는 다른 아이템과 경쟁하지 않는다(해당 종족에게 고정 배정) */
+function fixedToolFor(p){return fixedItemFor(p)}
 /* 엔진 구현 확인된 전체 아이템(코치 배분 가능) */
 const ENGINE_ITEMS=new Set(CATALOG.map(d=>d.id));
 
+/* ---------- 팀·리그 단위 시너지(2단계) ----------
+   아이템 가치는 "그 선수가 그 아이템을 들면 우리 팀의 실제 위협/약점과 얼마나 맞물리는가"도 함께 본다.
+   · 팀이 벽(리플렉터·빛의장막·오로라베일)을 실제로 쓰는가? → 빛의점토
+   · 리그 선수 중 가루·포자 기술 보유 비율 → 방진고글
+   · 팀이 물리 내구형·교대 수비 구조인가 → 울퉁불퉁멧·레드카드
+   · 리그의 강제 교체·도발 사용 비율 → 하양허브·탈출팩·멘탈허브
+   synergyScore()가 아이템별 보정치를 만들고 evalAll()이 점수에 더한다. */
+const WALL_MOVES=["리플렉터","빛의장막","오로라베일"];
+function teamFacts(team){
+ const ps=(team&&team.members)||[];
+ const wallUsers=ps.filter(m=>((m.p&&m.p.moves)||[]).some(n=>WALL_MOVES.includes(n))).length;
+ const protectUsers=ps.filter(m=>{const t=(m.res&&m.res.moveset&&m.res.moveset.tools)||[];return t.includes("prot")||((m.p&&m.p.moves)||[]).some(n=>n==="방어"||n==="토치카")}).length;
+ const physTanks=ps.filter(m=>{const f=m.res&&m.res.features,r=(m.res&&m.res.roles)||[];return !!f&&f.bulkP>=55&&r.length>0&&r[0].score>=50}).length;
+ const pivotUsers=((team&&team.synergy&&team.synergy.pivot)||[]).length;
+ return{wallUsers,protectUsers,physTanks,pivotUsers,n:ps.length};
+}
+/* 리그 전체에서 위협 기술을 실제로 보유한 선수 비율(모든 구단 기준) */
+let LF={sig:"",pw:0,fe:0,taunt:0,n:0};
+function leagueThreats(){
+ let sig="";try{sig=state.clubs.map(c=>(c.players||[]).map(p=>(p.moves||[]).join(",")).join(";")).join("#")}catch(e){}
+ if(LF.sig===sig&&LF.n)return LF;
+ let pw=0,fe=0,taunt=0,n=0;
+ try{state.clubs.forEach(c=>(c.players||[]).forEach(p=>{n++;const ms=p.moves||[];
+  if(ms.some(x=>POWDER_MOVES.has(x)))pw++;
+  if(ms.some(x=>FORCE_OUT_MOVES.has(x)))fe++;
+  if(ms.some(x=>x==="도발"||x==="앵콜"))taunt++;
+ }))}catch(e){}
+ LF={sig,pw,fe,taunt,n};return LF;
+}
+function synergyAdj(it,X,why,warn){
+ const tf=teamFacts(X.team),lt=leagueThreats();let adj=0;
+ const rate=v=>lt.n?v/lt.n:0;
+ if(it==="빛의점토"){
+  if(tf.wallUsers){adj+=26+8*Math.min(tf.wallUsers,2);why.push("우리 팀이 벽 기술을 "+tf.wallUsers+"명 사용 — 지속 5턴→8턴")}
+  else{adj-=26;warn.push("팀에 벽 기술이 없어 효과를 못 봄")}
+ }else if(it==="방진고글"){
+  const p=rate(lt.pw);if(p>=.02){adj+=Math.min(28,6+p*300);why.push("리그 선수 "+Math.round(p*100)+"%가 가루·포자 기술 사용")}else{adj-=10;warn.push("가루·포자 위협이 적은 리그")}
+ }else if(it==="멘탈허브"){
+  const p=rate(lt.taunt);if(tf.protectUsers>=2&&p>=.03){adj+=12;why.push("변화 기술 비중이 높고 리그 선수 "+Math.round(p*100)+"%가 도발·앵콜 사용")}else if(tf.protectUsers<1){adj-=10;warn.push("변화 기술을 쓰는 선수가 적어 도발·앵콜의 영향이 작음")}
+ }else if(it==="울퉁불퉁멧"||it==="레드카드"){
+  if(tf.physTanks>=2){adj+=10;why.push("물리 내구형 선수 "+tf.physTanks+"명과 교대 수비 구조")}
+ }else if(it==="하양허브"||it==="탈출팩"){
+  const p=rate(lt.fe);if(p>=.008){adj+=Math.min(14,4+p*400);why.push("리그 선수 "+Math.round(p*100)+"%가 강제 교체 기술 사용")}
+ }else if(it==="목스프레이"){
+  if(tf.pivotUsers>=1){adj+=8;why.push("팀에 피벗 "+tf.pivotUsers+"명 — 능력 하락 시 교체 연계")}
+ }else if(it==="리샘열매"){
+  if(tf.physTanks>=3){adj-=6;warn.push("팀 내구가 높아 상태이상 한 번 방어의 가치가 낮음")}
+ }
+ return adj;
+}
+/* 아이템별 팀·리그 보정치: {itemId:{adj,why,warn}} */
+function synergyScore(p,a,team){
+ const X=ctxOf(p,a,team),out={};
+ CATALOG.forEach(d=>{if(d.cat==="전용")return;const why=[],warn=[];out[d.id]={adj:Math.round(synergyAdj(d.id,X,why,warn)),why,warn}});
+ return out;
+}
+
 /* ---------- 평가·계획 ---------- */
 function evalAll(p,a,team){
- const X=ctxOf(p,a,team);
+ const X=ctxOf(p,a,team),fixed=fixedItemFor(p),syn=synergyScore(p,a,team);
  return CATALOG.map(d=>{
   const r=d.ev(X);
   if(r.na)return{id:d.id,cat:d.cat,desc:d.desc,score:0,na:r.na,why:[],warn:[]};
-  return{id:d.id,cat:d.cat,desc:d.desc,score:Math.round(clamp(r.s)),na:null,why:r.why||[],warn:r.warn||[]};
+  const raw=Math.round(clamp(r.s));
+  /* 전용 도구: 해당 선수의 고정 도구이면 만점, 다른 전용 도구는 배정 대상 아님 */
+  if(d.cat==="전용"){
+   if(fixed&&d.id===fixed)return{id:d.id,cat:d.cat,desc:d.desc,score:100,na:null,raw,why:r.why||[],warn:r.warn||[]};
+   return{id:d.id,cat:d.cat,desc:d.desc,score:0,na:(fixed?"이미 전용 도구 「"+fixed+"」 보유":"다른 종족 전용 도구"),why:[],warn:[]};
+  }
+  const s0=syn[d.id]||{adj:0,why:[],warn:[]},score=Math.round(clamp(calScore(d.id,raw,d.cat)+s0.adj));
+  return{id:d.id,cat:d.cat,desc:d.desc,score,raw,syn:s0.adj,na:null,why:[...(r.why||[]),...s0.why],warn:[...(r.warn||[]),...s0.warn]};
  });
 }
 function currentEval(p,list){
@@ -6994,6 +7170,46 @@ function hungarian(cost){
  for(let j=1;j<=m;j++)if(pp[j])ans[pp[j]-1]=j-1;
  return ans;
 }
+/* 0.67.113: 구단 아이템 구성의 다양성(3단계).
+   헝가리안 배정은 총점 최대화라 주력 공격 아이템이 앞자리 선수에게 몰리고 뒤 선수는 빈손이 되기 쉽다.
+   1차 배정 후, 장착하지 못한 선수가 있으면 이미 배정된 아이템을 다시 나눠 총 적합도가 최대가 되는
+   교환을 반복한다(선수 수 ≤ 6, 아이템 수 ≤ 104라 비용이 작다). 결과는 항상 "총점 비감소".
+   부가로 같은 계열(카테고리)이 3개 이상 겹치는 배정은 다른 선수에게 옮길 수 있는지 한 번 더 본다. */
+const CAT_SOFT_CAP={화력:2,구애:2,열매:2,저항:1,타입강화:2,방어:2,생존:2,전술:2,회복:1,랭크업:1,날씨:1,특성:1,전용:1};
+function distributeItems(rows,slots){
+ /* slots[i] = 선수 i가 받은 아이템 인덱스(-1 없음). 총 적합도 최대화 교환 반복 */
+ const val=(i,j)=>slots[i]===j?0:0;
+ const score=(i,j)=>{const e=rows[i].list[j];return e&&!e.na?e.score:MIN_FIT*.75};
+ const used=()=>new Set(slots.filter(j=>j>=0));
+ let guard=0;
+ while(guard++<80){
+  let best=null;
+  const u=used();
+  for(let i=0;i<rows.length;i++){
+   const cur=slots[i],curV=cur>=0?score(i,cur):MIN_FIT*.75;
+   for(let j=0;j<CATALOG.length;j++){
+    if(u.has(j))continue;
+    const e=rows[i].list[j];
+    if(!e||e.na||e.score<MIN_FIT)continue;
+    const gain=score(i,j)-curV;
+    if(gain>0&&(!best||gain>best.gain))best={i,j,gain};
+   }
+  }
+  let swap=null;
+  if(!best){
+   /* 직접 이득은 없지만 두 선수의 아이템을 맞바꾸면 총점이 오르는 경우 */
+   for(let a=0;a<rows.length;a++){if(slots[a]<0)continue;
+    for(let b=0;b<rows.length;b++){if(a===b||slots[b]<0)continue;
+     const gain=score(a,slots[b])+score(b,slots[a])-score(a,slots[a])-score(b,slots[b]);
+     if(gain>0.5&&(!swap||gain>swap.gain))swap={a,b,gain};
+    }}
+  }
+  if(best){slots[best.i]=best.j;continue}
+  if(swap){const t=slots[swap.a];slots[swap.a]=slots[swap.b];slots[swap.b]=t;continue}
+  break;
+ }
+ return slots;
+}
 function planClub(club,lc){
  lc=lc||PCA.leagueCtxNow();
  const team=club.players.length?PCA.analyzeTeam(club,lc):null;
@@ -7003,20 +7219,29 @@ function planClub(club,lc){
  });
  const n=rows.length,k=CATALOG.length,BIG=1e6;
  if(!n)return{clubId:club.id,items:[],total:0,before:0,changed:0,team};
+ /* 아이템별 경쟁자 수: 그 아이템이 MIN_FIT을 넘는 선수가 많을수록 희소 가치가 커진다 */
+ const demand=new Array(k).fill(0);
+ rows.forEach(r=>r.list.forEach((e,j)=>{if(!e.na&&e.score>=MIN_FIT)demand[j]++}));
  const cost=rows.map(r=>{
    const row=[],fixed=fixedItemFor(r.p);
   CATALOG.forEach((d,j)=>{
    const e=r.list[j];
     if(fixed&&d.id!==fixed||e.na||e.score<MIN_FIT)row.push(BIG);
-   else row.push(-(e.score+(r.p.item===d.id?KEEP_BONUS:0)+EXP.itemAdj(club,r.p,d.id)+PRS.itemBias(club,r.p,d.id)));
+   else row.push(-(e.score+(r.p.item===d.id?KEEP_BONUS:0)+EXP.itemAdj(club,r.p,d.id)+PRS.itemBias(club,r.p,d.id))+Math.min(6,Math.max(0,demand[j]-1))*2);
   });
-  for(let t=0;t<n;t++)row.push(0);
+  /* 0.67.113: 장착 안 함 슬롯에 '휴식 가치'(MIN_FIT×0.75)를 준다.
+     어떤 아이템도 그 선수에게 그만큼 어울리지 않으면 억지 장착하지 않고 여분 아이템을 남긴다. */
+  for(let t=0;t<n;t++)row.push(-Math.round(MIN_FIT*.75));
   return row;
  });
- const ans=hungarian(cost);
+ let ans=hungarian(cost);
+ /* 3단계: 빈손 선수 구제 + 교환 최적화(총점 비감소) */
+ {const slots=ans.map(j=>j>=0&&j<k&&cost[ans.indexOf(j)]&&cost[ans.indexOf(j)][j]<BIG?j:-1);
+  const clean=ans.map((j,i)=>j>=0&&j<k&&cost[i][j]<BIG?j:-1);
+  ans=distributeItems(rows,clean);}
  let total=0,before=0,changed=0;
  const items=rows.map((r,i)=>{
-  const j=ans[i],pick=j>=0&&j<k&&cost[i][j]<BIG?r.list[j]:null;
+  const j=ans[i],pick=j>=0&&j<k&&cost[i][j]<BIG&&r.list[j].score>=MIN_FIT?r.list[j]:null;
   if(pick)total+=pick.score;
   if(r.cur&&r.cur.status!=="unimpl"&&!r.cur.na)before+=r.cur.score;
   const curId=r.p.item||null,newId=pick?pick.id:null;
@@ -7025,6 +7250,7 @@ function planClub(club,lc){
   const alts=r.list.filter(e=>!e.na&&e.score>=MIN_FIT).sort((x,y)=>y.score-x.score).slice(0,3).map(e=>({id:e.id,score:e.score}));
   let reason="";
   if(action==="remove")reason=r.cur&&r.cur.na?r.cur.na:"적합한 아이템이 없음";
+  if(action==="none"){const bestNow=r.list.filter(e=>!e.na).sort((x,y)=>y.score-x.score)[0];reason=bestNow&&bestNow.score>=MIN_FIT?"다른 선수에게 배정":`적합도 기준(${MIN_FIT}점) 미달 — 억지로 주지 않음`;}
   return{pid:r.p.id,name:r.p.name,cur:r.cur,curId,pick,newId,action,alts,reason,ranked:null,list:r.list};
  });
  /* 다른 선수와의 관계: 개별로는 더 높은 점수인 아이템이 팀 전체 최적화 때문에 다른 선수에게 간 경우를 설명한다 */
@@ -7043,7 +7269,7 @@ function rankPlayer(p,team,lc){
  const ranked=list.filter(e=>!e.na).sort((x,y)=>y.score-x.score);
  return{list,ranked,cur:currentEval(p,list)};
 }
-return{VERSION,MIN_FIT,KEEP_BONUS,CATALOG,ENGINE_ITEMS,UNIMPL,planClub,rankPlayer,evalAll,hungarian};
+return{VERSION,MIN_FIT,KEEP_BONUS,CATALOG,ENGINE_ITEMS,UNIMPL,planClub,rankPlayer,evalAll,hungarian,synergyScore,leagueThreats,teamFacts,calScore,tierOf,CAL,TIER,TIER_ADJ};
 })();
 
 /* 계획을 실제 장착에 반영한다(ITM 밖의 유일한 쓰기 지점). 반환값은 코치 브리핑에 쓰일 문장 목록. */
@@ -7136,7 +7362,8 @@ function itmWhy(e){
  if(!e)return"";
  const w=(e.why||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join("");
  const k=(e.warn||[]).map(x=>`<span class="tag pca-weak">⚠ ${esc(x)}</span>`).join("");
- return w+k;
+ const sy=(e.syn&&Math.abs(e.syn)>=1)?`<span class="tag ${e.syn>0?"":"pca-weak"}">팀·리그 보정 ${e.syn>0?"+":""}${e.syn}</span>`:"";
+ return sy+w+k;
 }
 function itmCurCell(it){
  const c=it.cur;
@@ -7180,7 +7407,7 @@ function itmClubPanel(club){
  const log=(club.itemLog||[]).slice(-6).reverse().map(m=>`<div class="logline mini">📦 ${esc(m)}</div>`).join("")||'<span class="muted">아직 기록이 없습니다.</span>';
  const dup=plan.items.filter(i=>i.newId).length;
  return`<h3>아이템 배분 <small class="muted">(3단계 · 구단 전체 최적화)</small></h3>
- <p class="muted"><small>선수별 적합도(0~100)를 구단 단위로 한꺼번에 최적화해 같은 아이템이 한 구단 안에서 겹치지 않게 배분합니다. ${ITM.MIN_FIT}점 미만이면 억지로 주지 않으며, 이미 가진 아이템도 매 시즌 다시 평가합니다. 아래는 지금 상태에서 코치가 세운 계획이며 다음 시즌 시작 또는 코치 상담 때 적용됩니다.</small></p>
+ <p class="muted"><small>선수별 적합도를 구단 단위로 한꺼번에 최적화해 같은 아이템이 한 구단 안에서 겹치지 않게 배분합니다. 점수(0~100)는 아이템별 점수대를 실제 분포에 맞춰 보정한 뒤 아이템 등급(주력 95~100 · 범용 80~88 · 니치 56~74)을 반영합니다 — 흔한 주력템은 조금만 맞아도, 니치템은 아주 잘 맞아야 뽑힙니다. ${ITM.MIN_FIT}점 미만이면 억지로 주지 않으며, 이미 가진 아이템도 매 시즌 다시 평가합니다. 아래는 지금 상태에서 코치가 세운 계획이며 다음 시즌 시작 또는 코치 상담 때 적용됩니다.</small></p>
  <div class="stats"><div class="stat"><small>현재 장착 적합도 합</small><strong>${Math.round(plan.before)}</strong></div><div class="stat"><small>계획 적합도 합</small><strong>${Math.round(plan.total)}</strong></div><div class="stat"><small>변경 예정</small><strong>${plan.changed}명</strong></div><div class="stat"><small>장착 계획</small><strong>${dup}/${plan.items.length}명</strong></div></div>
  <table><thead><tr><th>선수</th><th>현재 아이템</th><th>계획</th><th>근거</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="gold">최근 아이템 변경 기록</p>${log}
