@@ -111,8 +111,10 @@ const Q={
   terrain:()=>envNow().terrain||null,terrainTurns:()=>envNow().terrainTurns||0,
   pseudoWeather:(k)=>{const i=envNow()._px.pseudo[k];return i?i.data:undefined},hasPseudoWeather:(k)=>!!envNow()._px.pseudo[k],
   trickRoom:()=>envNow().tr>0,gravity:()=>envNow().grav>0,turn:()=>envNow().turn||0,
-  sideCond:(s,k)=>{const i=envNow()._px.side[s].cond[k];return i?i.data:undefined},hasSideCond:(s,k)=>!!envNow()._px.side[s].cond[k],
-  sideCondKeys:(s)=>Object.keys(envNow()._px.side[s].cond),
+  /* 0.67.127: 앱은 리플렉터·빛의장막·순풍 등을 네이티브 필드(env.side[s].rf 등)에 저장한다. DB 모듈이 sideCond 로 조회할 때 이 필드도 함께 본다(코트체인지가 설치기를 못 찾던 원인). */
+  sideCond:(s,k)=>{const i=envNow()._px.side[s].cond[k];if(i)return i.data;const nv=sideNative(s,k);return nv===undefined?undefined:{turns:nv}},hasSideCond:(s,k)=>!!envNow()._px.side[s].cond[k]||sideNative(s,k)!==undefined,
+  sideCondKeys:(s)=>{const out=Object.keys(envNow()._px.side[s].cond);for(const k of Object.keys(SIDE_COND_NATIVE))if(sideNative(s,k)!==undefined&&!out.includes(k))out.push(k);return out},
+  
   hazard:(s,k)=>hazGet(s,k),hazardKeys:(s)=>hazKeys(s),
   typeEffectiveness:(mt,dt)=>typeMultiplier(mt,dt),
   moveData:(n)=>viewMove(n),allMoveNames:()=>MOVES.map(m=>m.n),
@@ -694,6 +696,8 @@ function ensureHelper(name){
   MV[name]=e;MOVES.push(e);PP_BASE[name]=10;if(flags.includes("contact"))CONTACT_MOVES.add(name);
   return e;
 }
+/* 네이티브 진영 효과 필드 조회: 앱은 env.side[s].rf 등에 남은 턴 수를 저장한다. */
+function sideNative(s,k){const m=SIDE_COND_NATIVE[k];if(!m)return undefined;const e=envNow();if(!e||!e.side||!e.side[s])return undefined;const v=e.side[s][m[0]];return v>0?v:undefined}
 const SIDE_COND_NATIVE={reflect:["rf",5],lightscreen:["ls",5],tailwind:["tw",4],safeguard:["sg",5],mist:["mist",5],auroraveil:["av",5]};
 function testSetup(env){
   const T=TEST();if(!T||!T.specs)return;
