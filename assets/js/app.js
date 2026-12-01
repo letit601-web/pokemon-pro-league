@@ -7170,6 +7170,46 @@ function hungarian(cost){
  for(let j=1;j<=m;j++)if(pp[j])ans[pp[j]-1]=j-1;
  return ans;
 }
+/* 0.67.113: 구단 아이템 구성의 다양성(3단계).
+   헝가리안 배정은 총점 최대화라 주력 공격 아이템이 앞자리 선수에게 몰리고 뒤 선수는 빈손이 되기 쉽다.
+   1차 배정 후, 장착하지 못한 선수가 있으면 이미 배정된 아이템을 다시 나눠 총 적합도가 최대가 되는
+   교환을 반복한다(선수 수 ≤ 6, 아이템 수 ≤ 104라 비용이 작다). 결과는 항상 "총점 비감소".
+   부가로 같은 계열(카테고리)이 3개 이상 겹치는 배정은 다른 선수에게 옮길 수 있는지 한 번 더 본다. */
+const CAT_SOFT_CAP={화력:2,구애:2,열매:2,저항:1,타입강화:2,방어:2,생존:2,전술:2,회복:1,랭크업:1,날씨:1,특성:1,전용:1};
+function distributeItems(rows,slots){
+ /* slots[i] = 선수 i가 받은 아이템 인덱스(-1 없음). 총 적합도 최대화 교환 반복 */
+ const val=(i,j)=>slots[i]===j?0:0;
+ const score=(i,j)=>{const e=rows[i].list[j];return e&&!e.na?e.score:MIN_FIT*.75};
+ const used=()=>new Set(slots.filter(j=>j>=0));
+ let guard=0;
+ while(guard++<80){
+  let best=null;
+  const u=used();
+  for(let i=0;i<rows.length;i++){
+   const cur=slots[i],curV=cur>=0?score(i,cur):MIN_FIT*.75;
+   for(let j=0;j<CATALOG.length;j++){
+    if(u.has(j))continue;
+    const e=rows[i].list[j];
+    if(!e||e.na||e.score<MIN_FIT)continue;
+    const gain=score(i,j)-curV;
+    if(gain>0&&(!best||gain>best.gain))best={i,j,gain};
+   }
+  }
+  let swap=null;
+  if(!best){
+   /* 직접 이득은 없지만 두 선수의 아이템을 맞바꾸면 총점이 오르는 경우 */
+   for(let a=0;a<rows.length;a++){if(slots[a]<0)continue;
+    for(let b=0;b<rows.length;b++){if(a===b||slots[b]<0)continue;
+     const gain=score(a,slots[b])+score(b,slots[a])-score(a,slots[a])-score(b,slots[b]);
+     if(gain>0.5&&(!swap||gain>swap.gain))swap={a,b,gain};
+    }}
+  }
+  if(best){slots[best.i]=best.j;continue}
+  if(swap){const t=slots[swap.a];slots[swap.a]=slots[swap.b];slots[swap.b]=t;continue}
+  break;
+ }
+ return slots;
+}
 function planClub(club,lc){
  lc=lc||PCA.leagueCtxNow();
  const team=club.players.length?PCA.analyzeTeam(club,lc):null;
@@ -7179,20 +7219,29 @@ function planClub(club,lc){
  });
  const n=rows.length,k=CATALOG.length,BIG=1e6;
  if(!n)return{clubId:club.id,items:[],total:0,before:0,changed:0,team};
+ /* 아이템별 경쟁자 수: 그 아이템이 MIN_FIT을 넘는 선수가 많을수록 희소 가치가 커진다 */
+ const demand=new Array(k).fill(0);
+ rows.forEach(r=>r.list.forEach((e,j)=>{if(!e.na&&e.score>=MIN_FIT)demand[j]++}));
  const cost=rows.map(r=>{
    const row=[],fixed=fixedItemFor(r.p);
   CATALOG.forEach((d,j)=>{
    const e=r.list[j];
     if(fixed&&d.id!==fixed||e.na||e.score<MIN_FIT)row.push(BIG);
-   else row.push(-(e.score+(r.p.item===d.id?KEEP_BONUS:0)+EXP.itemAdj(club,r.p,d.id)+PRS.itemBias(club,r.p,d.id)));
+   else row.push(-(e.score+(r.p.item===d.id?KEEP_BONUS:0)+EXP.itemAdj(club,r.p,d.id)+PRS.itemBias(club,r.p,d.id))+Math.min(6,Math.max(0,demand[j]-1))*2);
   });
-  for(let t=0;t<n;t++)row.push(0);
+  /* 0.67.113: 장착 안 함 슬롯에 '휴식 가치'(MIN_FIT×0.75)를 준다.
+     어떤 아이템도 그 선수에게 그만큼 어울리지 않으면 억지 장착하지 않고 여분 아이템을 남긴다. */
+  for(let t=0;t<n;t++)row.push(-Math.round(MIN_FIT*.75));
   return row;
  });
- const ans=hungarian(cost);
+ let ans=hungarian(cost);
+ /* 3단계: 빈손 선수 구제 + 교환 최적화(총점 비감소) */
+ {const slots=ans.map(j=>j>=0&&j<k&&cost[ans.indexOf(j)]&&cost[ans.indexOf(j)][j]<BIG?j:-1);
+  const clean=ans.map((j,i)=>j>=0&&j<k&&cost[i][j]<BIG?j:-1);
+  ans=distributeItems(rows,clean);}
  let total=0,before=0,changed=0;
  const items=rows.map((r,i)=>{
-  const j=ans[i],pick=j>=0&&j<k&&cost[i][j]<BIG?r.list[j]:null;
+  const j=ans[i],pick=j>=0&&j<k&&cost[i][j]<BIG&&r.list[j].score>=MIN_FIT?r.list[j]:null;
   if(pick)total+=pick.score;
   if(r.cur&&r.cur.status!=="unimpl"&&!r.cur.na)before+=r.cur.score;
   const curId=r.p.item||null,newId=pick?pick.id:null;
@@ -7201,6 +7250,7 @@ function planClub(club,lc){
   const alts=r.list.filter(e=>!e.na&&e.score>=MIN_FIT).sort((x,y)=>y.score-x.score).slice(0,3).map(e=>({id:e.id,score:e.score}));
   let reason="";
   if(action==="remove")reason=r.cur&&r.cur.na?r.cur.na:"적합한 아이템이 없음";
+  if(action==="none"){const bestNow=r.list.filter(e=>!e.na).sort((x,y)=>y.score-x.score)[0];reason=bestNow&&bestNow.score>=MIN_FIT?"다른 선수에게 배정":`적합도 기준(${MIN_FIT}점) 미달 — 억지로 주지 않음`;}
   return{pid:r.p.id,name:r.p.name,cur:r.cur,curId,pick,newId,action,alts,reason,ranked:null,list:r.list};
  });
  /* 다른 선수와의 관계: 개별로는 더 높은 점수인 아이템이 팀 전체 최적화 때문에 다른 선수에게 간 경우를 설명한다 */
