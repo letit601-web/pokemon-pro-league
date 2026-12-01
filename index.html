@@ -2,11 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Serif+KR:wght@500;700&display=swap"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091321"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pro League"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png"><script src="./assets/js/storage-fallback.js"></script>
-<title>Pokémon Pro League 0.67.121 + EffectDB</title>
-<link rel="stylesheet" href="./assets/css/app.css">
+<title>Pokémon Pro League 0.67.146 + EffectDB</title>
+<link rel="stylesheet" href="./assets/css/app.css?v=0.67.146">
 </head>
 <body><main>
-<header class="top"><div><div class="brand">POKÉMON PRO LEAGUE</div><div class="sub">A LIVING POKÉMON SPORTS WORLD · MODULAR BUILD 0.67.121 · COMPETITIVE DOUBLES COACH · REGIONAL FORMS & ADAPTIVE COUNTERPLAY</div></div><span><span class="pill" id="saveState">● 새 리그 준비</span> <label class="autosave-control"><input type="checkbox" id="autoSaveToggle" checked onchange="setAutoSaveEnabled(this.checked)"> 자동저장</label> <button onclick="save(true)">💾 수동 저장</button> <button onclick="exportSave()">💾 내보내기</button> <button onclick="$('impFile').click()">📂 가져오기</button><input type="file" id="impFile" accept=".json,application/json" hidden onchange="importSave(event)"></span></header>
+<header class="top"><div><div class="brand">POKÉMON PRO LEAGUE</div><div class="sub">A LIVING POKÉMON SPORTS WORLD · MODULAR BUILD 0.67.121 · COMPETITIVE DOUBLES COACH · REGIONAL FORMS & ADAPTIVE COUNTERPLAY</div></div><span><span class="pill" id="saveState">● 새 리그 준비</span> <label class="autosave-control"><input type="checkbox" id="autoSaveToggle" checked onchange="setAutoSaveEnabled(this.checked)"> 자동저장</label> <button onclick="save(true)" title="수동 저장" aria-label="수동 저장">💾</button> <button onclick="exportSave()">💾 내보내기</button> <button onclick="$('impFile').click()">📂 가져오기</button><input type="file" id="impFile" accept=".json,application/json" hidden onchange="importSave(event)"></span></header>
 <section class="hero"><div class="sub">THE CHRONICLES BEGIN</div><h1 id="seasonTitle">시즌 1</h1><p class="muted">9개 지역 구단이 시즌 1의 첫 챔피언을 놓고 경쟁합니다. 이후 매 시즌 새로운 챔피언에 도전합니다.</p><div class="stats"><div class="stat"><small>현재 시즌</small><strong id="seasonNo">1</strong></div><div class="stat"><small>참가 구단</small><strong>9 CLUBS</strong></div><div class="stat"><small>역대 시즌</small><strong id="seasonCount">0</strong></div></div></section>
 <nav class="tabs">
 <button class="tab active" data-tab="clubs">구단</button><button class="tab" data-tab="counsel">코치 상담소</button><button class="tab" data-tab="season">시즌 토너먼트</button><button class="tab" data-tab="history">리그 연혁</button><button class="tab" data-tab="goat">🏆 GOAT 전당</button><button class="tab" data-tab="records">통합 기록실</button><button class="tab" data-tab="legends">전설 아카이브</button><button class="tab" data-tab="allstar">레전드 올스타</button><button class="tab" data-tab="chistory">구단 역사</button><button class="tab" data-tab="analysis">코치 분석</button><button class="tab" data-tab="moves">기술 도감 검색</button>
@@ -25,7 +25,7 @@
 <script src="./assets/js/battle-damage.js?v=0.67.121"></script>
 <script src="./assets/js/move-info.js?v=0.67.121"></script>
 <script src="./assets/js/official-meta.js"></script>
-<script src="./assets/js/app.js?v=0.67.121"></script><!-- 0.59.15: simultaneous faint replacements now activate entry abilities in effective Speed order; reserve unique bench replacements before sorting. -->
+<script src="./assets/js/app.js?v=0.67.146"></script><!-- 0.59.15: simultaneous faint replacements now activate entry abilities in effective Speed order; reserve unique bench replacements before sorting. -->
 <div id="sheetBack"></div><div id="appbar"></div><div id="appToast"></div>
 <script src="./assets/js/mobile-nav.js"></script>
 </body></html>
