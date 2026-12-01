@@ -130,5 +130,5 @@ test('trick room is favored for slower allies and avoided when it would reverse 
 
 test('move selection adds the team setup synergy score to weather and trick room choices', () => {
   assert.match(app, /teamSetupMoveBonus\(\{move:m,team:/);
-  assert.match(app, /utility=moveUtility\(u,m,validTargets,env\)\+teamSetupBonus/);
+  assert.match(app, /utility=moveUtility\(u,m,validTargets,env\)\+\(m\.n==="봉인"\?imprisonUtility\(u,foes\):0\)\+teamSetupBonus/);
 });
