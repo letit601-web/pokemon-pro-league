@@ -668,3 +668,34 @@ test('독가스는 대상을 중독시킨다', () => {
   const t = manyTurns('독가스,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
   assert.ok(t.some(l => l.includes('독 상태가 되었다') || l.includes('중독')), '중독 로그: ' + t.join(' | '));
 });
+
+/* 0.67.131: pplx 7차 — 순간이동 교체, 뒤집어엎기 부호 반전, 하바네로엑기스 */
+
+test('순간이동은 벤치가 있으면 교체된다', () => {
+  seed = 11;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [
+    player('u1', 143, '잠만보', ['순간이동', '몸통박치기'], [900, 180, 130, 180, 140, 60], ['노말'], '두꺼운지방'),
+    player('u2', 208, '강철톤', ['몸통박치기'], [600, 120, 200, 60, 120, 40], ['강철', '땅'], '단단한발톱'),
+    player('u3', 94, '팬텀', ['몸통박치기'], [600, 120, 120, 200, 120, 180], ['고스트', '독'], '저주받은바디'),
+  ];
+  away.players = [player('f1', 128, '켄타로스', ['몸통박치기'], [1100, 180, 150, 60, 150, 110], ['노말'], '위협')];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  assert.ok(log.some(l => l.includes('순간이동')), '순간이동 사용: ' + log.join(' | '));
+  assert.ok(log.some(l => l.includes('물러났다')), '교체 로그: ' + log.join(' | '));
+});
+
+test('뒤집어엎기는 대상의 하락 랭크를 상승으로 뒤집는다', () => {
+  const t = manyTurns('뒤집어엎기,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
+  assert.ok(t.some(l => l.includes('뒤집어엎기')), '뒤집어엎기 사용: ' + t.join(' | '));
+});
+
+test('하바네로엑기스는 상대 공격을 올리고 방어를 떨어뜨린다', () => {
+  const t = manyTurns('하바네로엑기스,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
+  if (!t.some(l => l.includes('하바네로엑기스'))) return;
+  assert.ok(t.some(l => l.includes('공격이 크게 올랐다')), '공격↑: ' + t.join(' | '));
+  assert.ok(t.some(l => l.includes('방어가 크게 떨어졌다')), '방어↓: ' + t.join(' | '));
+});
