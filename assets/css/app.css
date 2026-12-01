@@ -146,3 +146,5 @@ button,.tab,select,input{touch-action:manipulation;-webkit-touch-callout:none}
 .mvi-impl{display:flex;flex-direction:column;gap:3px;margin-top:12px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px}
 .mvi-impl small{color:var(--muted);line-height:1.45}
 .mvi-impl.is-done b{color:#8ce0a1}.mvi-impl.is-partial b{color:#ffd36b}.mvi-impl.is-missing b{color:#ff9292}.mvi-impl.is-unknown b{color:var(--muted)}
+
+.top>span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.autosave-control{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--line);border-radius:9px;color:var(--text);font-size:12px;white-space:nowrap}.autosave-control input{margin:0;accent-color:var(--green)}@media(max-width:900px){.top>span{gap:4px}.top .pill{max-width:88px;overflow:hidden;text-overflow:ellipsis;padding:3px 5px;font-size:10px}.top .autosave-control{gap:3px;padding:3px 4px;font-size:10px}.top .autosave-control input{width:16px;height:16px;min-height:16px;padding:0}.top button{width:34px;height:36px;padding:0;font-size:15px}}
