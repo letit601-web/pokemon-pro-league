@@ -4503,14 +4503,14 @@ const NO_KO_MOVES=new Set(["칼등치기","적당히손봐주기"]);
 const HIGH_CRIT_MOVES=new Set(["태권당수","칼바람","잎날가르기","불새","집게해머","베어가르기","에어로블라스트","크로스촙","블레이즈킥","에어커터","포이즌테일","리프블레이드","깜짝베기","섀도클로","사이코커터","크로스포이즌","스톤에지","공격지령","공간절단","드릴라이너","노려맞히기"]);
 const ALWAYS_CRIT_MOVES=new Set(["업어후리기","얼음숨결","암흑강타","수류연타"]);
 function restoreImposterForm(u){if(!u||!u._imposterOriginal)return;const o=u._imposterOriginal;u.type=[...o.type];u.stats={...u.stats,atk:o.stats.atk,def:o.stats.def,spa:o.stats.spa,spd:o.stats.spd,spe:o.stats.spe};u.moves=[...o.moves];u.ability=o.ability;u._imposterOriginal=null;u._imposterUsed=false;if(u._ppSave){u.pp=u._ppSave;u._ppSave=null}}
-function resetVolatile(u){PPX.clearUnit(u);restoreImposterForm(u);u.taunt=0;u.encore=null;u.disabledMove=null;u.disabledUntil=0;u.yawn=0;u._protectChain=0;u.protMove=null;if(u.tox>0)u.tox=1;u.chargeMove=null;u.semiInvuln=null;u.rampage=null;u.trap=null;u.st={};u.conf=0;u.infat=null;u.lock=null;u.seedSource=null;u.saltCure=false;u._hazardsApplied=false;u.roll=null;u.uproar=null;u.fury=0;u.furyTurn=0;u.lastMove=null;u.lastDmgBy=null;u.lowTurn=0;u._curFail=undefined;u._prevFail=undefined;u._round=false;u.subHP=0;u._boost=false;u._pbKey=null;u._stDrop=false;if(u._origType){u.type=u._origType;u._origType=null}if(u._castformOriginalName){u.name=u._castformOriginalName;u._castformOriginalName=null;u.castformForm="normal"}}
+function resetVolatile(u){PPX.clearUnit(u);restoreImposterForm(u);u.taunt=0;u.encore=null;u.disabledMove=null;u.disabledUntil=0;u.yawn=0;u._protectChain=0;u.protMove=null;if(u.tox>0)u.tox=1;u.chargeMove=null;u.semiInvuln=null;u.rampage=null;u.trap=null;u.st={};u.conf=0;u.infat=null;u.lock=null;u.seedSource=null;u.saltCure=false;u._hazardsApplied=false;u.roll=null;u.uproar=null;u.fury=0;u.furyTurn=0;u.lastMove=null;u.lastDmgBy=null;u.lowTurn=0;u._curFail=undefined;u._prevFail=undefined;u._round=false;u.subHP=0;u._boost=false;u._pbKey=null;u._stDrop=false;if(u._origType){u.type=u._origType;u._origType=null}u._mimicOn=false;if(u._castformOriginalName){u.name=u._castformOriginalName;u._castformOriginalName=null;u.castformForm="normal"}}
 /* 0.67.97: 노아이스페이스 폼은 방어 70·특방 50·스피드 130, 얼음 얼굴 폼은 방어 110·특방 90·스피드 50 (본가 종족값). */
 function setIceFaceForm(p,broken){if(!p||+p.dex!==875||!p.stats)return;const base={...(p.baseStats||{hp:75,atk:80,def:110,spa:65,spd:90,spe:50}),...(broken?{def:70,spd:50,spe:130}:{def:110,spd:90,spe:50})},st=levelStats(base,p.level,p.nature);p.stats={...p.stats,def:st.def,spd:st.spd,spe:st.spe}}
 function iceFaceRestoreActive(env,log){activeMons(env).forEach(p=>{if(p._iceBroken&&p.hpNow>0&&hasAbility(p,"아이스페이스",env)){p._iceBroken=false;setIceFaceForm(p,false);log.push(p.name+"의 얼음 얼굴이 눈 속에서 원래대로 돌아왔다!")}})}
 function swapIn(env,out,rep,log,msg){
  const side=out.s,team=env.teams[side],idx=team.indexOf(out),bi=team.indexOf(rep);
  if(idx<0||bi<0||rep.hpNow<=0)return false;
- team[idx]=rep;team[bi]=out;abxSwapOut(out,env,log);if(out._origType){out.type=[...out._origType];out._origType=null;}if(hasAbility(out,"자연회복",env)&&out.ail){out.ail=null;out.ailT=0;out.tox=0;log.push(out.name+"의 자연회복! 상태이상이 회복되었다.")}resetVolatile(out);zeroToHeroOut(out,env,log);
+ team[idx]=rep;team[bi]=out;abxSwapOut(out,env,log);if(out._origType){out.type=[...out._origType];out._origType=null;}out._mimicOn=false;if(hasAbility(out,"자연회복",env)&&out.ail){out.ail=null;out.ailT=0;out.tox=0;log.push(out.name+"의 자연회복! 상태이상이 회복되었다.")}resetVolatile(out);zeroToHeroOut(out,env,log);
  out.lastSwitchTurn=env.turn||0;rep.lastSwitchTurn=env.turn||0;
  rep._hazardsApplied=false;rep.entered=true;PPX.onEnter(rep,env);rep.prot=false;rep.prot2=false;rep.hh=false;rep.flinch=false;
  log.push(msg);
@@ -5045,7 +5045,7 @@ function zeroToHeroOut(out,env,log){
  out.stats={...out.stats};Object.keys(ZTH_DELTA).forEach(k=>{out.stats[k]=(out.stats[k]||0)+ZTH_DELTA[k]});
  out._heroForm=true;out._heroMsg=true;out.formSpriteId=10256;
 }
-function syncMimicry(env,log){const types={electric:["전기"],grassy:["풀"],misty:["페어리"],psychic:["에스퍼"]};(env.teams||[]).forEach(tm=>tm.slice(0,2).forEach(z=>{const active=hasAbility(z,"의태",env),nt=active&&env.terrain&&types[env.terrain];if(nt){if(!z._origType)z._origType=[...(z.type||[])];if(z.type.join("/")!==nt.join("/")){z.type=[...nt];if(log)log.push(z.name+"의 의태! 타입이 "+z.type.join("/")+"(으)로 바뀌었다.")}}else if(z._origType){z.type=[...z._origType];z._origType=null;if(log)log.push(z.name+"의 의태가 "+(active?"풀려 원래 타입으로 돌아왔다.":"억제되어 원래 타입으로 돌아왔다."))}}))}
+function syncMimicry(env,log){const types={electric:["전기"],grassy:["풀"],misty:["페어리"],psychic:["에스퍼"]};(env.teams||[]).forEach(tm=>tm.slice(0,2).forEach(z=>{const active=hasAbility(z,"의태",env),nt=active&&env.terrain&&types[env.terrain];if(nt){if(!z._origType)z._origType=[...(z.type||[])];z._mimicOn=true;if(z.type.join("/")!==nt.join("/")){z.type=[...nt];if(log)log.push(z.name+"의 의태! 타입이 "+z.type.join("/")+"(으)로 바뀌었다.")}}else if(z._mimicOn&&z._origType){z.type=[...z._origType];z._origType=null;z._mimicOn=false;if(log)log.push(z.name+"의 의태가 "+(active?"풀려 원래 타입으로 돌아왔다.":"억제되어 원래 타입으로 돌아왔다."))}}))}
 function activateEntryAbility(p,side,env,log,foes){abxCommander(env,side,log);
  if(!p||p.hpNow<=0)return;syncSchoolingForm(p,log,env);
  if(p._heroMsg){p._heroMsg=false;if(log)log.push(p.name+"의 마이티체인지! 영웅의 모습이 되었다! (공격·방어·특공·특방이 크게 올랐다)")}
@@ -5062,7 +5062,7 @@ function activateEntryAbility(p,side,env,log,foes){abxCommander(env,side,log);
  const ab=p.ability;
  if(ab==="기묘한약"){(env.teams[side]||[]).filter(x=>x!==p&&x.hpNow>0).forEach(x=>{const had=Object.values(x.st||{}).some(v=>v!==0);x.st={};if(had)log.push(p.name+"의 기묘한약! "+x.name+"의 능력 변화가 초기화되었다.")})}
  if(ab==="통찰"){const seen=(foes||env.teams[1-side].filter(x=>x.hpNow>0)).filter(x=>x.item);if(seen.length)log.push(p.name+"의 통찰! 상대의 소지품을 간파했다: "+seen.map(x=>x.name+"("+x.item+")").join(", "));}
- if(ab==="의태"){const types={electric:["전기"],grassy:["풀"],misty:["페어리"],psychic:["에스퍼"]};if(env.terrain&&types[env.terrain]){if(!p._origType)p._origType=[...(p.type||[])];p.type=[...types[env.terrain]];log.push(p.name+"의 의태! 타입이 "+p.type.join("/")+"(으)로 바뀌었다.")}}
+ if(ab==="의태"){const types={electric:["전기"],grassy:["풀"],misty:["페어리"],psychic:["에스퍼"]};if(env.terrain&&types[env.terrain]){if(!p._origType)p._origType=[...(p.type||[])];p._mimicOn=true;p.type=[...types[env.terrain]];log.push(p.name+"의 의태! 타입이 "+p.type.join("/")+"(으)로 바뀌었다.")}}
  if(WSET[ab]){const w=WSET[ab];if(!WEATHER||WEATHER.id!==w){WEATHER=WEATHERS.find(x=>x.id===w)||WEATHER;env.weatherTurns=weatherDuration(p,w);log.push(p.name+"의 "+ab+"! 날씨가 "+(WEATHER?.name||w)+"(으)로 바뀌었다.")}}
  if(TSET[ab]&&env.terrain!==TSET[ab]){env.terrain=TSET[ab];env.terrainTurns=5;log.push(p.name+"의 "+ab+"! "+TNAME[env.terrain]+"가 펼쳐졌다.");syncMimicry(env,log)}
  if(ab==="위협"){
