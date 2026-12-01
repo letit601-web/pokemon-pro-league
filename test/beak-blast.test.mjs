@@ -441,8 +441,8 @@ function oneTurn(move, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTyp
 }
 
 /* 여러 기술을 가진 개체로 N턴까지의 로그를 돌려준다(비축 계열처럼 조합이 필요한 기술 검증용). */
-function manyTurns(myMoves, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTypes, turns = 6) {
-  seed = 999;
+function manyTurns(myMoves, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTypes, turns = 6, seedValue = 999) {
+  seed = seedValue;
   const save = engine.starterState();
   engine.setState(save);
   const [home, away] = save.clubs;
@@ -520,4 +520,30 @@ test('토해내기는 비축한 힘을 피해로 바꾼다', () => {
   assert.ok(t.some(l => l.includes('방어가 크게 떨어졌다')), '토해낸 뒤 방어·특방이 원상복구되어야 한다: ' + t.join(' | '));
   const dmg = t.filter(l => l.includes('이상해꽃에게') && l.includes('피해')).map(l => +(l.match(/이상해꽃에게 (\d+) 피해/) || [0, 0])[1]);
   assert.ok(dmg.length && Math.max(...dmg) >= 200, '비축 1회 이상 토해내기 피해(위력 100×n): ' + dmg.join(', '));
+});
+
+/* 0.67.126: 토치카·화염의수호 — 접촉 기술을 막으면 공격자에게 독/화상 */
+
+test('토치카는 접촉 기술을 막고 공격자를 중독시킨다', () => {
+  const t = manyTurns('토치카,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 4, 11);
+  assert.ok(t.some(l => l.includes('공격을 막아냈다')), '방어 로그: ' + t.join(' | '));
+  assert.ok(t.some(l => /중독되었다|독 상태가 되었다/.test(l)), '독 부여 로그: ' + t.join(' | '));
+});
+
+test('토치카는 비접촉 기술을 막아도 독을 걸지 않는다', () => {
+  const t = manyTurns('토치카,몸통박치기', '에너지볼', '잠만보', 143, ['노말'], '이상해꽃', 3, ['풀', '독'], 4);
+  /* AI가 토치카를 고르지 않을 수 있다. 방어가 일어났든 안 일어났든 비접촉 기술로 독이 걸리면 안 된다. */
+  assert.ok(!t.some(l => l.includes('이상해꽃') && /중독|독 상태/.test(l)), '비접촉인데 독이 걸렸다: ' + t.join(' | '));
+});
+
+test('화염의수호는 접촉 기술을 막고 공격자를 화상 입힌다', () => {
+  const t = manyTurns('화염의수호,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 4, 11);
+  assert.ok(t.some(l => l.includes('공격을 막아냈다')), '방어 로그: ' + t.join(' | '));
+  assert.ok(t.some(l => /화상 상태가 되었다|화상 입었다/.test(l)), '화상 부여 로그: ' + t.join(' | '));
+});
+
+test('토치카는 독 타입 공격자를 중독시키지 않는다', () => {
+  const t = manyTurns('토치카,몸통박치기', '독찌르기', '잠만보', 143, ['노말'], '크로뱃', 169, ['독', '비행'], 4);
+  if (!t.some(l => l.includes('공격을 막아냈다'))) return;
+  assert.ok(!t.some(l => l.includes('크로뱃') && /중독|독 상태/.test(l)), '독 타입인데 중독: ' + t.join(' | '));
 });
