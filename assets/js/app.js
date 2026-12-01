@@ -3876,11 +3876,6 @@ MOVES.push(
   if(has("노말","페어리","에스퍼","풀")&&hh(o,"날따름",30))addLv(o,"날따름",15);
   if(has("벌레","풀")&&hh(o,"분노가루",45))addLv(o,"분노가루",15);
  })}
-/* 0.67.103 본가 습득 정리: 공식 습득 종만 배우게 한다(공식 목록에 없는 종은 제거, 있는 종은 없으면 추가). */
-{const off=globalThis.PPL_OFFICIAL_MOVE_LEARNERS||{},DEF={"속이기":10,"기습":15,"사죄의마음":40};
- Object.entries(off).forEach(([n,m])=>DEX.forEach(o=>{const L=LEARN.get(o.id);if(!L)return;const lvl=m[o.id];
-  if(lvl===undefined){L.lv=L.lv.filter(x=>x[0]!==n);L.tm=L.tm.filter(x=>x!==n)}
-  else if(!o.leg&&!L.lv.some(x=>x[0]===n)&&!L.tm.includes(n))L.lv.push([n,lvl||DEF[n]])}))}
 /* 0.58.90 2차-B: 날씨·필드 기술 */
 MOVES.push(
  {n:"쾌청",t:"불꽃",c:"x",p:0,q:100,a:false,pr:0,fx:"wx,sun"},
@@ -3966,6 +3961,15 @@ function batonPass(u,env,log){
 /* 0.60.11: 타입 단위로 전원에게 뿌려지던 지원기·변화기를 종마다 일부만 남긴다(원래 습득표·시그니처는 보존) */
 {const THIN=["사이드체인지","스킬스왑","바꿔치기","울부짖기","꿈먹기","오로라베일","신비의부적","흰안개","리프레시","중력","매직룸","원더룸","와이드가드","퀵가드","잠자기","잠꼬대","도발","쾌청","비바라기","모래바람","설원","일렉트릭필드","그래스필드","미스트필드","사이코필드","헤롱헤롱","맹독","독가루","배턴터치","소원","앵콜","하품","껍질깨기","바위연마","단단해지기","웅크리기","울음소리","꼬리흔들기","노려보기","째지는소리","연막","모래뿌리기","겁나는얼굴","눈물그렁그렁","금속음","간지르기","초음파","대타출동","카운터","미러코트","메탈버스트"],KEEP=40;
  DEX.forEach(o=>{if(o.leg)return;const L=LEARN.get(o.id),O=LEARN_ORIG.get(o.id);if(!L||!O)return;const sg=sigFor({dex:o.id});THIN.forEach(n=>{if(O.lv.has(n)||O.tm.has(n)||sg.includes(n)||(+o.id===748&&n==="맹독")||(n==="맹독"&&(o.type||[]).includes("독")))return;if(hashStr(o.id+"|"+n)%100<KEEP)return;L.lv=L.lv.filter(x=>x[0]!==n);L.tm=L.tm.filter(x=>x!==n)})})}
+/* 0.67.104 본가 습득 정리: 위에서 타입·난수로 퍼뜨리던 기술들은 공식 습득 종(PPL_OFFICIAL_MOVE_LEARNERS)만 배우도록 최종 정리한다.
+   공식 목록에 없는 종은 제거, 있는 종은 없으면 추가(레벨업 습득이 있으면 그 레벨, 없으면 기술머신). 폼은 같은 이름의 기본 종을 따른다. */
+{const off=globalThis.PPL_OFFICIAL_MOVE_LEARNERS||{},DEF_LV={"속이기":10,"기습":15,"사죄의마음":40},byName=new Map();
+ DEX.forEach(o=>{if(o.id<10000&&!byName.has(o.name))byName.set(o.name,o.id)});
+ const baseOf=o=>o.id<10000?o.id:(byName.get(String(o.name).split(" (")[0])??o.id);
+ Object.entries(off).forEach(([n,groups])=>{const lvOf=new Map();Object.entries(groups).forEach(([l,ids])=>ids.forEach(id=>lvOf.set(id,+l)));
+  DEX.forEach(o=>{const L=LEARN.get(o.id);if(!L)return;const lvl=lvOf.get(baseOf(o));
+   if(lvl===undefined){L.lv=L.lv.filter(x=>x[0]!==n);L.tm=L.tm.filter(x=>x!==n)}
+   else if(!o.leg&&!L.lv.some(x=>x[0]===n)&&!L.tm.includes(n)){if(lvl>0)L.lv.push([n,lvl]);else if(DEF_LV[n])L.lv.push([n,DEF_LV[n]]);else L.tm.push(n)}})})}
 const wf=t=>{const w=state.weather&&state.weather.season===state.season?state.weather.id:null;return w==="sun"?(t==="불꽃"?1.5:t==="물"?.5:1):w==="rain"?(t==="물"?1.5:t==="불꽃"?.5:1):w==="thunder"?(t==="전기"?1.5:t==="물"?1.25:1):1};
 /* 연타기 장착 보정: 기대 타수를 곱하고, 스킬링크는 랜덤 연타기에 ×1.35. */
 /* 미래예지·파멸의소원 장착 보정: 지연 피해 기술은 장착 점수를 60%로 낮춘다(전투 AI의 42% 보정과 별개). */
