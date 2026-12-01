@@ -5690,9 +5690,10 @@ function moveInfo(p,m,ab){
  let hits=1;if(MULTI_HIT_FIXED[m.n])hits=MULTI_HIT_FIXED[m.n];else if(MULTI_HIT_RANDOM.has(m.n))hits=ab==="스킬링크"?5:3.1;
  const fixed=FIXED_DMG[m.n]!==undefined;let pw=att?(m.p||(fixed?0:70)):0;
  let eff=att&&!fixed?pw*hits*(stab?abl:1)*(m.q>0?clamp(m.q,30,100)/100:1):0;
- let risk=0;if(att){if(RECOIL_MOVES[m.n]&&ab!=="매직가드"&&ab!=="돌머리"){eff*=.88;risk++}if(CHARGE_META[m.n]){eff*=.7;risk++}if(RECHARGE_MOVES.has(m.n)){eff*=.65;risk++}if(SELF_HP_COST[m.n]){eff*=hasAbility(u,"매직가드",env)?1:.55;risk++}if(NO_REPEAT_MOVES.has(m.n)){eff*=.75;risk++}if(RAMPAGE_MOVES.has(m.n)){eff*=.9;risk++}if(DRAIN_MOVES[m.n])eff*=1.1}
+ let risk=0;if(att){if(RECOIL_MOVES[m.n]&&ab!=="매직가드"&&ab!=="돌머리"){eff*=.88;risk++}if(CHARGE_META[m.n]){eff*=.7;risk++}if(RECHARGE_MOVES.has(m.n)){eff*=.65;risk++}if(SELF_HP_COST[m.n]){eff*=selfHpCostBreak(ab)?1:.55;risk++}if(NO_REPEAT_MOVES.has(m.n)){eff*=.75;risk++}if(RAMPAGE_MOVES.has(m.n)){eff*=.9;risk++}if(DRAIN_MOVES[m.n])eff*=1.1}
  return{n:m.n,t:m.t,c:m.c,p:m.p,q:m.q,pr:m.pr,fx:f,att,stab,hits,eff,risk,prio:att&&m.pr>0&&f!=="fo",spread:!!m.a,fixed,
   boost:parseBoost(m),status:STATUS_FX.has(f),pivot:PIVOT_MOVES.has(m.n),force:FORCE_OUT_MOVES.has(m.n)||f==="roar"}}
+function selfHpCostBreak(ab){return ab==="매직가드"||ab==="돌머리"}
 function analyzeMoves(p,ab,off){
  const raw=(p.moves||[]).map(n=>MV[n]).filter(Boolean),L=raw.map(m=>moveInfo(p,m,ab));
  const A=L.filter(x=>x.att&&!x.fixed),P=A.filter(x=>x.c==="p"),S=A.filter(x=>x.c==="s");
