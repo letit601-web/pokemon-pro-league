@@ -5697,7 +5697,7 @@
         accuracy: true,
         pp: 10,
         priority: 0,
-        target: "normal",
+        target: "adjacentAlly",
         flags: { protect: 1, mirror: 1, metronome: 1, reflectable: 1, heal: 1, allyanim: 1 },
       },
       doc: {
@@ -5705,7 +5705,7 @@
         effect: "대상의 HP 를 최대 HP 의 50% 회복한다. 그래스필드 위에서는 약 2/3 를 회복한다.",
         exceptions: [
           "대상의 HP 가 가득이면 실패한다.",
-          "상대에게도 쓸 수 있다.",
+          "아군 전용이다. 자신은 대상이 될 수 없다.",
           "그래스필드일 때 회복량이 늘어난다.",
           "보호 계열 기술로 막히면 효과가 없다.",
           "불확실: 그래스필드 회복량의 정확한 수치(2/3 vs 약 66.7%)와 올림/내림은 기억이 불확실하다(내림으로 구현).",
@@ -5719,17 +5719,19 @@
         specVerified: false,
       },
       hooks: {
-        onTryHit(ctx) { return ctx.q.hp(ctx.self) < ctx.q.maxHp(ctx.self); },
-        onHit(ctx) { const g = ctx.q.terrain() === 'grassy'; ctx.a.healRatio(ctx.target, g ? 2 : 1, g ? 3 : 2, { cause: 'move' }); },
+        onTryHit(ctx) {
+            /* 0.67.128: 본가 — 필드의 다른 포켓몬 하나(아군)를 회복한다. 자신은 대상이 될 수 없고, 대상이 만피면 실패한다.
+               onTryHit 은 대상 홀더(self=대상)로 호출되므로 source(사용자)와 대상을 비교한다. */
+            const t = ctx.self;
+            if (!t || t === ctx.source) return false;
+            return ctx.q.hp(t) < ctx.q.maxHp(t);
+          },
+        onHit(ctx) {
+            const g = ctx.q.terrain() === 'grassy';
+            ctx.a.healRatio(ctx.target, g ? 2 : 1, g ? 3 : 2, { cause: 'move' });
+          },
       },
-      needs: { engine: ["heal", "terrain query"] },
       tests: [
-        {
-          name: "대상 HP 50% 회복",
-          kind: "positive",
-          level: "scenario",
-          run(t) { const b = t.battle({ p0: { moves: ['플라워힐'] }, p1: { hp: 50 } }); b.turn({ p0: 'move:플라워힐', p1: 'pass' }); t.eq(b.p1.hp, 150); },
-        },
         {
           name: "그래스필드에서는 더 많이 회복",
           kind: "positive",
