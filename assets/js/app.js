@@ -6626,7 +6626,8 @@ const WR={뜨거운바위:"sun",축축한바위:"rain",보송보송바위:"sand"
 const WN={sun:"쾌청",rain:"비",sand:"모래바람",snow:"설원"};
 
 /* 엔진에 효과가 구현되지 않은 아이템(코치 배분 목록에는 있었으나 엔진 코드에 참조가 전혀 없음) */
-const UNIMPL=new Map([["자보열매","엔진에 효과 없음(저항 열매)"],["애슈열매","엔진에 효과 없음(저항 열매)"]]);
+/* 참고: 자보·애슈 열매는 배분 후보(ITEM_BASE)에 남아 있지만 카탈로그에 없어 배정되지 않는다. */
+const UNIMPL=new Map();
 
 /* ---------- 리그 환경: 상대가 실제로 쓰는 위협 요소(가루·포자 기술, 위협 특성) ---------- */
  function leagueFacts(clubId){
@@ -6888,7 +6889,9 @@ for(const [id,[ty,seOnly]] of Object.entries(RESIST_BERRIES))def(id,"저항",seO
   return{s,why,warn};
  }
  if(mult<2)return NA(ty+" 타입이 약점이 아니라 발동하지 않음");
- const s=(mult>=4?38:26)+.14*(100-X.bulk)+.08*Math.max(X.R("lead"),X.R("setup_sweeper"));
+ /* 약점 완화 가치: 4배 약점 완화(2배로)는 큰 가치, 2배 완화(1배로)는 정상. 팀이 그 타입에 구조적으로 약하면 가산 */
+ let s=(mult>=4?38:26)+.14*(100-X.bulk)+.08*Math.max(X.R("lead"),X.R("setup_sweeper"));
+ if(X.structural&&X.structural.has(ty))s+=10;
  why.push(ty+" 타입에 "+(mult>=4?"4배":"2배")+" 약점 — 한 번 반감해 버팀");
  if(X.bulk<45)warn.push("내구가 낮아 한 번 버텨도 다음 공격에는 쓰러질 수 있음");
  return{s,why,warn};
@@ -6947,16 +6950,124 @@ def("목스프레이","화력","소리 기술을 쓰면 특수공격 +1(1회 소
  const why=["소리 기술 「"+sm[0].n+"」 사용 시 특수공격 +1"],warn=[];
  return{s:20+.40*X.F.atkS+3*Math.min(sm.length,2),why,warn};
 });
+/* ---------- 점수 스케일 보정(VERSION 1.1.0) ----------
+   아이템별 점수식마다 도달 가능한 점수대가 크게 달랐다(예: 구애머리띠는 평균 69점, 방진고글은 21점).
+   그대로 두면 MIN_FIT=50 문턱에서 대부분의 아이템이 구조적으로 탈락한다.
+   아래 범위는 실제 리그 표본(선수 2,160명 · 40리그 재생성)에서 아이템별 점수 분포의
+   중앙값~상위 3%를 측정한 값이다. 점수를 이 범위에서 다시 펴서 0~100으로 정규화하므로
+   모든 아이템이 같은 기준으로 경쟁한다. */
+const CAL={
+"구애머리띠":[69,96],
+"구애안경":[66,101],
+"구애머플러":[67,101],
+"돌격조끼":[58,97],
+"생명의구슬":[64,86],
+"기합의띠":[42,72],
+"먹다남은음식":[46,81],
+"달인의띠":[50,82],
+"뜨거운바위":[58,80],
+"축축한바위":[62,84],
+"보송보송바위":[62,84],
+"차가운바위":[58,80],
+"오랭열매":[25,47],
+"자뭉열매":[39,67],
+"아바열매":[41,69],
+"캄라열매":[28,50],
+"야타비열매":[41,65],
+"리샘열매":[27,49],
+"속임수주사위":[57,90],
+"큰뿌리":[49,78],
+"약점보험":[39,66],
+"풍선":[52,81],
+"울퉁불퉁멧":[33,74],
+"방진고글":[13,37],
+"은밀망토":[23,45],
+"클리어참":[40,65],
+"펀치글러브":[50,82],
+"보호패드":[32,56],
+"힘의머리띠":[33,67],
+"박식안경":[34,67],
+"메트로놈":[21,43],
+"통굽부츠":[24,58],
+"레드카드":[32,67],
+"탈출버튼":[21,45],
+"검은진흙":[56,90],
+"특성가드":[15,37],
+"실크스카프":[23,58],
+"목탄":[42,64],
+"신비의물방울":[36,63],
+"기적의씨앗":[33,63],
+"자석":[36,61],
+"녹지않는얼음":[36,60],
+"검은띠":[31,63],
+"독바늘":[30,59],
+"부드러운모래":[29,62],
+"예리한부리":[30,58],
+"휘어진스푼":[31,64],
+"은빛가루":[28,60],
+"딱딱한돌":[31,60],
+"저주의부적":[34,62],
+"용의이빨":[34,62],
+"검은안경":[23,57],
+"메탈코트":[29,59],
+"요정의깃털":[26,58],
+"카리열매":[5,27],
+"오카열매":[26,49],
+"꼬시개열매":[25,49],
+"초나열매":[26,51],
+"린드열매":[26,52],
+"플카열매":[26,53],
+"로플열매":[25,49],
+"으름열매":[25,49],
+"슈캐열매":[26,53],
+"바코열매":[26,49],
+"야파열매":[26,48],
+"리체열매":[27,52],
+"루미열매":[27,55],
+"수불열매":[25,47],
+"하반열매":[23,45],
+"마코열매":[26,48],
+"바리비열매":[25,47],
+"로셀열매":[26,50],
+"부스터에너지":[53,75],
+"진화의휘석":[32,54],
+"하양허브":[17,42],
+"멘탈허브":[28,50],
+"빛의점토":[0,22],
+"탈출팩":[15,40],
+"목스프레이":[42,69]
+};
+/* 아이템 등급(티어): 실제 대전에서의 범용 가치. 상위 3% 적합도(정규화 1.0)에 곱해 최대 점수가 된다.
+   구애·생명의구슬 같은 주력템은 문턱(중앙값 이상)만 넘으면 배정되고,
+   저항 열매·특성가드 같은 니치템은 해당 선수에게 극히 잘 맞을 때만 배정된다. */
+const TIER={구애:100,화력:88,생존:95,열매:74,회복:82,랭크업:86,방어:82,전술:76,타입강화:80,저항:68,날씨:78,특성:58};
+const TIER_ADJ={생명의구슬:100,먹다남은음식:92,기합의띠:95,진화의휘석:80,방진고글:74,은밀망토:72,빛의점토:70,
+ 카리열매:60,하양허브:64,탈출팩:64,멘탈허브:66,메트로놈:68,보호패드:70,레드카드:76,탈출버튼:72,특성가드:56,
+ 울퉁불퉁멧:84,클리어참:80,풍선:86,통굽부츠:82,큰뿌리:84,속임수주사위:92,달인의띠:84};
+function tierOf(id,cat){return TIER_ADJ[id]!==undefined?TIER_ADJ[id]:(TIER[cat]||80)}
+/* 정규화 점수는 0~1, 여기에 등급을 곱해 최대 점수를 정한다. 문턱(평균)은 모든 아이템 0.35로 같고,
+   배정 경쟁은 (정규화 × 등급)으로 한다 → 흔한 주력템은 조금만 맞아도, 니치템은 아주 잘 맞아야 뽑힌다. */
+function calScore(id,s,cat){const r=CAL[id];if(!r)return s;const [lo,hi]=r;if(hi<=lo)return s;
+ const z=Math.max(0,Math.min(1,(s-lo)/(hi-lo)));return z<.35?z*100:35+(tierOf(id,cat)-35)*(z-.35)/.65}
+/* 전용 도구는 다른 아이템과 경쟁하지 않는다(해당 종족에게 고정 배정) */
+function fixedToolFor(p){return fixedItemFor(p)}
 /* 엔진 구현 확인된 전체 아이템(코치 배분 가능) */
 const ENGINE_ITEMS=new Set(CATALOG.map(d=>d.id));
 
 /* ---------- 평가·계획 ---------- */
 function evalAll(p,a,team){
  const X=ctxOf(p,a,team);
+ const fixed=fixedItemFor(p);
  return CATALOG.map(d=>{
   const r=d.ev(X);
   if(r.na)return{id:d.id,cat:d.cat,desc:d.desc,score:0,na:r.na,why:[],warn:[]};
-  return{id:d.id,cat:d.cat,desc:d.desc,score:Math.round(clamp(r.s)),na:null,why:r.why||[],warn:r.warn||[]};
+  const raw=Math.round(clamp(r.s));
+  /* 전용 도구: 해당 선수의 고정 도구이면 만점, 다른 전용 도구는 배정 대상 아님 */
+  if(d.cat==="전용"){
+   if(fixed&&d.id===fixed)return{id:d.id,cat:d.cat,desc:d.desc,score:100,na:null,raw,why:r.why||[],warn:r.warn||[]};
+   return{id:d.id,cat:d.cat,desc:d.desc,score:0,na:(fixed?"이미 전용 도구 「"+fixed+"」 보유":"다른 종족 전용 도구"),why:[],warn:[]};
+  }
+  return{id:d.id,cat:d.cat,desc:d.desc,score:Math.round(clamp(calScore(d.id,raw,d.cat))),raw,na:null,why:r.why||[],warn:r.warn||[]};
  });
 }
 function currentEval(p,list){
@@ -7181,7 +7292,7 @@ function itmClubPanel(club){
  const log=(club.itemLog||[]).slice(-6).reverse().map(m=>`<div class="logline mini">📦 ${esc(m)}</div>`).join("")||'<span class="muted">아직 기록이 없습니다.</span>';
  const dup=plan.items.filter(i=>i.newId).length;
  return`<h3>아이템 배분 <small class="muted">(3단계 · 구단 전체 최적화)</small></h3>
- <p class="muted"><small>선수별 적합도(0~100)를 구단 단위로 한꺼번에 최적화해 같은 아이템이 한 구단 안에서 겹치지 않게 배분합니다. ${ITM.MIN_FIT}점 미만이면 억지로 주지 않으며, 이미 가진 아이템도 매 시즌 다시 평가합니다. 아래는 지금 상태에서 코치가 세운 계획이며 다음 시즌 시작 또는 코치 상담 때 적용됩니다.</small></p>
+ <p class="muted"><small>선수별 적합도를 구단 단위로 한꺼번에 최적화해 같은 아이템이 한 구단 안에서 겹치지 않게 배분합니다. 점수(0~100)는 아이템별 점수대를 실제 분포에 맞춰 보정한 뒤 아이템 등급(주력 95~100 · 범용 80~88 · 니치 56~74)을 반영합니다 — 흔한 주력템은 조금만 맞아도, 니치템은 아주 잘 맞아야 뽑힙니다. ${ITM.MIN_FIT}점 미만이면 억지로 주지 않으며, 이미 가진 아이템도 매 시즌 다시 평가합니다. 아래는 지금 상태에서 코치가 세운 계획이며 다음 시즌 시작 또는 코치 상담 때 적용됩니다.</small></p>
  <div class="stats"><div class="stat"><small>현재 장착 적합도 합</small><strong>${Math.round(plan.before)}</strong></div><div class="stat"><small>계획 적합도 합</small><strong>${Math.round(plan.total)}</strong></div><div class="stat"><small>변경 예정</small><strong>${plan.changed}명</strong></div><div class="stat"><small>장착 계획</small><strong>${dup}/${plan.items.length}명</strong></div></div>
  <table><thead><tr><th>선수</th><th>현재 아이템</th><th>계획</th><th>근거</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="gold">최근 아이템 변경 기록</p>${log}
