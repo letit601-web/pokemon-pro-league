@@ -8185,7 +8185,7 @@
       name: "봉인",
       en: "Imprison",
       gen: 3,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: { presence: "present", implState: "implemented", evidence: "0.67.140 MOVES 등록(fx=imprison)·엔진 imprisonedNames로 상대 기술 선택 차단·학습 159종" },
       data: {
         type: "에스퍼",
         category: "status",

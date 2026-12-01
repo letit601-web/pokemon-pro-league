@@ -27,11 +27,19 @@ test("every official game name exists in the app move table", () => {
   for (const game of OM.GAME_NAMES) assert.ok(names.has(game), game);
 });
 
-test("name mapping covers the three moves whose official and game names differ", () => {
+test("name mapping covers the two moves whose official and game names differ", () => {
   const flat = Object.fromEntries(OM.CATS.flatMap(c => c.moves));
   assert.equal(flat["속이다"], "속이기");
   assert.equal(flat["얼다바람"], "얼어붙은바람");
-  assert.equal(flat["봉인"], "앵콜");
+});
+
+/* 0.67.140: 봉인(Imprison)은 앵콜(Encore)과 다른 기술이다. 예전에는 봉인을 앵콜에 매핑해
+   앵콜 사용 횟수가 봉인 통계로 집계됐다(게임에 봉인이 없던 시절의 우회). 이제 봉인은 실제 기술이므로 1:1로 둔다. */
+test("봉인은 앵콜과 별개 기술로 집계된다", () => {
+  const flat = Object.fromEntries(OM.CATS.flatMap(c => c.moves));
+  assert.equal(flat["봉인"], "봉인");
+  assert.equal(flat["봉인"] === "앵콜", false);
+  assert.equal(Object.values(flat).includes("앵콜"), false);
 });
 
 test("compare on an empty bucket reports every move as unused", () => {
