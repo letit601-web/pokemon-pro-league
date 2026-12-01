@@ -32,6 +32,7 @@
   function stat(label,value){return '<div class="mvi-stat"><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>'}
   function build(name){
     var d=INFO[name]||{},MV=root.PPL_MV||{},m=MV[name]||null;
+    var effectDb=root.PPL_EFFECT_DB,record=effectDb&&effectDb.move?effectDb.move(name):null,census=record&&record.census||null;
     var html='<div class="mvi-head"><h3>'+esc(name)+'</h3>';
     if(m)html+='<span class="mvi-chip">'+esc(m.t||"-")+'</span><span class="mvi-chip alt">'+(CAT[m.c]||"-")+'</span>';
     html+='<button type="button" class="mvi-close" data-mvi-close aria-label="닫기">×</button></div>';
@@ -46,6 +47,8 @@
     if(d.tg)html+='<p class="mvi-target">대상: '+esc(d.tg)+'</p>';
     var desc=d.d||(m&&m.c==="x"?"아래 효과를 일으키는 변화 기술이다.":"상대에게 피해를 준다.");
     html+='<h4>설명</h4><p class="mvi-desc">'+esc(desc)+'</p>';
+    var impl=census&&census.implState,implLabel=impl==="미구현"?"Effect DB 기록: 미구현":impl==="부분 구현"?"Effect DB 기록: 일부 구현":(impl==="implemented"||impl==="구현됨")?"Effect DB 기록: 구현됨":"구현 상태 기록 없음";
+    html+='<div class="mvi-impl '+(impl==="미구현"?"is-missing":impl==="부분 구현"?"is-partial":impl?"is-done":"is-unknown")+'"><b>'+esc(implLabel)+'</b><small>'+(impl?'Effect DB 조사 분류입니다. 이후 전투 코드 변경 사항은 반영되지 않았을 수 있습니다.':'현재 게임 엔진의 기술별 구현 상태가 등록되어 있지 않습니다.')+'</small></div>';
     html+='<h4>추가효과</h4>';
     if(d.e&&d.e.length)html+='<ul class="mvi-list">'+d.e.map(function(x){return'<li>'+esc(x)+'</li>'}).join("")+'</ul>';
     else html+='<p class="muted">추가효과 없음</p>';

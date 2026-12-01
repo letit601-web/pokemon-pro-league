@@ -143,3 +143,6 @@ button,.tab,select,input{touch-action:manipulation;-webkit-touch-callout:none}
 .mvi-list{margin:0;padding-left:18px}.mvi-list li{margin:3px 0}
 .mvi-flags{margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap}
 .mvi-more{margin-top:12px}.mvi-more summary{cursor:pointer;color:var(--muted);font-size:13px}
+.mvi-impl{display:flex;flex-direction:column;gap:3px;margin-top:12px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px}
+.mvi-impl small{color:var(--muted);line-height:1.45}
+.mvi-impl.is-done b{color:#8ce0a1}.mvi-impl.is-partial b{color:#ffd36b}.mvi-impl.is-missing b{color:#ff9292}.mvi-impl.is-unknown b{color:var(--muted)}
