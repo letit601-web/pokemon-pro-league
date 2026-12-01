@@ -45,7 +45,7 @@ const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const boot = 'PPX.install();if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept the browser-only app bootstrap');
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s}};'),
+  'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s},fixRosters,coachClub};'),
 context, { filename: 'app.js' });
 const engine = context.__PPL_TEST__;
 const DB = context.PPL_EFFECT_DB;
@@ -199,4 +199,43 @@ test('교체 기술(퀵턴)이 있으면 맨 교체 대신 기술로 교체한�
   }
   assert.ok(quick > 0, '퀵턴을 한 번도 쓰지 않았다: ' + quick);
   assert.equal(plain, 0, `맨 교체 ${plain}회 — 퀵턴이 있는데 낭비`);
+});
+
+test('돌핀맨은 저장 데이터에도 퀵턴을 유지하고 기술 슬롯을 잃지 않는다', () => {
+  seed = 11;
+  const save = engine.starterState();
+  engine.setState(save);
+  const club = save.clubs[0];
+  const palafin = player('pal', 964, '돌핀맨', ['방어', '웨이브태클', '제트펀치', '인파이트'],
+    [240, 150, 120, 90, 110, 130], ['물'], '마이티체인지');
+  palafin.learned = ['방어', '웨이브태클', '제트펀치', '인파이트', '퀵턴'];
+  club.players = [palafin];
+
+  engine.fixRosters();
+  const moves = club.players[0].moves;
+  assert.equal(moves.length, 4, '기술 슬롯이 4개여야 한다: ' + JSON.stringify(moves));
+  assert.ok(moves.includes('퀵턴'), '퀵턴이 저장 데이터에 있어야 한다: ' + JSON.stringify(moves));
+  assert.ok(club.players[0].learned.includes('퀵턴'));
+
+  engine.coachClub(club);
+  const after = club.players[0].moves;
+  assert.equal(after.length, 4, '코치 후에도 4개: ' + JSON.stringify(after));
+  assert.ok(after.includes('퀵턴'), '코치 후에도 퀵턴 유지: ' + JSON.stringify(after));
+});
+
+test('과거 버전이 1개로 망가뜨린 돌핀맨 기술 슬롯을 복구한다', () => {
+  seed = 12;
+  const save = engine.starterState();
+  engine.setState(save);
+  const club = save.clubs[0];
+  const broken = player('pal2', 964, '돌핀맨', ['퀵턴'],
+    [240, 150, 120, 90, 110, 130], ['물'], '마이티체인지');
+  broken.learned = ['방어', '웨이브태클', '제트펀치', '인파이트', '퀵턴'];
+  broken.lockedMoves = ['퀵턴'];
+  club.players = [broken];
+
+  engine.fixRosters();
+  const fixed = club.players[0];
+  assert.equal(fixed.moves.length, 4, '복구 후 4개: ' + JSON.stringify(fixed.moves));
+  assert.ok(fixed.moves.includes('퀵턴'), '복구 후에도 퀵턴: ' + JSON.stringify(fixed.moves));
 });
