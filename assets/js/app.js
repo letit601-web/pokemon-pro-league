@@ -3656,7 +3656,11 @@ const SIGNATURE_RAW=[
  [[196],"사이코키네시스,섀도볼,명상,도깨비불"],
  [[197],"달빛,악의파동,도발,앵콜"],
  [[212],"불릿펀치,유턴,칼춤,시저크로스"],
- [[213],"껍질깨기,스톤에지,시저크로스"],
+ /* 0.67.148: 단단지(213) — 공격 10·스피드 5라서 껍질깨기(공↑2·특공↑2·스피드↑2·방↓1·특방↓1)를 써도
+    화력이 나오지 않고, 유일한 자산인 방어·특방 230만 깎인다. 게다가 시저크로스는 단단지가 배울 수 없다.
+    실전 더블의 단단지는 가드셰어·파워셰어로 상대 화력을 깎고 아군을 받쳐 주는 서포터이므로,
+    시그니처를 방어형 지원기로 바꾼다(강제 배정이 아니라 후보 우선순위). */
+ [[213],"파워셰어,가드셰어,철벽,스텔스록"],
  [[227],"브레이브버드,스텔스록,안개제거,아이언헤드"],
  [[242,113],"소원,알낳기,헤롱헤롱,하이퍼보이스"],
  [[246,247,248],"스톤에지,깨물어부수기,지진,용의춤"],
@@ -4206,17 +4210,32 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    if(f==="heal")v+=Math.min(48,18+b*.075);
    if(f==="seed")v+=((p.type||[]).includes("풀")?32:26)+Math.min(18,Math.max(0,b-220)*.055);
    if(f==="strengthsap")v+=Math.min(46,24+b*.045);
-   if(f==="b"){const tg=String(m.fx||"").split(",").slice(1).map(x=>x.slice(0,3)),rawTg=String(m.fx||"").split(",").slice(1);if((physical&&tg.includes("atk"))||(!physical&&tg.includes("spa")))v+=31+Math.max(0,mainStat-80)*.12;if(tg.includes("spe"))v+=sp>=75?18:10;/* 0.67.13: 방어·특방을 올리는 기술(철벽·녹기 등)은 내구가 높은 선수에게만 점수. 단단해지기(+1)보다 철벽(+2)을 명확히 우대하고, 바디프레스와 함께 쓰면 공방 일체 시너지 가산 */if(tg.length&&tg.every(x=>x==="def"||x==="spd")&&b>=480){const stages=rawTg.reduce((z,x)=>z+(parseInt(x.slice(3),10)||1),0);v+=(stages>=2?22:8)+Math.min(14,(b-480)*.14)+(stages>=2&&tg.includes("def")&&candidates.some(x=>x.n==="바디프레스")?12:0)}}
+   if(f==="b"){const tg=String(m.fx||"").split(",").slice(1).map(x=>x.slice(0,3)),rawTg=String(m.fx||"").split(",").slice(1);if((physical&&tg.includes("atk"))||(!physical&&tg.includes("spa")))v+=31+Math.max(0,mainStat-80)*.12;if(tg.includes("spe"))v+=sp>=75?18:10;/* 0.67.13: 방어·특방을 올리는 기술(철벽·녹기 등)은 내구가 높은 선수에게만 점수. 단단해지기(+1)보다 철벽(+2)을 명확히 우대하고, 바디프레스와 함께 쓰면 공방 일체 시너지 가산 *//* 0.67.148: 철벽 같은 방어 상승기도 같은 이유로 HP가 낮은 방어형이 후보에서 밀렸다. 내구 합계가 아니라
+      방어+특방이 430 이상이면(단단지 543) 극단적 방어형으로 보고 점수를 준다. */
+      if(tg.length&&tg.every(x=>x==="def"||x==="spd")&&(b>=480||S(p,"def")+S(p,"spd")>=430)){const stages=rawTg.reduce((z,x)=>z+(parseInt(x.slice(3),10)||1),0);v+=(stages>=2?22:8)+Math.min(14,Math.max(0,b-480)*.14)+(stages>=2&&tg.includes("def")&&candidates.some(x=>x.n==="바디프레스")?12:0)}}
    /* 0.67.147: 수면기 점수를 명중률에 비례시킨다. 0.67.146은 기본 42에 명중×0.08만 더해 명중 55(노래하기) 46.4점 : 100(버섯포자) 50점으로 차이가 7%뿐이었다. 명중 75 미만은 실패 확률(1-q/75)을 점수에서 직접 빼서, 저명중 수면기가 명중 높은 수면기·공격기보다 뒤로 가게 한다. */
    if(f==="slp")v+=42+(m.q||0)*.08+(sp<80?7:0)-(m.q>0&&m.q<75?(75-m.q)*.32:0);else if(["par","brn","psn","frz","cnf"].includes(f))v+=22+(m.q||0)*.12+(sp<80?5:0);
-   if(f==="prot")v+=24+Math.min(12,Math.max(0,b-210)*.12)+(n==="토치카"&&+p.dex===748?25:0);
+   /* 0.67.148: 방어는 내구 합계(b=HP+방어+특방) 210 기준이라, HP 종족값이 20인 단단지(b=480) 같은
+      극단적 방어형이 HP가 낮다는 이유로 방어를 거의 못 받았다. 실제 판정은 "한 방에 안 죽는가"이므로
+      HP 대신 방어·특방으로 받는 피해 비율(실질 내구)을 함께 본다. */
+   if(f==="prot")v+=24+Math.min(12,Math.max(0,b-210)*.12)+(n==="토치카"&&+p.dex===748?25:0)+(S(p,"def")+S(p,"spd")>=430?10:0);
    if(f==="rest")v+=hasPassiveSustain?0:(hasRestWake&&b>=360?24:(candidates.some(x=>x.n==="잠꼬대")&&b>=440?20:0));
    if(f==="stalk")v+=(candidates.some(x=>x.n==="잠자기")&&!hasPassiveSustain&&b>=440)?20:0;
    if(f==="wx")v+=18+Math.min(26,ps.reduce((z,q)=>z+weatherFit(q,String(m.fx||"").split(",")[1]),0)*4);
    if(f==="tn")v+=18+Math.min(26,ps.reduce((z,q)=>z+fieldFit(q,String(m.fx||"").split(",")[1]),0)*4);
    if(f==="hazard")v+=16+Math.min(12,b*.025);
    if(f==="clearhazard")v+=10;
-   if(f==="hh")v+=34;
+   /* 0.67.148: 도우미는 더블의 핵심 지원기인데 supScore에 분기가 없어 34점 고정이었고,
+      내 공격력이 낮을수록(공격을 못 하는 포켓몬일수록) 가치가 커지는 구조도 반영되지 않았다.
+      단단지처럼 자기 화력이 없는 서포터가 도우미를 채용하도록 내 공격력·아군 화력을 반영한다. */
+   /* 0.67.148: 셰어 계열(파워셰어·가드셰어·파워트릭)은 fx가 pplx라 supScore 분기가 없어 0점이었다.
+      · 파워셰어: 상대의 공격·특공을 나와의 평균으로 끌어내리므로 내 화력이 낮을수록 가치가 크다.
+      · 가드셰어: 내 방어·특방을 상대와 평균내 아군이 버티게 하므로 내 내구가 높을수록 가치가 크다.
+      · 파워트릭: 공격↔방어 교환. 물리 어태커만 의미가 있고 방어형은 자산을 잃는다. */
+   if(n==="파워셰어")v+=Math.min(46,Math.max(0,120-off(p))*.42)+(b>=430?8:0);
+   if(n==="가드셰어")v+=Math.min(48,Math.max(0,(S(p,"def")+S(p,"spd"))-260)*.16)+(b>=430?8:0);
+   if(n==="파워트릭")v+=Math.max(0,S(p,"atk")-S(p,"def"))*.3;
+   if(f==="hh")v+=30+Math.min(14,Math.max(0,110-off(p))*.12)+(partnerOff(p)>=110?8:0);
    if(f==="fm")v+=32;
    /* 0.67.141: 퀵가드(선공기 차단)는 supScore 분기가 없어 점수가 0으로 고정돼 있었다(100시즌 0회 배정).
       더블에서 우선도 기술(속이기·기습·불릿펀치 등)을 쓰는 상대가 많을수록 가치가 크다. 리그 상대의 선공기 보유율로 점수를 준다. */
@@ -4977,12 +4996,29 @@ function secondaryAttackCoversStatus(u,statusMove,target,foes,env){
  }
  return false;
 }
+function shareSkipMoves(u,foes,env){
+  /* 0.67.149: 셰어 계열 실행 검증에서 드러난 PP 낭비. 파워셰어/가드셰어는 실행되면
+     대상에게 휘발성 상태(power_split/guard_split)가 남는데 AI가 이를 보지 않아
+     매 턴 같은 기술을 다시 골랐다(실측: 파워셰어 11회 연속, PP 10 소진 후에도 재선택).
+     이미 공유된 상대에게는 같은 셰어를 후보에서 뺀다. */
+  const out={};const pairs=[["파워셰어","power_split"],["가드셰어","guard_split"]];
+  try{if(env)PPX.envPx(env)}catch(e){}
+  for(const [move,key] of pairs){
+    const used=(foes||[]).some(d=>{if(!d||d.hpNow<=0)return false;try{return !!PPX.Q.volatile(d,key)}catch(e){return false}});
+    out[move]=used;
+  }
+  return out;
+}
 function statusPick(u,foes,ally,env){
  /* 패치: 꽃가루경단 - 더블에서 아군 체력이 낮으면 피해 대신 아군 최대 체력의 절반을 회복시킨다(상대에게 쓰면 기존대로 공격기). 확정 KO급 공격이 있거나, 회복해도 이번 턴 아군이 쓰러질 것 같으면 쓰지 않는다. */
  {const _pn="꽃가루경단";if(ally&&ally!==u&&ally.hpNow>0&&ally.hpNow<ally.stats.hp&&ally.hpNow/ally.stats.hp<.55&&env._swapU!==ally&&!ally.semiInvuln&&(u.moves||[]).includes(_pn)&&MV[_pn]&&ppLeft(u,_pn)>0&&!(u.disabledMove===_pn&&(env.turn||0)<=(u.disabledUntil||0))&&!(u.lock&&CHOICE.has(u.item)&&u.lock!==_pn)){
   const _oc=chooseMove(u,foes,env),_heal=Math.floor(ally.stats.hp/2),_inc=foes.reduce((z,d)=>{const c=chooseMove(d,[u,ally],env);return c&&c.m&&c.m.c!=="x"&&(c.m.a||c.t===ally)?z+(c.v||0):z},0);
   if(!strongAttackAvailable(u,_oc,foes,env)&&_inc<ally.hpNow+_heal)return{...MV[_pn],_target:ally,_allyHeal:true}}}
  {let hasStat=false;for(let i=0;i<(u.moves||[]).length;i++){const mn=u.moves[i],mm=MV[mn];if(mm&&mm.c==="x"&&ppLeft(u,mn)>0){hasStat=true;break}}if(!hasStat)return null}
+ /* 0.67.149: 셰어 계열 실행 검증에서 드러난 낭비. 파워셰어/가드셰어는 실행되면 휘발성 상태(power_split/guard_split)가 남는데,
+    AI가 그 상태를 보지 않아 매 턴 같은 기술을 다시 골랐다(실전 로그: 파워셰어 11회 연속, PP 10 소진 후에도 재선택).
+    이미 공유된 상대에게는 다시 쓰지 않는다. PP는 상대 시야에 없는 정보라 낭비가 그대로 손해가 된다. */
+ const _shareSkip=shareSkipMoves(u,foes,env)
  const hpr=u.hpNow/u.stats.hp,sd=env.side[u.s],plan=TAC.plan(u),arch=TAC.arch(u),oppPlan=TAC.oppPlan(u),oppArch=TAC.oppArch(u),roleMoves=[],tags=[],ownChoice=chooseMove(u,foes,env),allyChoice=ally?chooseMove(ally,foes,env):null;
  const friends=[u,...(ally?[ally]:[])],avg=(xs,fn)=>xs.length?xs.reduce((z,x)=>z+fn(x),0)/xs.length:0;
  const normalEdge=avg(friends,a=>avg(foes,d=>{const as=bstat(a,"spe")*(env.side[a.s]?.tw?2:1),ds=bstat(d,"spe")*(env.side[d.s]?.tw?2:1);return as>ds?1:as===ds?.5:0}));
@@ -4992,7 +5028,7 @@ function statusPick(u,foes,ally,env){
  const statusCandidates=(f,m=null)=>foes.filter(d=>!d.ail&&!(f==="par"&&d.type.includes("전기"))&&!(f==="brn"&&d.type.includes("불꽃"))&&!(f==="psn"&&(d.type.includes("독")||d.type.includes("강철")))&&!(f==="frz"&&(d.type.includes("얼음")||d.type.includes("불꽃")))&&!(m&&m.t==="전기"&&d.type.includes("땅"))&&!(m&&POWDER_MOVES.has(m.n)&&d.type.includes("풀"))&&!(isGrounded(d)&&env.terrain==="misty"&&f!=="cnf")&&!(isGrounded(d)&&env.terrain==="electric"&&f==="slp")&&!(hasAbility(u,"짓궂은마음",env)&&d.type.includes("악"))&&(abilitySuppressed(d,env)||STATIMM[d.ability]!==f));
  const ailWeight=(f,d)=>{let v=({slp:100,frz:86,par:76,brn:70,psn:48,cnf:52}[f]||35),atk=bstat(d,"atk"),spa=bstat(d,"spa"),spe=bstat(d,"spe");if(f==="brn")v+=Math.max(0,atk-spa)*.22;if(f==="par")v+=spe*.16;if(f==="slp"||f==="frz")v+=Math.max(atk,spa)*.08;if(f==="psn")v+=(d.hpNow/d.stats.hp)*12;if(f==="cnf")v+=Math.max(atk,spa)*.05;return v+threat(d)*.12};
  let best=null,_sa=null;const getStrongAtk=()=>_sa===null?(_sa=strongAttackAvailable(u,ownChoice,foes,env)):_sa;let _fc=null;const getFoeCh=()=>_fc||(_fc=foes.map(d=>{const c=chooseMove(d,[u,ally].filter(Boolean),env);return c?{...c,_d:d}:null}).filter(Boolean));
- for(const n of u.moves){const m=MV[n];if(!m||m.c!=="x")continue;if(ppLeft(u,n)<=0)continue;const[f,...a]=m.fx.split(",");let score=0,tTarget=null,bunkerThreat=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
+ for(const n of u.moves){const m=MV[n];if(!m||m.c!=="x")continue;if(ppLeft(u,n)<=0)continue;if(_shareSkip[n])continue;const[f,...a]=m.fx.split(",");let score=0,tTarget=null,bunkerThreat=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
 if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"stockpile")||null):null;_lay=+((_d&&_d.layers)||0)}catch(e){_lay=0}
   if(m.n==="비축하기"){if(_lay>=3)continue;score+=_lay>=2?12:_lay>=1?20:(hpr>.65?38:18)}
   else if(m.n==="꿀꺽"){if(!_lay)continue;score+=(_lay>=3?78:_lay===2?58:36)*(1+(1-hpr)*.9)}
