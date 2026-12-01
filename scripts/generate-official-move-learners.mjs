@@ -18,7 +18,10 @@ const MOVES = {
   "신비의부적": "safeguard", "흰안개": "mist", "리프레시": "refresh", "중력": "gravity", "매직룸": "magicroom", "원더룸": "wonderroom",
   "바위연마": "rockpolish", "단단해지기": "harden", "웅크리기": "defensecurl", "울음소리": "growl", "꼬리흔들기": "tailwhip", "노려보기": "leer",
   "째지는소리": "screech", "연막": "smokescreen", "모래뿌리기": "sandattack", "겁나는얼굴": "scaryface", "눈물그렁그렁": "tearfullook",
-  "금속음": "metalsound", "간지르기": "tickle", "초음파": "supersonic"
+  "금속음": "metalsound", "간지르기": "tickle", "초음파": "supersonic",
+  "마하펀치": "machpunch", "집게덫": "clamp", "껍질깨기": "shellsmash", "소닉붐": "sonicboom", "용의분노": "dragonrage", "나이트헤드": "nightshade",
+  "지구던지기": "seismictoss", "분노의앞니": "superfang", "자폭": "selfdestruct", "대폭발": "explosion", "기어체인지": "shiftgear",
+  "배턴터치": "batonpass", "소원": "wish", "하품": "yawn"
 };
 const wanted = new Set(Object.values(MOVES));
 const toId = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
