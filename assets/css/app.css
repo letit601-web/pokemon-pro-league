@@ -122,3 +122,24 @@ button,.tab,select,input{touch-action:manipulation;-webkit-touch-callout:none}
 }
 @media(min-width:901px){.tab .ti{display:none}}
 @media(hover:none){button:active,.tab:active{transform:scale(.97);filter:brightness(1.15)}}
+
+/* 기술 정보 팝업 (0.67.109) */
+.mvl{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;border-radius:3px}
+.mvl:hover,.mvl:focus-visible{color:var(--gold);outline:none;text-decoration-style:solid}
+.mvi-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:max(16px,var(--sat,0px)) 16px max(16px,var(--sab,0px));background:rgba(4,10,20,.62)}
+.mvi-card{width:min(440px,100%);max-height:min(82vh,640px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:16px 18px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.mvi-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mvi-head h3{margin:0;font-size:20px;flex:1 1 auto}
+.mvi-chip{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--gold)}
+.mvi-chip.alt{color:var(--blue)}
+.mvi-close{appearance:none;border:0;background:transparent;color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:0 4px;margin-left:auto}
+.mvi-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.mvi-stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center}
+.mvi-stat small{display:block;font-size:11px}
+.mvi-stat b{font-size:16px}
+.mvi-card h4{margin:14px 0 4px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+.mvi-target{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.mvi-desc{margin:0;line-height:1.6}
+.mvi-list{margin:0;padding-left:18px}.mvi-list li{margin:3px 0}
+.mvi-flags{margin:10px 0 0;display:flex;gap:6px;flex-wrap:wrap}
+.mvi-more{margin-top:12px}.mvi-more summary{cursor:pointer;color:var(--muted);font-size:13px}
