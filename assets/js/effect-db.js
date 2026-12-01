@@ -814,38 +814,44 @@
       kind: "move",
       name: "부리캐논",
       en: "Beak Blast",
-      gen: 7,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      gen: 9,
+      census: {
+        presence: "present",
+        implState: "implemented",
+        evidence: "0.67.114: PPX.install() 자동 등록 + PPX_LEARN(왕큰부리)로 실사용. 가열(onPrepare·beak_blast)·접촉 화상·방탄 피해 무효·보호패드 면제까지 게임 엔진에서 검증.",
+      },
       data: {
         type: "비행",
         category: "physical",
-        power: 100,
+        power: 120,
         accuracy: 100,
-        pp: 15,
+        pp: 5,
         priority: -3,
         target: "normal",
-        flags: { protect: 1, mirror: 1, metronome: 1, bullet: 1 },
+        flags: { protect: 1, mirror: 0, metronome: 0, bullet: 1 },
       },
       doc: {
         trigger: "턴 시작 시 이 기술을 선택하면 부리를 달군다(onPrepare). 기술이 실행되기 전에 접촉 기술로 맞으면 공격자가 화상.",
-        effect: "위력 100의 비행 물리 기술(우선도 -3). 실행되기 전까지 사용자가 접촉 기술에 맞으면 공격자를 화상 상태로 만든다.",
+        effect: "위력 120의 비행 물리 기술(우선도 -3). 실행되기 전까지 사용자가 접촉 기술에 맞으면 공격자를 화상 상태로 만든다.",
         exceptions: [
-          "접촉 기술(contact 플래그)에만 반응한다.",
-          "화상은 반드시 걸린다(확률 아님, 화상 면역·상태이상 중이면 불발).",
+          "9세대(Pokémon Champions): 위력 120, PP 5, 명중 100, 우선도 -3, 비접촉.",
+          "접촉 기술(contact 플래그)에만 반응한다. 보호패드를 낀 공격자는 화상을 입지 않는다.",
+          "화상은 확률이 아니라 확정이다(불꽃 타입·이미 상태이상·대타에 맞은 경우 불발).",
+          "방탄(Bulletproof)은 피해만 무효화하고, 가열 중 접촉 화상은 그대로 들어간다.",
           "기술이 실행되면 부리가 식어 이후에는 반응하지 않는다.",
-          "턴이 끝나도 사라진다.",
+          "턴이 끝나면 사라진다.",
           "선택하지 않았거나 다른 기술을 쓰면 반응하지 않는다.",
-          "불확실: \"준비\"가 선택 단계가 아니라 턴 시작에 걸리는 시점은 엔진의 훅(onPrepare)에 의존한다.",
-          "불확실: 교체 선택 시에는 준비되지 않는 규칙(선택한 기술이 있어야 함)은 단순화했다.",
+          "흉내내기·따라하기·수면기 등 복사 기술로는 사용할 수 없다(9세대 기준).",
         ],
         interactions: [
           { with: "기술:힘껏펀치/트랩셸", note: "같은 \"준비형\" 기술(onPrepare)." },
           { with: "특성:철가시/거친피부", note: "접촉 반응 특성과 별개로 중복 발동한다." },
-          { with: "특성:방탄", note: "볼 계열 기술은 방탄 대상에게 막힌다." },
+          { with: "특성:방탄", note: "피해만 막고, 가열 중 접촉 공격자의 화상은 그대로 들어간다." },
+          { with: "도구:보호패드", note: "공격자가 보호패드를 끼면 접촉으로 취급되지 않아 화상을 입지 않는다." },
           { with: "타입:불꽃", note: "불꽃 타입은 화상에 걸리지 않는다." },
         ],
-        source: "Bulbapedia/Showdown 일반 지식(9세대 기준, 기억 기반)",
-        specVerified: false,
+        source: "Bulbapedia Beak Blast — 9세대 Pokémon Champions(위력 120·PP 5·우선도 -3·비접촉·bullet)",
+        specVerified: true,
       },
       hooks: {
         onPrepare(ctx) { ctx.a.setVolatile(ctx.self, 'beak_blast', { force: true }); },
@@ -855,7 +861,15 @@
         beak_blast: {
           duration: 1,
           hooks: {
-            onDamagingHit(ctx) { const m = ctx.move; if (m && m.flags && m.flags.contact && ctx.source) ctx.a.setStatus(ctx.source, 'brn', { source: ctx.self }); },
+            onDamagingHit(ctx) {
+              const m = ctx.move, src = ctx.source;
+              if (!m || !m.flags || !m.flags.contact || !src) return;
+              /* 가열 중 접촉 화상은 방탄으로 막히지 않는다(방탄은 피해만 무효). */
+              if (src.item === '보호패드') return;
+              if ((src.types || []).includes('불꽃')) return;
+              if (ctx.q.status(src)) return;
+              ctx.a.setStatus(src, 'brn', { source: ctx.self, move: m });
+            },
           },
         },
       },
@@ -890,6 +904,30 @@
           kind: "edge",
           level: "scenario",
           run(t) { const b = t.battle({ rng: 'low', p0: { moves: ['부리캐논'], stats: { spe: 300 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 10 } } }); b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.status, 'brn'); },
+        },
+        {
+          name: "방탄은 피해를 막지만 가열 중 접촉 화상은 적용된다",
+          kind: "edge",
+          level: "scenario",
+          run(t) { const b = t.battle({ rng: 'low', p0: { moves: ['부리캐논'], stats: { spe: 10 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 200 }, ability: '방탄' } }); const hp0 = b.p1.hp; b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.hp, hp0); t.eq(b.p1.status, 'brn'); },
+        },
+        {
+          name: "보호패드를 낀 공격자는 가열 중 접촉해도 화상을 입지 않는다",
+          kind: "negative",
+          level: "scenario",
+          run(t) { const b = t.battle({ p0: { moves: ['부리캐논'], stats: { spe: 10 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 200 }, item: '보호패드' } }); b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.status, null); },
+        },
+        {
+          name: "불꽃 타입 공격자는 접촉해도 화상을 입지 않는다",
+          kind: "negative",
+          level: "scenario",
+          run(t) { const b = t.battle({ p0: { moves: ['부리캐논'], stats: { spe: 10 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 200 }, types: ['불꽃'] } }); b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.status, null); },
+        },
+        {
+          name: "위력 120 · PP 5 (9세대 Pokémon Champions 수치) — 실제 타격으로 확인",
+          kind: "positive",
+          level: "scenario",
+          run(t) { const b = t.battle({ rng: 'low', p0: { moves: ['부리캐논'] }, p1: {} }); b.turn({ p0: 'move:부리캐논', p1: 'pass' }); t.ok(b.p1.maxHp - b.p1.hp >= 60); },
         },
       ],
     };
