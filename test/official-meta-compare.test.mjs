@@ -133,3 +133,11 @@ test("mergeBook sums numeric fields and creates season buckets", () => {
   assert.equal(target.seasons["2"]["방어"].uses, 3);
   assert.equal(target.seasons["2"]["방어"].battles, 1);
 });
+
+test("coach no longer starves Spore behind Helping Hand and keeps Taunt in the AI move pool", () => {
+  // 100시즌 실측: 버섯포자 0회(지원기 1칸에서 도우미 317점에 밀림), 도발 50회(3.15%, 실전 목표 미달)
+  assert.match(app, /const bestSleep=supports\.map\(x=>x\.m\)\.filter\(m=>fx\(m\)==="slp"\)/, "coach should rank sleep moves by accuracy");
+  assert.match(app, /const evict=chosen\.findIndex\(m=>m\.n==="도우미"\)/, "Spore should replace Helping Hand in a full 4-move set");
+  assert.match(app, /if\(f==="taunt"\)\{const _opp=/, "Taunt should be scored by opponent setup tendency");
+  assert.match(app, /else if\(f==="slp"&&POWDER_MOVES\.has\(m\.n\)\)/, "powder sleep moves need their own AI branch");
+});

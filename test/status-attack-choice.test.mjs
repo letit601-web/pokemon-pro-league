@@ -86,6 +86,8 @@ test('status picker yields to a usable damaging move with a comparable secondary
   assert.match(appSource, /const hasBench=!!\(targetTeam/);
   assert.match(appSource, /accuracy,strategicFactor,stayProbability/);
   assert.match(appSource, /preferStatusAction\(statusUtility,ownChoice&&ownChoice\.v\|\|0\)/);
-  assert.match(appSource, /\["hazard","seed","b","t","taunt","wx","tn","ctr","baton","yawn","attract","substitute"\]\.includes\(f\)&&getStrongAtk\(\)/);
+  // 0.67.138: 도발은 강공격이 가능해도 상대 전개를 끊는 선택지로 남긴다(강제 스킵 목록에서 제외)
+  assert.match(appSource, /\["hazard","seed","b","t","wx","tn","ctr","baton","yawn","attract","substitute"\]\.includes\(f\)&&getStrongAtk\(\)/);
+  assert.doesNotMatch(appSource, /\["hazard","seed","b","t","taunt","wx"/);
   assert.match(appSource, /"볼부비부비":\{"a":"par","c":100\}/);
 });
