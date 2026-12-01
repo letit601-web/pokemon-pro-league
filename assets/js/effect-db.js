@@ -854,7 +854,7 @@
         specVerified: true,
       },
       hooks: {
-        onPrepare(ctx) { ctx.a.setVolatile(ctx.self, 'beak_blast', { force: true }); },
+        onPrepare(ctx) { ctx.a.setVolatile(ctx.self, 'beak_blast', { force: true }); ctx.a.message(ctx.self.name + '은(는) 부리를 달구고 있다!'); },
         onTryMove(ctx) { ctx.a.clearVolatile(ctx.self, 'beak_blast'); return true; },
       },
       conditions: {

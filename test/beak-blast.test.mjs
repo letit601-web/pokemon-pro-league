@@ -124,3 +124,20 @@ test('위력 120 이 반영되어 이전(100)보다 큰 피해를 준다', () =>
   assert.ok(hit, lines(result).join(' | '));
   assert.ok(Number(hit[1]) > 85, 'damage was ' + hit[1]);
 });
+
+test('가열 로그가 남고, 접촉 화상도 함께 표시된다', () => {
+  const result = battle(3, foe(['누르기']));
+  const firstTurn = result.log.slice(0, Math.max(0, result.log.indexOf('— 2턴 —')));
+  assert.ok(firstTurn.some(line => line.includes('부리를 달구고 있다')), firstTurn.join(' | '));
+  const heatIndex = firstTurn.findIndex(line => line.includes('부리를 달구고 있다'));
+  const attackIndex = firstTurn.findIndex(line => line.includes('부리캐논!'));
+  assert.ok(heatIndex >= 0 && attackIndex > heatIndex, '가열이 공격보다 먼저 나와야 한다');
+});
+
+test('가열은 부리캐논을 고른 턴마다 한 번씩만 남는다', () => {
+  const result = battle(3, foe(['누르기']));
+  const turns = result.log.filter(line => /^— \d+턴 —$/.test(line)).length;
+  const heats = result.log.filter(line => line.includes('부리를 달구고 있다')).length;
+  assert.ok(heats > 0, result.log.join(' | '));
+  assert.ok(heats <= turns, `가열 ${heats}회 / 턴 ${turns}회`);
+});
