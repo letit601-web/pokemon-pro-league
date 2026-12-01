@@ -4391,6 +4391,13 @@ function itemScore(p,it){const S=k=>p.stats[k]||50,off=Math.max(S("atk"),S("spa"
   case"보호패드":return ph>=2?.7:0;
   case"힘의머리띠":return ph>=sp?.8:0;
   case"박식안경":return sp>ph?.8:0;
+  /* 0.67.144: 상태이상 구슬은 "그 상태이상을 이득으로 바꾸는 특성"이 있을 때만 후보가 된다. */
+  case"맹독구슬":return p.ability==="포이즌힐"?.95:p.ability==="독폭주"?.9:["근성","속보"].includes(p.ability)?.85:0;
+  case"화염구슬":return p.ability==="열폭주"?.9:["근성","속보"].includes(p.ability)?.85:0;
+  case"전기구슬":return ["근성","속보"].includes(p.ability)?.8:0;
+  case"가메노키":return (p.type||[]).some(t=>["풀","벌레","물","땅","드래곤"].includes(t))?.6:.4;
+  case"넓은알":return mv.some(m=>m.c!=="x"&&m.q<90)?.7:0;
+  case"렌즈":return (p.ability==="대운"?0:.55);
   case"메트로놈":return dm.length>=3?.6:0;
   case"통굽부츠":return !(p.type||[]).some(t=>["비행","독","강철"].includes(t))?.65:.5;
   case"아바열매":case"캄라열매":return S("spe")>=85?.7:.55;
@@ -4417,7 +4424,7 @@ const CHOICE=new Set(["구애머리띠","구애안경","구애머플러"]),NOSTA
 const TYPEITEM={실크스카프:"노말",목탄:"불꽃",신비의물방울:"물",기적의씨앗:"풀",자석:"전기",녹지않는얼음:"얼음",검은띠:"격투",독바늘:"독",부드러운모래:"땅",예리한부리:"비행",휘어진스푼:"에스퍼",은빛가루:"벌레",딱딱한돌:"바위",저주의부적:"고스트",용의이빨:"드래곤",검은안경:"악",메탈코트:"강철",요정의깃털:"페어리"};
 const RESIST_BERRIES={"카리열매":["노말",false],"오카열매":["불꽃",true],"꼬시개열매":["물",true],"초나열매":["전기",true],"린드열매":["풀",true],"플카열매":["얼음",true],"로플열매":["격투",true],"으름열매":["독",true],"슈캐열매":["땅",true],"바코열매":["비행",true],"야파열매":["에스퍼",true],"리체열매":["벌레",true],"루미열매":["바위",true],"수불열매":["고스트",true],"하반열매":["드래곤",true],"마코열매":["악",true],"바리비열매":["강철",true],"로셀열매":["페어리",true]};
 const NEW_ITEMS=["부스터에너지","진화의휘석","하양허브","멘탈허브","빛의점토","탈출팩","목스프레이"];
-const ITEM_BASE=["파이팅메모리","플라잉메모리","포이즌메모리","그라운드메모리","락메모리","버그메모리","고스트메모리","스틸메모리","파이어메모리","워터메모리","그래스메모리","일렉트릭메모리","사이킥메모리","아이스메모리","드래곤메모리","다크메모리","페어리메모리","아쿠아카세트","번개카세트","블레이즈카세트","프리즈카세트","굴레의항아리","백금옥","생명의구슬","구애머리띠","구애안경","구애머플러","기합의띠","먹다남은음식","돌격조끼","달인의띠","뜨거운바위","축축한바위","보송보송바위","차가운바위","오랭열매","자뭉열매","리샘열매","속임수주사위","큰뿌리","약점보험","풍선","울퉁불퉁멧","방진고글","은밀망토","클리어참","펀치글러브","보호패드","힘의머리띠","박식안경","메트로놈","통굽부츠","아바열매","캄라열매","린드열매","슈캐열매","바코열매","야타비열매","초나열매","자보열매","애슈열매","레드카드","탈출버튼",...Object.keys(RESIST_BERRIES).filter(n=>!["린드열매","슈캐열매","바코열매","초나열매"].includes(n)),...NEW_ITEMS];
+const ITEM_BASE=["파이팅메모리","플라잉메모리","포이즌메모리","그라운드메모리","락메모리","버그메모리","고스트메모리","스틸메모리","파이어메모리","워터메모리","그래스메모리","일렉트릭메모리","사이킥메모리","아이스메모리","드래곤메모리","다크메모리","페어리메모리","아쿠아카세트","번개카세트","블레이즈카세트","프리즈카세트","굴레의항아리","백금옥","생명의구슬","구애머리띠","구애안경","구애머플러","기합의띠","먹다남은음식","돌격조끼","달인의띠","뜨거운바위","축축한바위","보송보송바위","차가운바위","오랭열매","자뭉열매","리샘열매","속임수주사위","큰뿌리","약점보험","풍선","울퉁불퉁멧","방진고글","은밀망토","클리어참","펀치글러브","보호패드","힘의머리띠","박식안경","메트로놈","통굽부츠","맹독구슬","화염구슬","전기구슬","가메노키","넓은알","렌즈","아바열매","캄라열매","린드열매","슈캐열매","바코열매","야타비열매","초나열매","자보열매","애슈열매","레드카드","탈출버튼",...Object.keys(RESIST_BERRIES).filter(n=>!["린드열매","슈캐열매","바코열매","초나열매"].includes(n)),...NEW_ITEMS];
 const ALL_COACH_ITEMS=[...ITEM_BASE,...Object.keys(TYPEITEM)];
 function imul(u,m,eff){const it=u.item;if(!it)return 1;if(it==="백금옥"&&+u.dex===487&&(m.t==="고스트"||m.t==="드래곤"))return 1.2;if(it==="생명의구슬")return 1.3;if(it==="달인의띠")return eff>1?1.2:1;if(it==="힘의머리띠"&&m.c==="p")return 1.1;if(it==="박식안경"&&m.c==="s")return 1.1;if(it==="펀치글러브"&&m.c==="p"&&/(펀치|잽)/.test(m.n))return 1.1;if(it==="메트로놈"){u._metro=u._lastMove===m.n?(u._metro||1)+1:1;u._lastMove=m.n;return Math.min(2,1+Math.max(0,u._metro-1)*.2)}return TYPEITEM[it]===m.t?1.2:1}
 const STG=v=>v>=0?(2+v)/2:2/(2-v);
@@ -4444,6 +4451,8 @@ function isGrounded(p){if(p&&CUR_ENV&&CUR_ENV.grav>0&&!p.semiInvuln)return true;
  if(hasAbility(u,"복안",env))chance*=1.3;
  if(hasAbility(u,"의욕",env)&&m.c==="p")chance*=.8;
  if(hasAbility(u,"승리의별",env))chance*=1.1;
+ /* 0.67.144: 넓은알(명중률 ×1.1) — 아이템 목록에는 있었지만 배분·전투 계산 어디에도 반영되지 않았다. */
+ if(u.item==="넓은알")chance*=1.1;
  if(env&&env.teams&&env.teams[u.s]){
   const tm=env.teams[u.s];let cnt=0;for(let i=0;i<Math.min(2,tm.length);i++){const p=tm[i];if(p&&p.hpNow>0){cnt++;if(p!==u&&hasAbility(p,"승리의별",env)){chance*=1.1;break}}}
  }
@@ -4511,6 +4520,8 @@ function itemSweep(T,env,log){
  const ej=[];
  for(const tm of TT)for(const z of tm.slice(0,2).filter(p=>p&&p.hpNow>0)){
   boosterEnergyCheck(z,env,log);
+  /* 0.67.144: 상태이상 구슬 — 매 턴 종료 시 해당 상태이상을 스스로 입는다. */
+  {const oa=orbAilOf(z);if(oa&&!z.ail&&z.hpNow>0&&!hasAbility(z,"매직가드",env)){z._orbSelf=true;try{if(oa==="tox"){if(applyAil(z,"psn",log,null,true))z.tox=1}else{applyAil(z,oa,log)}}finally{z._orbSelf=false}}}
   const dropped=!!z._stDrop;z._stDrop=false;
   if(z.item==="하양허브"&&z.st){
    const ks=Object.keys(z.st).filter(k=>z.st[k]<0);
@@ -5376,7 +5387,7 @@ if(d.s!==u.s&&!throughSub&&CONTACT_MOVES.has(m.n)&&!hasAbility(u,"원거리",env
  if(d.hpNow<=0&&u.hpNow>0&&cab==="유폭"){const ad=Math.max(1,Math.floor(u.stats.hp/4));u.hpNow=Math.max(0,u.hpNow-ad);log.push(d.name+"의 유폭! "+u.name+"은(는) "+ad+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}
  if(u.hpNow<=0)log.push(u.name+" 전투불능!");
  }
-}moveRec.hits+=actualHits;moveRec.damage+=total;faced.damage+=total;postHitAbilities(u,m,d,env,log,bodyTotal,hpBeforeMove);PPX.hit(env,u,d,m,total,log);/* 0.67.122: PPX 훅(아이스스피너·아이언롤러)이 지형을 지우면 의태 타입이 원래대로 돌아와야 한다. 훅은 app의 syncMimicry를 부를 수 없어 여기서 감지해 동기화한다. */if(_terrainBeforeHit!==env.terrain)syncMimicry(env,log);/* 0.67.25 풍선: 피해를 주는 기술에 맞으면 터져서 사라진다(대타가 막은 경우 제외). 이후 땅 기술이 정상 적중한다. */if(!hitSubOnly&&total>0&&d.hpNow>0&&d.item==="풍선"){d.item=null;d.consumed=true;log.push(d.name+"의 풍선이 터졌다!")}if(!hitSubOnly&&r.eff>1&&total>0&&d.hpNow>0&&d.item==="약점보험"){d.item=null;d.consumed=true;d.st.atk=Math.min(6,(d.st.atk||0)+2);d.st.spa=Math.min(6,(d.st.spa||0)+2);log.push(d.name+"의 약점보험! 공격과 특수공격이 크게 올라갔다.")}if(m.n==="발버둥"&&u.hpNow>0){const _rd=Math.max(1,Math.floor(u.stats.hp/4));u.hpNow=Math.max(0,u.hpNow-_rd);if(u.hpNow<=0)u._faintCause="recoil";log.push(u.name+"은(는) 발버둥의 반동으로 "+_rd+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}if(d._iceBlocked&&total===0){d._iceBlocked=false}else log.push(d.name+"에게 "+total+" 피해"+(actualHits>1?" ("+actualHits+"회 연속 공격)":"")+(anyCrit?" (급소!)":"")+(r.eff>1?" 효과가 굉장했다!":r.eff===0?" 효과가 없다!":r.eff<1?" 효과가 별로인 듯하다.":""));const recoil=RECOIL_MOVES[m.n]||0;if(recoil>0&&bodyTotal>0&&!hasAbility(u,"돌머리",env)){const rd=Math.max(1,Math.floor(bodyTotal*recoil));u.hpNow=Math.max(0,u.hpNow-rd);if(u.hpNow<=0)u._faintCause="recoil";log.push(u.name+"은(는) "+m.n+"의 반동으로 "+rd+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}if(m.n==="고속스핀")clearOwnHazards(env,s,log,u.name+"의 고속스핀");if(d._illu&&total>0){const rn=d._illu.name;d.name=rn;d._illu=null;log.push(rn+"의 일루전이 풀렸다!")}if(DRAIN_MOVES[m.n]&&total>0&&u.hpNow>0){const root=u.item==="큰뿌리"?1.3:1,drain=Math.max(1,Math.floor(total*DRAIN_MOVES[m.n]*root));if(hasAbility(d,"해감액",env)){if(!hasAbility(u,"매직가드",env)){const before=u.hpNow;u.hpNow=Math.max(0,u.hpNow-drain);log.push(d.name+"의 해감액! "+u.name+"은(는) 흡수하려던 HP만큼 "+(before-u.hpNow)+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}else log.push(u.name+"의 매직가드! 해감액의 반전 피해를 막았다.")}else if(u.hpNow<u.stats.hp){const before=u.hpNow;u.hpNow=Math.min(u.stats.hp,u.hpNow+drain);log.push(u.name+"은(는) "+d.name+"의 체력을 흡수했다! ("+(u.hpNow-before)+" 회복)"+(root>1?" 큰뿌리 효과 적용.":""))}}if(!hitSubOnly&&m.n==="정신차리기"&&d.ail==="par"&&total>0){d.ail=null;log.push(d.name+"의 마비가 풀렸다!")}if(!hitSubOnly&&m.n==="잠깨움뺨치기"&&d.ail==="slp"&&total>0){d.ail=null;log.push(d.name+"은(는) 눈을 떴다!")}if(!hitSubOnly&&d.ail==="frz"&&m.t==="불꽃"&&d.hpNow>0){d.ail=null;log.push(d.name+"의 얼음이 녹았다!")}if(m.n==="소금절이"&&!hitSubOnly&&d.hpNow>0&&!d.saltCure&&!isSheerForceBoostedMove(u,m,env)&&!hasAbility(d,"인분",env)&&d.item!=="은밀망토"){d.saltCure=true;log.push(d.name+"은(는) 소금에 절여졌다!")}
+}moveRec.hits+=actualHits;moveRec.damage+=total;faced.damage+=total;postHitAbilities(u,m,d,env,log,bodyTotal,hpBeforeMove);PPX.hit(env,u,d,m,total,log);/* 0.67.122: PPX 훅(아이스스피너·아이언롤러)이 지형을 지우면 의태 타입이 원래대로 돌아와야 한다. 훅은 app의 syncMimicry를 부를 수 없어 여기서 감지해 동기화한다. */if(_terrainBeforeHit!==env.terrain)syncMimicry(env,log);/* 0.67.25 풍선: 피해를 주는 기술에 맞으면 터져서 사라진다(대타가 막은 경우 제외). 이후 땅 기술이 정상 적중한다. */if(!hitSubOnly&&total>0&&d.hpNow>0&&d.item==="풍선"){d.item=null;d.consumed=true;log.push(d.name+"의 풍선이 터졌다!")}/* 0.67.144: 가메노키는 얼음 기술을 막은 뒤 소모된다(피해 0이라 total 조건에 걸리지 않는다). */if(!hitSubOnly&&d.hpNow>0&&d.item==="가메노키"&&m.t==="얼음"&&!hasAbility(d,"매직가드",env)&&!(total>0)){d.item=null;d.consumed=true}if(!hitSubOnly&&r.eff>1&&total>0&&d.hpNow>0&&d.item==="약점보험"){d.item=null;d.consumed=true;d.st.atk=Math.min(6,(d.st.atk||0)+2);d.st.spa=Math.min(6,(d.st.spa||0)+2);log.push(d.name+"의 약점보험! 공격과 특수공격이 크게 올라갔다.")}if(m.n==="발버둥"&&u.hpNow>0){const _rd=Math.max(1,Math.floor(u.stats.hp/4));u.hpNow=Math.max(0,u.hpNow-_rd);if(u.hpNow<=0)u._faintCause="recoil";log.push(u.name+"은(는) 발버둥의 반동으로 "+_rd+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}if(d._iceBlocked&&total===0){d._iceBlocked=false}else log.push(d.name+"에게 "+total+" 피해"+(actualHits>1?" ("+actualHits+"회 연속 공격)":"")+(anyCrit?" (급소!)":"")+(r.eff>1?" 효과가 굉장했다!":r.eff===0?" 효과가 없다!":r.eff<1?" 효과가 별로인 듯하다.":""));const recoil=RECOIL_MOVES[m.n]||0;if(recoil>0&&bodyTotal>0&&!hasAbility(u,"돌머리",env)){const rd=Math.max(1,Math.floor(bodyTotal*recoil));u.hpNow=Math.max(0,u.hpNow-rd);if(u.hpNow<=0)u._faintCause="recoil";log.push(u.name+"은(는) "+m.n+"의 반동으로 "+rd+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}if(m.n==="고속스핀")clearOwnHazards(env,s,log,u.name+"의 고속스핀");if(d._illu&&total>0){const rn=d._illu.name;d.name=rn;d._illu=null;log.push(rn+"의 일루전이 풀렸다!")}if(DRAIN_MOVES[m.n]&&total>0&&u.hpNow>0){const root=u.item==="큰뿌리"?1.3:1,drain=Math.max(1,Math.floor(total*DRAIN_MOVES[m.n]*root));if(hasAbility(d,"해감액",env)){if(!hasAbility(u,"매직가드",env)){const before=u.hpNow;u.hpNow=Math.max(0,u.hpNow-drain);log.push(d.name+"의 해감액! "+u.name+"은(는) 흡수하려던 HP만큼 "+(before-u.hpNow)+" 피해를 입었다.");if(u.hpNow<=0)log.push(u.name+" 전투불능!")}else log.push(u.name+"의 매직가드! 해감액의 반전 피해를 막았다.")}else if(u.hpNow<u.stats.hp){const before=u.hpNow;u.hpNow=Math.min(u.stats.hp,u.hpNow+drain);log.push(u.name+"은(는) "+d.name+"의 체력을 흡수했다! ("+(u.hpNow-before)+" 회복)"+(root>1?" 큰뿌리 효과 적용.":""))}}if(!hitSubOnly&&m.n==="정신차리기"&&d.ail==="par"&&total>0){d.ail=null;log.push(d.name+"의 마비가 풀렸다!")}if(!hitSubOnly&&m.n==="잠깨움뺨치기"&&d.ail==="slp"&&total>0){d.ail=null;log.push(d.name+"은(는) 눈을 떴다!")}if(!hitSubOnly&&d.ail==="frz"&&m.t==="불꽃"&&d.hpNow>0){d.ail=null;log.push(d.name+"의 얼음이 녹았다!")}if(m.n==="소금절이"&&!hitSubOnly&&d.hpNow>0&&!d.saltCure&&!isSheerForceBoostedMove(u,m,env)&&!hasAbility(d,"인분",env)&&d.item!=="은밀망토"){d.saltCure=true;log.push(d.name+"은(는) 소금에 절여졌다!")}
    {const sc=SEC[m.n];if(sc&&!hitSubOnly&&total>0&&!isSheerForceBoostedMove(u,m,env)){const ch=x=>Math.random()*100<x*(hasAbility(u,"하늘의은총",env)?2:1);if(d.hpNow>0&&!hasAbility(d,"인분",env)&&d.item!=="은밀망토"){if(sc.a&&(m.n!=="질투의불꽃"||raisedThisTurn(d,env))&&ch(sc.c))applyAil(d,sc.a,log,env.terrain,m.n==="맹독엄니");if(sc.f&&!hasAbility(d,"정신력",env)&&ch(sc.f)){d.flinch=true;if(hasAbility(d,"불굴의마음",env)){d.st.spe=Math.min(6,(d.st.spe||0)+1);log.push(d.name+"의 불굴의마음! 스피드가 올라갔다.")}}if(sc.t&&ch(sc.p)){const stPairs=[];sc.t.forEach(([k,v])=>{const o=d.st[k]||0;if(lowerStage(d,k,v,u,log,env))stPairs.push([k,(d.st[k]||0)-o])});stageChangeMsgs(d.name,stPairs).forEach(z=>log.push(z))}}if(sc.u&&u.hpNow>0&&ch(sc.p)){const upPairs=[];sc.u.forEach(([k,v])=>{if(v<0)u._stDrop=true;const o=u.st[k]||0;u.st[k]=Math.max(-6,Math.min(6,o+v));upPairs.push([k,u.st[k]-o])});stageChangeMsgs(u.name,upPairs).forEach(z=>log.push(z))}}}if(!hitSubOnly&&hasAbility(u,"악취",env)&&total>0&&d.hpNow>0&&m.fx!=="fo"&&!(SEC[m.n]&&SEC[m.n].f)&&!isSheerForceBoostedMove(u,m,env)&&!hasAbility(d,"인분",env)&&!hasAbility(d,"정신력",env)&&d.item!=="은밀망토"&&Math.random()*100<10*(hasAbility(u,"하늘의은총",env)?2:1)){d.flinch=true;if(hasAbility(d,"불굴의마음",env)){d.st.spe=Math.min(6,(d.st.spe||0)+1);log.push(d.name+"의 불굴의마음! 스피드가 올라갔다.")}}if(!hitSubOnly&&m.fx==="fo"&&d.hpNow>0){d.flinch=true;if(hasAbility(d,"불굴의마음",env)){d.st.spe=Math.min(6,(d.st.spe||0)+1);log.push(d.name+"의 불굴의마음! 스피드가 올라갔다.")}}if(!hitSubOnly&&ITEM_MOVES.has(m.n))itemMoveEffect(u,d,m,env,log);if(!hitSubOnly&&BERRY_EAT_MOVES.has(m.n)&&u.hpNow>0&&d.item&&/열매$/.test(d.item)&&!unnerveBlocksBerry(u,env,log)){const bb=d.item;d._harvestBerry=bb;d.item=null;d.consumed=true;log.push(u.name+"은(는) "+d.name+"의 "+bb+"을(를) 빼앗아 먹었다!");eatBerry(u,bb,log)}/* 단타는 발끈이 열매 회복보다 먼저 발동하고, 다단히트는 열매 처리 뒤 최종 HP로 판정한다. */if(hitCount===1&&hasAbility(d,"발끈",env)&&hpBeforeMove>d.stats.hp/2&&d.hpNow>0&&d.hpNow<=d.stats.hp/2){d.st.spa=Math.min(6,(d.st.spa||0)+1);log.push(d.name+"의 발끈! 특수공격이 올라갔다.")}
 if(!hitSubOnly&&d.hpNow>0&&!unnerveBlocksBerry(d,env,log)&&((d.hpNow<=d.stats.hp/2&&(d.item==="오랭열매"||d.item==="자뭉열매"))||((d.item==="캄라열매"||d.item==="아바열매"||d.item==="야타비열매")&&d.hpNow<=d.stats.hp*(hasAbility(d,"먹보",env)?.5:.25)))){const bb=d.item;d._harvestBerry=bb;if(bb==="캄라열매"||bb==="아바열매"||bb==="야타비열매"){eatBerry(d,bb,log)}else{const hl=Math.floor(d.stats.hp*(bb==="자뭉열매"?.25:.1));d.hpNow=Math.min(d.stats.hp,d.hpNow+hl);log.push(d.name+"은(는) "+bb+"(으)로 HP를 "+hl+" 회복했다.")}d.item=null;d.consumed=true}
 if(!hitSubOnly&&hitCount>1&&hasAbility(d,"발끈",env)&&hpBeforeMove>d.stats.hp/2&&d.hpNow>0&&d.hpNow<=d.stats.hp/2){d.st.spa=Math.min(6,(d.st.spa||0)+1);log.push(d.name+"의 발끈! 특수공격이 올라갔다.")}
@@ -5473,7 +5484,19 @@ Object.assign(SEC,{
  "다크액셀":{a:"slp",c:10}
 });
 
-function applyAil(z,f,log,terrain,bad){if(CUR_ENV&&z&&!z._selfAil&&CUR_ENV.side[z.s]&&CUR_ENV.side[z.s].sg>0&&!CUR_ENV.entryPhase)return false;if(f==="slp"&&FIELD_UPROAR){log.push("소란 때문에 "+z.name+"은(는) 잠들 수 없다!");return false}if(isGrounded(z)&&((terrain==="misty"&&f!=="cnf")||(terrain==="electric"&&f==="slp")))return false;syncMiniorForm(z);const im=abxStatusImm(z,f)||(!abilitySuppressed(z,CUR_ENV)&&STATIMM[z.ability]===f)||(hasAbility(z,"리밋실드",CUR_ENV)&&z._miniorForm==="meteor"&&f!=="cnf")||(f==="slp"&&z.s!==undefined&&activeMons(CUR_ENV).some(x=>x.s===z.s&&hasAbility(x,"스위트베일",CUR_ENV)))||(f!=="cnf"&&!z._selfAil&&hasAbility(z,"리프가드",CUR_ENV)&&weatherIs("sun",CUR_ENV));if(f==="cnf"){if(z.conf>0||im)return false}else if(z.ail||im||(f==="par"&&z.type.includes("전기"))||(f==="brn"&&z.type.includes("불꽃"))||(f==="psn"&&(z.type.includes("독")||z.type.includes("강철"))&&!abxCorrode(z))||(f==="frz"&&(z.type.includes("얼음")||z.type.includes("불꽃"))))return false;if(z.item==="리샘열매"&&!unnerveBlocksBerry(z,CUR_ENV,log)){z._harvestBerry="리샘열매";z.item=null;z.consumed=true;log.push(z.name+"은(는) 리샘열매로 상태이상을 막았다!");return false}if(f==="cnf")z.conf=rand(2,5);else{z.ail=f;z.ailT=f==="slp"?(hasAbility(z,"일찍기상",CUR_ENV)?Math.floor(rand(1,3)/2):rand(1,3)):0;z.tox=(f==="psn"&&bad)?1:0}log.push(z.name+"은(는) "+(f==="psn"&&bad?"맹독":({par:"마비",brn:"화상",slp:"잠듦",psn:"독",frz:"얼어붙음",cnf:"혼란"})[f])+(f==="cnf"?"에 빠졌다!":" 상태가 되었다!"));abxAfterAil(z,f,log,bad);return true}
+/* 0.67.144: 상태이상 구슬(맹독구슬·화염구슬·전기구슬).
+   엔진은 오래전부터 특성 판정(근성·독폭주·열폭주·속보·포이즌힐)에서 "독구슬"·"화염구슬"을 참조했지만
+   아이템 목록(ITEM_BASE)·배분 카탈로그(ITM)에 없어서 실제로는 아무도 들 수 없었다.
+   들고 있으면 매 턴 종료 시 해당 상태이상을 스스로 입는다. 이미 걸려 있으면 소용없으므로 장착 즉시 회복하고
+   (본가와 같은 "상태이상 면역" 취급) 버린다. 매직가드 보유자는 피해를 받지 않으므로 효과가 없다. */
+const ORB_AIL={"맹독구슬":"tox","화염구슬":"brn","전기구슬":"par"};
+function orbAilOf(u){return u&&u.item?ORB_AIL[u.item]||null:null}
+function orbBlocksAil(u,f){const o=orbAilOf(u);return !!o&&(o===f||(o==="tox"&&f==="psn")||(o==="psn"&&f==="tox"))}
+/* 구슬 착용 상태에서 그 상태이상을 입으면 즉시 회복하고 구슬을 버린다(본가 규칙). true 를 돌려주면 상태이상 부여 취소. */
+function orbCure(u,f,log,env){if(!u||u._orbSelf)return false;if(!orbBlocksAil(u,f))return false;u.ail=null;u.tox=0;u.ailT=0;const it=u.item;u.item=null;u.consumed=true;if(log)log.push(u.name+"은(는) "+it+"의 힘으로 상태이상을 되돌렸다!");return true}
+function applyAil(z,f,log,terrain,bad){if(CUR_ENV&&z&&!z._selfAil&&CUR_ENV.side[z.s]&&CUR_ENV.side[z.s].sg>0&&!CUR_ENV.entryPhase)return false;if(f==="slp"&&FIELD_UPROAR){log.push("소란 때문에 "+z.name+"은(는) 잠들 수 없다!");return false}if(isGrounded(z)&&((terrain==="misty"&&f!=="cnf")||(terrain==="electric"&&f==="slp")))return false;syncMiniorForm(z);const im=abxStatusImm(z,f)||(!abilitySuppressed(z,CUR_ENV)&&STATIMM[z.ability]===f)||(hasAbility(z,"리밋실드",CUR_ENV)&&z._miniorForm==="meteor"&&f!=="cnf")||(f==="slp"&&z.s!==undefined&&activeMons(CUR_ENV).some(x=>x.s===z.s&&hasAbility(x,"스위트베일",CUR_ENV)))||(f!=="cnf"&&!z._selfAil&&hasAbility(z,"리프가드",CUR_ENV)&&weatherIs("sun",CUR_ENV));if(f==="cnf"){if(z.conf>0||im)return false}else if(z.ail||im||(f==="par"&&z.type.includes("전기"))||(f==="brn"&&z.type.includes("불꽃"))||(f==="psn"&&(z.type.includes("독")||z.type.includes("강철"))&&!abxCorrode(z))||(f==="frz"&&(z.type.includes("얼음")||z.type.includes("불꽃"))))return false;/* 0.67.144: 구슬을 들고 있으면 해당 상태이상은 즉시 회복된다(부여 자체를 취소). */
+ if(orbCure(z,f,log,CUR_ENV))return false;
+ if(z.item==="리샘열매"&&!unnerveBlocksBerry(z,CUR_ENV,log)){z._harvestBerry="리샘열매";z.item=null;z.consumed=true;log.push(z.name+"은(는) 리샘열매로 상태이상을 막았다!");return false}if(f==="cnf")z.conf=rand(2,5);else{z.ail=f;z.ailT=f==="slp"?(hasAbility(z,"일찍기상",CUR_ENV)?Math.floor(rand(1,3)/2):rand(1,3)):0;z.tox=(f==="psn"&&bad)?1:0}log.push(z.name+"은(는) "+(f==="psn"&&bad?"맹독":({par:"마비",brn:"화상",slp:"잠듦",psn:"독",frz:"얼어붙음",cnf:"혼란"})[f])+(f==="cnf"?"에 빠졌다!":" 상태가 되었다!"));abxAfterAil(z,f,log,bad);return true}
 /* 0.58.97 특성 보정: 본가 특성 중 이 게임이 구현한 더 강한 특성이 있으면 그쪽을 배정 (예: 핫삼 벌레의알림→테크니션, 망나뇽 정신력→멀티스케일) */
 const ABO={316:"해감액",317:"해감액",/* 꼴깍몬·꿀꺽몬 */421:"플라워기프트",11038:"떠도는영혼",/* 가라르 데스마스는 일반 데스마스의 미라가 아니라 떠도는영혼 */103:"수확",/* 나시 */357:"수확",/* 트로피우스 */708:"수확",709:"수확",/* 나목령·대로트 */382:"잔비",/* 가이오가 */383:"가뭄",/* 그란돈 */248:"모래날림",/* 마기라스 */449:"모래날림",450:"모래날림",/* 히포포타스·하마돈 */460:"눈퍼뜨리기",/* 눈설왕 */37:"가뭄",38:"가뭄",39:"승기",40:"승기",50:"모래의힘",51:"모래의힘",53:"테크니션",106:"이판사판",123:"테크니션",124:"건조피부",143:"두꺼운지방",147:"이상한비늘",148:"이상한비늘",149:"멀티스케일",174:"승기",183:"천하장사",184:"천하장사",186:"잔비",211:"위협",212:"테크니션",214:"자기과신",220:"두꺼운지방",221:"두꺼운지방",235:"테크니션",249:"멀티스케일",255:"가속",256:"가속",257:"가속",280:"트레이스",281:"트레이스",282:"트레이스",285:"포이즌힐",298:"천하장사",318:"가속",319:"가속",323:"하드록",324:"가뭄",349:"적응력",396:"이판사판",402:"테크니션",407:"테크니션",424:"테크니션",430:"자기과신",472:"포이즌힐",473:"두꺼운지방",498:"두꺼운지방",499:"두꺼운지방",526:"모래날림",529:"모래의힘",530:"모래의힘",543:"가속",544:"가속",545:"가속",572:"테크니션",573:"테크니션",574:"승기",575:"승기",576:"승기",622:"노가드",623:"노가드",690:"적응력",691:"적응력",697:"돌머리",712:"옹골참",713:"옹골참",725:"위협",726:"위협",727:"위협",731:"스킬링크",732:"스킬링크",823:"미러아머",836:"승기",852:"테크니션",853:"테크니션",904:"위협",912:"자기과신",913:"자기과신",914:"자기과신",971:"복슬복슬",972:"복슬복슬",566:"무기력",567:"무기력",570:"일루전",571:"일루전",715:"통찰",1015:"독사슬",1016:"독사슬",/* 0.59.41: 충직세쌍(1014~1016)은 모두 독사슬. 이야후·기로치가 숨특성(통찰·테크니션)으로 어긋나 있었음 */594:"치유의마음",/* 맘복치 1번 특성 */829:"솜털",830:"솜털",950:"분노의껍질",/* 0.59.41: 구현 완료한 1번 특성으로 복귀 */996:"열교환",997:"열교환",998:"열교환",/* 0.59.41: PokeAPI 기준 특성 배정표 정정 */519:"부풀린가슴",520:"부풀린가슴",521:"부풀린가슴",527:"천진",528:"천진",531:"치유의마음",546:"짓궂은마음",547:"짓궂은마음",555:"우격다짐",562:"미라",563:"미라",564:"하드록",565:"하드록",582:"아이스바디",583:"아이스바디",597:"철가시",598:"철가시",605:"텔레파시",606:"텔레파시",610:"틀깨기",611:"틀깨기",612:"틀깨기",626:"이판사판",629:"부풀린가슴",630:"부풀린가슴",638:"정의의마음",639:"정의의마음",640:"정의의마음",641:"짓궂은마음",642:"짓궂은마음",643:"터보블레이즈",644:"테라볼티지",645:"모래의힘",647:"정의의마음",649:"다운로드",659:"천하장사",660:"천하장사",661:"부풀린가슴",669:"플라워베일",670:"플라워베일",671:"플라워베일",672:"초식",673:"초식",674:"철주먹",675:"철주먹",676:"퍼코트",679:"노가드",680:"노가드",681:"배틀스위치",682:"치유의마음",683:"치유의마음",684:"스위트베일",685:"스위트베일",686:"심술꾸러기",687:"심술꾸러기",688:"단단한발톱",689:"단단한발톱",692:"메가런처",693:"메가런처",702:"볼주머니",704:"촉촉바디",705:"촉촉바디",706:"촉촉바디",707:"짓궂은마음",714:"통찰",716:"페어리오라",717:"다크오라",718:"오라브레이크",720:"매지션",737:"배터리",741:"무희",746:"어군",759:"복슬복슬",760:"복슬복슬",764:"플라워베일",766:"오기",769:"모래숨기",770:"모래숨기",771:"천진",773:"AR시스템",774:"리밋실드",775:"절대안깸",777:"철가시",779:"옹골찬턱",780:"발끈",781:"강철술사",782:"방탄",783:"방탄",784:"방탄",785:"일렉트릭메이커",786:"사이코메이커",787:"그래스메이커",788:"미스트메이커",789:"천진",791:"메탈프로텍트",792:"스펙터가드",793:"비스트부스트",794:"비스트부스트",795:"비스트부스트",796:"비스트부스트",797:"비스트부스트",798:"비스트부스트",799:"비스트부스트",800:"프리즘아머",801:"소울하트",803:"비스트부스트",804:"비스트부스트",805:"비스트부스트",806:"비스트부스트",808:"자력",809:"철주먹",819:"먹보",820:"먹보",831:"복슬복슬",832:"복슬복슬",833:"옹골찬턱",834:"옹골찬턱",835:"주눅",840:"먹보",841:"먹보",843:"탈피",844:"탈피",845:"그대로꿀꺽미사일",854:"깨어진갑옷",855:"깨어진갑옷",856:"치유의마음",857:"치유의마음",858:"치유의마음",859:"짓궂은마음",860:"짓궂은마음",861:"짓궂은마음",864:"깨어진갑옷",866:"갈지자걸음",867:"떠도는영혼",868:"스위트베일",869:"스위트베일",874:"파워스폿",875:"아이스페이스",877:"꼬르륵스위치",878:"우격다짐",879:"우격다짐",884:"라이트메탈",888:"불요의검",889:"불굴의방패",892:"보이지않는주먹",894:"트랜지스터",895:"용의턱",896:"백의울음",897:"흑의울음",898:"긴장감",927:"노릇노릇바디",928:"수확",929:"수확",930:"수확",944:"곡예",945:"곡예",946:"틈새포착",947:"틈새포착",948:"균사의힘",949:"균사의힘",960:"미끈미끈",961:"미끈미끈",962:"부풀린가슴",964:"마이티체인지",965:"방진",968:"모래숨기",969:"독치장",970:"독치장",973:"배짱",981:"되새김질",983:"오기",984:"고대활성",985:"고대활성",986:"고대활성",987:"고대활성",988:"고대활성",989:"고대활성",990:"쿼크차지",991:"쿼크차지",992:"쿼크차지",993:"쿼크차지",994:"쿼크차지",995:"쿼크차지",999:"주눅",1000:"황금몸",1001:"재앙의목간",1002:"재앙의검",1003:"재앙의그릇",1004:"재앙의구슬",1005:"고대활성",1006:"쿼크차지",1007:"진홍빛고동",1008:"하드론엔진",1009:"고대활성",1010:"쿼크차지",1011:"감미로운꿀",1012:"대접",1013:"대접",1014:"독사슬",1017:"오기",1019:"감미로운꿀",1020:"고대활성",1021:"고대활성",1022:"쿼크차지",1023:"쿼크차지",1024:"테라체인지",1025:"독조종"};
 // 0.58.97: 접촉 특성·울퉁불퉁멧은 실제 접촉 기술에만 발동하며, 대쓰여너는 9세대 기본 특성 쓱쓱을 유지한다.
@@ -5518,8 +5541,8 @@ function postHitAbilities(u,m,d,env,log,bodyTotal,hpBefore){abxPostHit(u,m,d,env
 }
 function ensureAbility(p){ensureGender(p);if(p.abPick&&+p.abPick.dex===+p.dex&&p.ability===p.abPick.to){p._ad=p.dex;return p}if(+p.dex===566||+p.dex===567){p.ability="무기력";p._ad=p.dex;return p}if(+p.dex===570||+p.dex===571){p.ability="일루전";p._ad=p.dex;return p}if(+p.dex===715){p.ability="통찰";p._ad=p.dex;return p}if(+p.dex===767){p.ability="도망태세";p._ad=p.dex;return p}if(+p.dex===768){p.ability="위기회피";p._ad=p.dex;return p}if([35,36,63,64,65,173,561,577,578,579].includes(+p.dex)){p.ability="매직가드";p._ad=p.dex;return p}if(+p.dex===55){p.ability="날씨부정";p._ad=p.dex;return p}if(Object.prototype.hasOwnProperty.call(REGIONAL_ABO,+p.dex)){p.ability=REGIONAL_ABO[+p.dex];p._ad=p.dex;return p}if(+p.dex===132){p.ability="괴짜";p._ad=p.dex;return p}if(+p.dex===778){p.ability="탈";p._ad=p.dex;return p}if([90,91,190,424,572,573,733].includes(+p.dex)){p.ability="스킬링크";p._ad=p.dex;return p}if(p._ad!==p.dex||p._abv!==41){const a=ABD[p.dex];p.ability=ABO[p.dex]||(a!=null?ABN[a]:"옹골참");p._ad=p.dex;p._abv=41}return p}
 /* 0.67.18: 무효 사유별 로그. 풍선·꿈먹기는 특성이 아니므로 특성 이름을 붙이지 않는다. */
-function immuneWhy(d,m){if(m&&m.n==="꿈먹기"&&d.ail!=="slp")return d.name+"에게는 효과가 없다!";if(m&&m.t==="땅"&&d&&d.item==="풍선"&&!(CUR_ENV&&CUR_ENV.grav>0))return d.name+"은(는) 풍선으로 떠 있어 "+m.n+"은(는) 효과가 없었다.";return d.name+"의 "+d.ability+"! "+m.n+"은(는) 효과가 없었다."}
-function immune(d,m){if(m&&m.n==="꿈먹기"&&d.ail!=="slp")return true;if(m&&m.t==="땅"&&d&&d.item==="풍선"&&!(CUR_ENV&&CUR_ENV.grav>0))return true;if(m&&m.t==="땅"&&hasAbility(d,"부유")&&CUR_ENV&&CUR_ENV.grav>0)return false;if(m&&BULLET_MOVES.has(m.n)&&hasAbility(d,"방탄"))return true;if(m&&m.c!=="x"&&d&&abxImmune(d,m))return true;return m.c!=="x"&&!!(d&&d.ability&&IMMUNE[d.ability]===m.t&&hasAbility(d,d.ability))}
+function immuneWhy(d,m){if(m&&m.n==="꿈먹기"&&d.ail!=="slp")return d.name+"에게는 효과가 없다!";if(m&&m.t==="얼음"&&d&&d.item==="가메노키")return d.name+"의 가메노키! "+m.n+"은(는) 효과가 없었다.";if(m&&m.t==="땅"&&d&&d.item==="풍선"&&!(CUR_ENV&&CUR_ENV.grav>0))return d.name+"은(는) 풍선으로 떠 있어 "+m.n+"은(는) 효과가 없었다.";return d.name+"의 "+d.ability+"! "+m.n+"은(는) 효과가 없었다."}
+function immune(d,m){if(m&&m.n==="꿈먹기"&&d.ail!=="slp")return true;if(m&&m.t==="땅"&&d&&d.item==="풍선"&&!(CUR_ENV&&CUR_ENV.grav>0))return true;if(m&&m.t==="얼음"&&d&&d.item==="가메노키")return true;/* 0.67.144: 가메노키는 얼음 기술을 완전히 무효화한다(1회 소모) */if(m&&m.t==="땅"&&hasAbility(d,"부유")&&CUR_ENV&&CUR_ENV.grav>0)return false;if(m&&BULLET_MOVES.has(m.n)&&hasAbility(d,"방탄"))return true;if(m&&m.c!=="x"&&d&&abxImmune(d,m))return true;return m.c!=="x"&&!!(d&&d.ability&&IMMUNE[d.ability]===m.t&&hasAbility(d,d.ability))}
 function coachPairSquad(c,hs,sq,P){const pool=hs.slice(0,6),val=p=>(p.overall||50)*coachSquadFit(c,p)*(sq.includes(p)?1.03:1),n=pool.length;let best=null;
  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let d=b+1;d<n;d++)for(let e=d+1;e<n;e++){const cb=[pool[a],pool[b],pool[d],pool[e]],sum=cb.reduce((z,p)=>z+val(p),0);let lead=null,lb=-1;
   for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){let k=1;try{k=P.pair(cb[i],cb[j])||1}catch(x){}k=_cClamp(k,1,1.12);const bn=(val(cb[i])+val(cb[j]))*(k-1);if(bn>lb){lb=bn;lead=[cb[i],cb[j]]}}
@@ -6284,7 +6307,8 @@ const abxDmgMul=abxSafe(function(u,m,d,env,eff){
  return v},1);
 /* 급소: 대운(+1단계), 무도한행동(독 상태 상대에게 반드시 급소), 스나이퍼는 calcDmg에서 2.25배 */
 /* 0.67.143: 크리티컬 단계별 확률은 1/24 · 1/8 · 1/2 · 1/2이 최대다(3단계에서도 50%를 넘지 않는다). 이전 판은 4번째 값이 1(100%)이었다. */
-const abxCritRate=(u,m)=>[1/24,1/8,1/2,1/2][Math.min(3,Math.max(0,(HIGH_CRIT_MOVES.has(m.n)?1:0)+(hasAbility(u,"대운")?1:0)+PPX.critMod(u,m,null)))];
+/* 0.67.144: 렌즈(급소율 +1단계) — 도구 함수에만 있고 전투 계산에 반영되지 않았다. */
+const abxCritRate=(u,m)=>[1/24,1/8,1/2,1/2][Math.min(3,Math.max(0,(HIGH_CRIT_MOVES.has(m.n)?1:0)+(hasAbility(u,"대운")?1:0)+((u.item==="렌즈")?1:0)+PPX.critMod(u,m,null)))];
 const abxAlwaysCrit=(u,d)=>!!d&&hasAbility(u,"무도한행동")&&d.ail==="psn";
 /* 능력치 배율 */
 function abxParadoxKey(u,e){
@@ -7158,6 +7182,51 @@ def("진화의휘석","생존","진화할 수 있는 종족의 방어·특수방
  return{s,why,warn};
 });
  const SELF_DROP_MOVES=new Set(["인파이트","들이받기","오버히트","용성군","리프스톰","엄청난힘","사이코부스트","암해머","아머캐논","껍질깨기"]);
+/* 0.67.144: 상태이상 구슬 3종 · 가메노키 · 넓은알 · 렌즈.
+   구슬은 자기가 거는 상태이상을 이득으로 바꾸는 특성(근성·속보·독폭주·열폭주·포이즌힐)과 함께일 때만 가치가 있다.
+   매직가드 보유자는 구슬의 피해를 받지 않아 사실상 무효이므로 감점한다. */
+def("맹독구슬","전술","턴이 끝날 때 자신이 맹독 상태가 된다",X=>{
+ const ab=X.ab,why=[],warn=[];
+ if(ab==="매직가드")return NA("매직가드는 상태이상 피해를 받지 않아 효과가 없음");
+ let s=0;if(ab==="포이즌힐"){s=64;why.push("포이즌힐과 결합해 매 턴 HP 회복")}else if(ab==="독폭주"){s=58+.16*X.off;why.push("독 상태에서 물리 화력 ×1.5")}
+ else if(ab==="근성"){s=56+.16*X.off;why.push("상태이상에서 공격 ×1.5")}else if(ab==="속보"){s=46+.16*X.F.spe;why.push("상태이상에서 스피드 ×2")}
+ else return NA("상태이상을 이득으로 바꾸는 특성이 없음(매 턴 피해만 입음)");
+ if(X.p.item&&X.p.item!=="맹독구슬")s-=8;warn.push("교체로 상태이상을 넘길 수 없고 벤치에서도 피해를 입음");return{s,why,warn};
+});
+def("화염구슬","전술","턴이 끝날 때 자신이 화상 상태가 된다",X=>{
+ const ab=X.ab,why=[],warn=[];
+ if(ab==="매직가드")return NA("매직가드는 상태이상 피해를 받지 않아 효과가 없음");
+ let s=0;if(ab==="열폭주"){s=58+.16*X.F.spa;why.push("화상 상태에서 특수 화력 ×1.5")}
+ else if(ab==="근성"){s=54+.16*X.off;why.push("상태이상에서 공격 ×1.5")}else if(ab==="속보"){s=44+.16*X.F.spe;why.push("상태이상에서 스피드 ×2")}
+ else return NA("화상을 이득으로 바꾸는 특성이 없음(공격이 깎이기만 함)");
+ if(X.physFrac>.5&&ab!=="근성"){s-=12;warn.push("물리 기술 비중이 높아 화상 공격 감소가 손해")}
+ return{s,why,warn};
+});
+def("전기구슬","전술","턴이 끝날 때 자신이 마비 상태가 된다",X=>{
+ if(X.ab==="매직가드")return NA("매직가드는 상태이상 피해를 받지 않아 효과가 없음");
+ if(X.ab!=="근성"&&X.ab!=="속보")return NA("마비를 이득으로 바꾸는 특성이 없음");
+ return{s:X.ab==="속보"?40:36,why:[X.ab+"과 결합해 마비를 장점으로 사용"],warn:["마비로 스피드가 크게 떨어지고 기술이 막힐 수 있음"]};
+});
+/* 가메노키(얼음 반감 열매): 얼음 기술을 완전히 막고 1회 소모된다. */
+def("가메노키","생존","얼음 타입 기술을 무효화하고 소모된다",X=>{
+ const ice=(X.def.weak||[]).filter(t=>t==="얼음").length;
+ const why=[],warn=[];let s=26;
+ if(ice)s+=34,why.push("얼음이 약점이라 실제로 막을 일이 있음");
+ else if((X.p.type||[]).includes("드래곤")||(X.p.type||[]).includes("풀"))s+=24,why.push("얼음 견제를 받기 쉬운 타입");
+ else return NA("얼음 기술을 거의 맞지 않음");
+ return{s,why,warn};
+});
+/* 넓은알: 명중률 ×1.1 — 빗나가기 쉬운 기술을 안정화한다. */
+def("넓은알","화력","기술 명중률 ×1.1",X=>{
+ const shaky=X.L.filter(x=>x.att&&!x.fixed&&x.q&&x.q<90).length;
+ if(!shaky)return NA("명중률이 낮은 기술이 없음");
+ return{s:38+8*Math.min(3,shaky),why:["명중률 90 미만 기술 "+shaky+"개를 안정화"],warn:[]};
+});
+/* 렌즈: 급소율 +1단계 — 이미 대운이면 겹치지 않는다. */
+def("렌즈","화력","급소율 1단계 상승",X=>{
+ if(X.ab==="대운")return NA("대운과 효과가 겹침");
+ return{s:44+.16*X.F.spe,why:["급소 확률을 1/24 → 1/8로 높임"],warn:[]};
+});
 def("하양허브","전술","능력이 떨어지면 모두 원래대로 되돌림(1회 소모)",X=>{
  const sd=X.L.filter(x=>SELF_DROP_MOVES.has(x.n)).length;
  const why=[],warn=[];
