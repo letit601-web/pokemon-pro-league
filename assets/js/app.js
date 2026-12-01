@@ -4501,6 +4501,8 @@ function comeuppanceValue(u,env){
  }finally{env._cu=false}
 }
 const PIVOT_MOVES=new Set(["유턴","볼트체인지","퀵턴","막말내뱉기"]);
+/* 0.67.118: 공격 후 확실히 교체되는 기술. 이것이 있으면 맨 교체 대신 이 기술로 교체한다. 막말내뱉기는 랭크다운이 목적이라 제외. */
+const PIVOT_EXIT=new Set(["유턴","볼트체인지","퀵턴"]);
 const FORCE_OUT_MOVES=new Set(["드래곤테일","배대뒤치기"]);
 /* 0.59.22: 원념의칼(Bitter Blade) 흡수율 50% 누락 보완. */
 /* 0.59.26: 힘흡수(Strength Sap)와 큰뿌리·해감액 상호작용 구현. */
@@ -4981,6 +4983,14 @@ function switchPick(u,foes,team,env,turn){
  const _sw=coachSwitchMul(u);const tactical=best.score>currentScore+Math.max(16,currentOut*.16)*_sw-(u.tacticBias?.switch||0)&&best.risk<best.to.hpNow*.72;
  if(canFinish&&!urgent)return null;
  const flipTurnReady=+u.dex===964&&u.ability==="마이티체인지"&&!u._heroForm&&!abilitySuppressed(u,env)&&u.moves?.includes("퀵턴")&&ppLeft(u,"퀵턴")>0&&canPivotSwitch(u,env)&&foes.some(f=>f.hpNow>0&&!f.semiInvuln&&typeMultiplier("물",f.type||[])>0);if(+u.dex===964&&u.ability==="마이티체인지"&&!u._heroForm&&!abilitySuppressed(u,env)&&!flipTurnReady&&hpr>=.5&&best.risk<best.to.hpNow*.6&&!TAC.switchVeto(u,best,foes,env))return {...best,reason:"마이티체인지 각성"};
+ /* 0.67.118: 퀵턴/유턴 같은 교체 기술을 쓸 수 있으면 맨 교체는 낭비다(공격+교체를 같은 턴에 한다). 화상·독 같은 지속 피해로 죽을 위험이거나 상대가 교체를 막지 못할 때만 그대로 교체한다. */
+ const _pivotish=(u.moves||[]).find(n=>PIVOT_EXIT.has(n)&&ppLeft(u,n)>0&&MV[n]&&MV[n].c!=="x");
+ /* 퀵턴/유턴으로 교체할 수 있으면 맨 교체보다 항상 이득이다. 단, 맨 교체로 살아남을 수 없을 만큼
+    지속 피해·선제 공격에 노출된 경우(urgent)에는 공격 턴을 쓰지 않고 즉시 빠진다. */
+ if(_pivotish&&canPivotSwitch(u,env)){
+  const _willDie=hpr<.27/Math.max(1,coachSwitchMul(u));
+  if(!_willDie)return null;
+ }
  if((urgent||matchupBad)&&tactical&&!TAC.switchVeto(u,best,foes,env))return {...best,reason:urgent?"위험 회피":"상성 개선"};
  if(false&&hpr<.5&&best.score>currentScore+8&&best.risk<best.to.hpNow*.62)return {...best,reason:"장기전 체력 순환"};
  if(hpr<.38&&best.score>currentScore+12&&best.risk<best.to.hpNow*.58)return {...best,reason:"체력 보존"};
