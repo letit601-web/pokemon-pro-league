@@ -239,3 +239,54 @@ test('과거 버전이 1개로 망가뜨린 돌핀맨 기술 슬롯을 복구한
   assert.equal(fixed.moves.length, 4, '복구 후 4개: ' + JSON.stringify(fixed.moves));
   assert.ok(fixed.moves.includes('퀵턴'), '복구 후에도 퀵턴: ' + JSON.stringify(fixed.moves));
 });
+
+/* 0.67.120: 무게 의존 기술 — 종전에는 MV 위력(0)을 그대로 써서 헤비봄버가 무게와 무관하게 약했다. */
+function weightFight(move, foeKg, selfKg, selfAbility, selfItem) {
+  seed = 500;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  const self = player('wt-user', 6, '리자몽', [move], [400, 120, 120, 100, 130, 160], ['불꽃'], selfAbility || '맹화');
+  self.weightKg = selfKg;
+  if (selfItem) self.item = selfItem;
+  home.players = [self];
+  const target = player('wt-foe', 132, '메타몽', ['변신'], [600, 80, 200, 80, 200, 80], ['노말'], '리무해체');
+  target.weightKg = foeKg;
+  away.players = [target];
+  const result = engine.battle(home, away);
+  const cut = result.log.indexOf('— 2턴 —');
+  const firstTurn = result.log.slice(0, cut > 0 ? cut : result.log.length).join('\n');
+  const hit = /메타몽에게 (\d+) 피해/.exec(firstTurn);
+  return hit ? Number(hit[1]) : null;
+}
+
+test('헤비봄버는 내가 무거울수록 강해진다', () => {
+  const light = weightFight('헤비봄버', 100, 150);
+  const heavy = weightFight('헤비봄버', 100, 600);
+  assert.ok(light && heavy, `피해가 나와야 한다: ${light} / ${heavy}`);
+  assert.ok(heavy > light, `무거울수록 강해야 한다 (내 150kg ${light} < 내 600kg ${heavy})`);
+});
+
+test('헤비봄버는 상대가 무거울수록 약해진다', () => {
+  const lightFoe = weightFight('헤비봄버', 10, 900);
+  const heavyFoe = weightFight('헤비봄버', 900, 900);
+  assert.ok(lightFoe > heavyFoe, `가벼운 적이 더 큰 피해: 적 10kg ${lightFoe} > 적 900kg ${heavyFoe}`);
+});
+
+test('무게 기술이 헤비메탈·라이트메탈·가벼운돌을 반영한다', () => {
+  const base = weightFight('헤비봄버', 100, 200);
+  const heavyMetal = weightFight('헤비봄버', 100, 200, '헤비메탈');
+  const lightMetal = weightFight('헤비봄버', 100, 200, '라이트메탈');
+  const floatStone = weightFight('헤비봄버', 100, 200, '맹화', '가벼운돌');
+  assert.ok(heavyMetal > base, `헤비메탈은 위력을 올린다: ${base} → ${heavyMetal}`);
+  assert.ok(lightMetal < base, `라이트메탈은 위력을 내린다: ${base} → ${lightMetal}`);
+  assert.ok(floatStone < base, `가벼운돌은 위력을 내린다: ${base} → ${floatStone}`);
+});
+
+test('안다리걸기는 상대 몸무게 구간대로 위력이 오른다', () => {
+  const small = weightFight('안다리걸기', 5, 900);
+  const mid = weightFight('안다리걸기', 80, 900);
+  const big = weightFight('안다리걸기', 300, 900);
+  assert.ok(small < mid && mid < big, `몸무게가 늘수록 강해야 한다: ${small} / ${mid} / ${big}`);
+});
