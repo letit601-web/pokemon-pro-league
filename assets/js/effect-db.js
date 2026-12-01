@@ -5824,8 +5824,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.121 정정: alwaysCrit 플래그가 PPX 설치 후 ALWAYS_CRIT_MOVES에 반영되어 본가대로 항상 급소에 맞는다."
       },
       data: {
         type: "풀",
@@ -6375,7 +6375,7 @@
       name: "풀묶기",
       en: "Grass Knot",
       gen: 4,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: {presence: "present", implState: "implemented", evidence: "0.67.121 정정: 이전 기록은 사실과 달랐다. basePower 훅이 등록되어 있고 엔진이 처리한다. 대상 몸무게 구간 위력이 엔진 moveWeightPower로 동작한다." },
       data: {
         type: "풀",
         category: "special",
@@ -7474,7 +7474,7 @@
       name: "히트스탬프",
       en: "Heat Crash",
       gen: 5,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: {presence: "present", implState: "implemented", evidence: "0.67.121 정정: 이전 기록은 사실과 달랐다. basePower 훅이 등록되어 있고 엔진이 처리한다. 몸무게 비율 위력이 엔진 moveWeightPower로 동작하고 특성·도구 보정을 반영한다." },
       data: {
         type: "불꽃",
         category: "physical",
@@ -7544,7 +7544,7 @@
       name: "헤비봄버",
       en: "Heavy Slam",
       gen: 5,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: {presence: "present", implState: "implemented", evidence: "0.67.121 정정: 이전 기록은 사실과 달랐다. basePower 훅이 등록되어 있고 엔진이 처리한다. 몸무게 비율 위력이 엔진 moveWeightPower로 동작하고 헤비메탈·라이트메탈·가벼운돌·작아지기 보정을 반영한다." },
       data: {
         type: "강철",
         category: "physical",
@@ -9073,7 +9073,7 @@
       name: "안다리걸기",
       en: "Low Kick",
       gen: 1,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: {presence: "present", implState: "implemented", evidence: "0.67.121 정정: 이전 기록은 사실과 달랐다. basePower 훅이 등록되어 있고 엔진이 처리한다. 대상 몸무게 구간 위력이 엔진 moveWeightPower로 동작한다." },
       data: {
         type: "격투",
         category: "physical",
@@ -11924,7 +11924,7 @@
       name: "폴터가이스트",
       en: "Poltergeist",
       gen: 8,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: {presence: "present", implState: "implemented", evidence: "0.67.121 정정: 이전 기록은 사실과 달랐다. onTryHit 훅이 등록되어 있고 엔진이 처리한다. 대상이 도구를 지니지 않으면 실패하는 판정이 PPX onTryHit 훅으로 동작한다." },
       data: {
         type: "고스트",
         category: "physical",

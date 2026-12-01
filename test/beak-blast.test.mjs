@@ -290,3 +290,49 @@ test('안다리걸기는 상대 몸무게 구간대로 위력이 오른다', () 
   const big = weightFight('안다리걸기', 300, 900);
   assert.ok(small < mid && mid < big, `몸무게가 늘수록 강해야 한다: ${small} / ${mid} / ${big}`);
 });
+
+/* 0.67.121: MV에 이미 있던 기술은 PPX 설치 시 DISABLED 분기로 빠져 alwaysCrit·contact 정적 플래그가
+   반영되지 않았다. 트릭플라워는 본가에서 항상 급소인데 일반 기술(8%)로 굴렀다. */
+test('트릭플라워는 항상 급소로 맞는다', () => {
+  let crit = 0, used = 0;
+  for (let n = 1; n <= 40; n++) {
+    seed = n * 23 + 5;
+    const save = engine.starterState();
+    engine.setState(save);
+    const [home, away] = save.clubs;
+    home.full = away.full = true; home.counsel = away.counsel = 0;
+    home.players = [player('u1', 6, '리자몽', ['트릭플라워'], [400, 180, 120, 100, 130, 160], ['불꽃'], '맹화')];
+    away.players = [player('f1', 132, '메타몽', ['변신'], [600, 80, 200, 80, 200, 80], ['노말'], '리무해체')];
+    const result = engine.battle(home, away);
+    const cut = result.log.indexOf('— 2턴 —');
+    const firstTurn = result.log.slice(0, cut > 0 ? cut : result.log.length).join('\n');
+    if (!firstTurn.includes('리자몽의 트릭플라워')) continue;
+    if (!/메타몽에게 \d+ 피해/.test(firstTurn)) continue;
+    used++;
+    if (firstTurn.includes('급소')) crit++;
+  }
+  assert.ok(used >= 20, '전투가 충분히 돌아야 한다: ' + used);
+  assert.equal(crit, used, `트릭플라워는 항상 급소여야 한다 (${crit}/${used})`);
+});
+
+test('급소가 아닌 기술은 항상 급소가 아니다', () => {
+  let crit = 0, used = 0;
+  for (let n = 1; n <= 40; n++) {
+    seed = n * 23 + 5;
+    const save = engine.starterState();
+    engine.setState(save);
+    const [home, away] = save.clubs;
+    home.full = away.full = true; home.counsel = away.counsel = 0;
+    home.players = [player('u1', 6, '리자몽', ['섀도볼'], [400, 180, 120, 100, 130, 160], ['불꽃'], '맹화')];
+    away.players = [player('f1', 132, '메타몽', ['변신'], [600, 80, 200, 80, 200, 80], ['노말'], '리무해체')];
+    const result = engine.battle(home, away);
+    const cut = result.log.indexOf('— 2턴 —');
+    const firstTurn = result.log.slice(0, cut > 0 ? cut : result.log.length).join('\n');
+    if (!firstTurn.includes('리자몽의 섀도볼')) continue;
+    if (!/메타몽에게 \d+ 피해/.test(firstTurn)) continue;
+    used++;
+    if (firstTurn.includes('급소')) crit++;
+  }
+  assert.ok(used >= 20, '전투가 충분히 돌아야 한다: ' + used);
+  assert.ok(crit < used, `섀도볼이 전부 급소면 안 된다 (${crit}/${used})`);
+});

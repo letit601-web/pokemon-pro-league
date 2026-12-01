@@ -613,6 +613,12 @@ function install(){
       if(d.alwaysCrit)ALWAYS_CRIT_MOVES.add(n);else if((d.critRatio||0)>=1)HIGH_CRIT_MOVES.add(n);
       if(d.flags&&d.flags.contact)CONTACT_MOVES.add(n);
     }
+    /* 0.67.121: 기존 MV에 존재하는 기술은 위 분기에서 continue 되므로 alwaysCrit·contact 같은
+       정적 플래그가 반영되지 않았다. 예) 트릭플라워는 본가에서 항상 급소인데 일반 기술(8%)로 굴렀다.
+       훅 유무와 무관하게 플래그만 따로 반영한다. */
+    if(d.flags&&d.flags.bypasssub)SUB_BYPASS_MOVES.add(n);
+    if(d.alwaysCrit)ALWAYS_CRIT_MOVES.add(n);else if((d.critRatio||0)>=1)HIGH_CRIT_MOVES.add(n);
+    if(d.flags&&d.flags.contact)CONTACT_MOVES.add(n);
     continue;}
     const cat=d.category==="physical"?"p":d.category==="special"?"s":"x";
     const spread=d.target==="allAdjacentFoes"||d.target==="allAdjacent";
