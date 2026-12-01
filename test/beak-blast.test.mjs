@@ -149,3 +149,28 @@ test('부리캐논을 쓴 모든 턴에 가열 로그가 정확히 한 번씩 �
     assert.equal(heats, 1, '가열 로그가 정확히 1회여야 한다: ' + lines.join(' | '));
   }
 });
+
+test('접촉 기술 판정이 본가와 맞다 (트리플악셀 접촉 / 스톤샤워 비접촉)', () => {
+  seed = 3;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [player('beak-user', 733, '왕큰부리', ['부리캐논'], TODGEON, ['노말', '비행'], '솔라파워')];
+
+  const fight = (moves, name, dex) => {
+    const save2 = engine.starterState();
+    engine.setState(save2);
+    const [h2, a2] = save2.clubs;
+    h2.full = a2.full = true; h2.counsel = a2.counsel = 0;
+    h2.players = [player('beak-user', 733, '왕큰부리', ['부리캐논'], TODGEON, ['노말', '비행'], '솔라파워')];
+    a2.players = [player('contact-foe', dex, name, moves, [400, 150, 120, 90, 120, 300], ['얼음'], '두꺼운지방')];
+    return engine.battle(h2, a2);
+  };
+
+  const contact = fight(['트리플악셀'], '눈여아', 478);
+  assert.ok(burned(contact), '트리플악셀은 접촉 기술이므로 화상이 걸려야 한다: ' + lines(contact).join(' | '));
+
+  const noContact = fight(['스톤샤워'], '멜리시', 579);
+  assert.equal(burned(noContact), false, '스톤샤워는 비접촉이므로 화상이 걸리면 안 된다: ' + lines(noContact).join(' | '));
+});
