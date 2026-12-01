@@ -45,7 +45,7 @@ const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const boot = 'PPX.install();if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept the browser-only app bootstrap');
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s},fixRosters,coachClub,LEARN,MV};'),
+  'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s},fixRosters,coachClub,LEARN,MV,itemScore};'),
 context, { filename: 'app.js' });
 const engine = context.__PPL_TEST__;
 const DB = context.PPL_EFFECT_DB;
@@ -722,4 +722,38 @@ test('독실은 스피드를 낮추고 중독시킨다', () => {
   const t = manyTurns('독실,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
   assert.ok(t.some(l => l.includes('스피드가 떨어졌다')), '스피드↓: ' + t.join(' | '));
   assert.ok(t.some(l => l.includes('독 상태가 되었다')), '중독: ' + t.join(' | '));
+});
+
+/* 0.67.133: 회복 수단을 가진 내구형에게 먹다남은음식을 제대로 추천 */
+
+function scoreFor(moves, stats, types, dex, name) {
+  const p = player('u1', dex, name, moves, stats, types, '철가시');
+  return engine.itemScore(p, '먹다남은음식');
+}
+
+test('먹다남은음식은 회복 수단이 있는 너트령에게 높게 추천된다', () => {
+  const sustain = scoreFor(['씨뿌리기', '자이로볼', '방어', '철벽'], [74, 94, 131, 54, 116, 20], ['강철', '풀'], 598, '너트령');
+  const drained = scoreFor(['기가드레인', '자이로볼', '방어', '철벽'], [74, 94, 131, 54, 116, 20], ['강철', '풀'], 598, '너트령');
+  const rest = scoreFor(['잠자기', '자이로볼', '방어', '철벽'], [74, 94, 131, 54, 116, 20], ['강철', '풀'], 598, '너트령');
+  assert.ok(sustain >= 0.75, '씨뿌리기 세트: ' + sustain);
+  assert.ok(drained >= 0.75, '기가드레인 세트: ' + drained);
+  assert.ok(rest >= 0.75, '잠자기 세트: ' + rest);
+});
+
+test('먹다남은음식은 회복 수단이 없으면 회복 수단이 있을 때보다 낮다', () => {
+  const withSustain = scoreFor(['씨뿌리기', '자이로볼', '방어', '철벽'], [74, 94, 131, 54, 116, 20], ['강철', '풀'], 598, '너트령');
+  const noSustain = scoreFor(['자이로볼', '탁쳐서떨구기', '철벽', '파워휩'], [74, 94, 131, 54, 116, 20], ['강철', '풀'], 598, '너트령');
+  assert.ok(noSustain < withSustain, '회복없음(' + noSustain + ') < 회복있음(' + withSustain + ')');
+});
+
+test('먹다남은음식은 저내구 공격수에게 추천되지 않는다', () => {
+  const s = scoreFor(['화염방사', '10만볼트', '냉동빔', '섀도볼'], [78, 84, 78, 109, 85, 100], ['불꽃', '비행'], 6, '리자몽');
+  assert.ok(s <= 0.5, '리자몽 먹다남은음식: ' + s);
+});
+
+test('너트령은 울퉁불퉁멧과 먹다남은음식 모두 좋은 선택지다', () => {
+  const p = player('u1', 598, '너트령', ['씨뿌리기', '자이로볼', '방어', '철벽'], [74, 94, 131, 54, 116, 20], ['강철', '풀'], '철가시');
+  const lefties = engine.itemScore(p, '먹다남은음식');
+  const helmet = engine.itemScore(p, '울퉁불퉁멧');
+  assert.ok(lefties >= 0.75 && helmet >= 0.75, '먹다남은음식 ' + lefties + ' / 울퉁불퉁멧 ' + helmet);
 });
