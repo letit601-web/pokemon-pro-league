@@ -3866,13 +3866,7 @@ MOVES.push(
 ["기습","사죄의마음","막말내뱉기"].forEach(n=>{MV[n]=MOVES.find(x=>x.n===n)});
 {const addLv=(o,n,lv)=>{const L=LEARN.get(o.id);if(L&&!L.lv.some(x=>x[0]===n))L.lv.push([n,lv])},hh=(o,n,pct)=>hashStr(o.id+"|"+n)%100<pct;
  DEX.forEach(o=>{if(o.leg)return;const ty=o.type||[],has=(...k)=>ty.some(t=>k.includes(t)),b=o.b||[],atk=b[1]||0,spa=b[3]||0,phys=atk>=spa-10,spec=spa>=atk-10;
-  // 속이기: 기존 50종에 더해 선공형 근접 타입 위주로 확충
-  if(has("노말","격투","악","불꽃","풀","전기","벌레")&&phys&&hh(o,"속이기",38))addLv(o,"속이기",10);
-  // 기습: 악 타입 기본, 그 외 물리형 일부
-  if(has("악")&&(phys||hh(o,"기습",30)))addLv(o,"기습",15);
-  else if(has("격투","노말","고스트","에스퍼","독","강철")&&phys&&atk>=85&&hh(o,"기습",18))addLv(o,"기습",25);
-  // 사죄의마음: 악·강철 물리 에이스
-  if(atk>=100&&((has("악")&&hh(o,"사죄의마음",20))||(has("강철")&&hh(o,"사죄의마음",10))))addLv(o,"사죄의마음",40);
+  // 0.67.103: 속이기·기습·사죄의마음은 임의 확충을 없애고 본가 습득 종(PPL_OFFICIAL_MOVE_LEARNERS)만 배운다. 아래에서 정리한다.
   // 막말내뱉기: 악 타입 + 특수형 일부
   if((has("악")&&(spec||hh(o,"막말내뱉기",40))&&hh(o,"막말내뱉기",75))||(has("노말","에스퍼","고스트","불꽃")&&spa>=85&&spec&&hh(o,"막말내뱉기",15)))addLv(o,"막말내뱉기",20);
   // 원념의칼·페이탈클로·웨이브태클·우드해머는 소수 종의 고유기이므로 습득 풀을 넓히지 않는다(META_DILUTE로 목표만 희석).
@@ -3882,6 +3876,11 @@ MOVES.push(
   if(has("노말","페어리","에스퍼","풀")&&hh(o,"날따름",30))addLv(o,"날따름",15);
   if(has("벌레","풀")&&hh(o,"분노가루",45))addLv(o,"분노가루",15);
  })}
+/* 0.67.103 본가 습득 정리: 공식 습득 종만 배우게 한다(공식 목록에 없는 종은 제거, 있는 종은 없으면 추가). */
+{const off=globalThis.PPL_OFFICIAL_MOVE_LEARNERS||{},DEF={"속이기":10,"기습":15,"사죄의마음":40};
+ Object.entries(off).forEach(([n,m])=>DEX.forEach(o=>{const L=LEARN.get(o.id);if(!L)return;const lvl=m[o.id];
+  if(lvl===undefined){L.lv=L.lv.filter(x=>x[0]!==n);L.tm=L.tm.filter(x=>x!==n)}
+  else if(!o.leg&&!L.lv.some(x=>x[0]===n)&&!L.tm.includes(n))L.lv.push([n,lvl||DEF[n]])}))}
 /* 0.58.90 2차-B: 날씨·필드 기술 */
 MOVES.push(
  {n:"쾌청",t:"불꽃",c:"x",p:0,q:100,a:false,pr:0,fx:"wx,sun"},
