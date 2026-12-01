@@ -336,3 +336,48 @@ test('급소가 아닌 기술은 항상 급소가 아니다', () => {
   assert.ok(used >= 20, '전투가 충분히 돌아야 한다: ' + used);
   assert.ok(crit < used, `섀도볼이 전부 급소면 안 된다 (${crit}/${used})`);
 });
+
+/* 0.67.122: 아이스스피너·아이언롤러가 PPX onHit 훅에서 지형을 지우면 의태 타입이 갱신되지 않아
+   풀 타입에 그대로 남았다. 본가는 지형이 사라지면 원래 타입으로 돌아온다. */
+test('아이스스피너가 지형을 지우면 의태가 원래 타입으로 돌아온다', () => {
+  seed = 555;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [
+    player('u1', 27, '모래두지', ['아이스스피너'], [400, 150, 120, 60, 80, 140], ['얼음'], '의태'),
+    player('u2', 3, '이상해꽃', ['에너지볼'], [300, 110, 130, 150, 140, 90], ['풀'], '심록'),
+  ];
+  away.players = [
+    player('f1', 132, '메타몽', ['변신'], [600, 80, 200, 80, 200, 80], ['노말'], '그래스메이커'),
+    player('f2', 132, '메타몽', ['변신'], [600, 80, 200, 80, 200, 80], ['노말'], '리무해체'),
+  ];
+  const log = engine.battle(home, away).log;
+  const cut = log.indexOf('— 2턴 —');
+  const firstTurn = log.slice(0, cut > 0 ? cut : log.length);
+  assert.ok(firstTurn.some(l => l.includes('의태! 타입이 풀')), '의태로 풀 타입이 되어야 한다');
+  assert.ok(firstTurn.some(l => l.includes('필드가 사라졌다')), '아이스스피너가 필드를 지워야 한다');
+  assert.ok(firstTurn.some(l => /의태가 .*원래 타입으로 돌아왔다/.test(l)), '의태가 해제되어야 한다');
+});
+
+test('지형이 유지되면 의태가 유지된다', () => {
+  seed = 1234;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [
+    player('u1', 27, '모래두지', ['아이스스피너'], [400, 150, 120, 60, 80, 140], ['얼음'], '의태'),
+    player('u2', 3, '이상해꽃', ['에너지볼'], [300, 110, 130, 150, 140, 90], ['풀'], '심록'),
+  ];
+  away.players = [
+    player('f1', 132, '메타몽', ['방어'], [600, 80, 200, 80, 200, 80], ['노말'], '그래스메이커'),
+    player('f2', 132, '메타몽', ['변신'], [600, 80, 200, 80, 200, 80], ['노말'], '리무해체'),
+  ];
+  const log = engine.battle(home, away).log;
+  const cut = log.indexOf('— 2턴 —');
+  const firstTurn = log.slice(0, cut > 0 ? cut : log.length);
+  assert.ok(!firstTurn.some(l => l.includes('필드가 사라졌다')), '방어로 막히면 필드가 유지되어야 한다');
+  assert.ok(!firstTurn.some(l => /의태가 .*원래 타입으로 돌아왔다/.test(l)), '필드가 남아 있으면 의태도 유지된다');
+});
