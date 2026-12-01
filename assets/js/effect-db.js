@@ -17675,7 +17675,10 @@
       },
       hooks: {
         onTryHit(ctx) { return !ctx.q.hasType(ctx.self, '고스트'); },
-        onHit(ctx) { ctx.a.addType(ctx.target, '고스트'); },
+        onHit(ctx) {
+            /* 0.67.132: 타입이 바뀌었다는 사실이 로그에 보이도록 남긴다. */
+            if (ctx.a.addType(ctx.target, '고스트') !== false) ctx.a.message(ctx.q.name(ctx.target) + '에게 고스트 타입이 붙었다!');
+          },
       },
       needs: { engine: ["type change (addType)"] },
       tests: [
@@ -18557,7 +18560,11 @@
       },
       hooks: {
         onTryHit(ctx) { const a = ctx.q.ability(ctx.self); return a !== '불면' && a !== '게으름' && !['멀티타입', '둔갑', '배틀스위치'].includes(a); },
-        onHit(ctx) { ctx.a.setAbility(ctx.target, '불면'); if (ctx.q.status(ctx.target) === 'slp') ctx.a.cureStatus(ctx.target); },
+        onHit(ctx) {
+            /* 0.67.132: 특성이 바뀐 사실을 로그에 남긴다. */
+            if (ctx.a.setAbility(ctx.target, '불면') !== false) ctx.a.message(ctx.q.name(ctx.target) + '의 특성이 불면으로 바뀌었다!');
+            if (ctx.q.status(ctx.target) === 'slp') ctx.a.cureStatus(ctx.target);
+          },
       },
       needs: { engine: ["ability change (setAbility)"] },
       tests: [
