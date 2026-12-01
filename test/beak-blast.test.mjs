@@ -174,3 +174,29 @@ test('접촉 기술 판정이 본가와 맞다 (트리플악셀 접촉 / 스톤�
   const noContact = fight(['스톤샤워'], '멜리시', 579);
   assert.equal(burned(noContact), false, '스톤샤워는 비접촉이므로 화상이 걸리면 안 된다: ' + lines(noContact).join(' | '));
 });
+
+test('교체 기술(퀵턴)이 있으면 맨 교체 대신 기술로 교체한다', () => {
+  let quick = 0, plain = 0;
+  for (let n = 1; n <= 12; n++) {
+    seed = n * 7;
+    const save = engine.starterState();
+    engine.setState(save);
+    const [home, away] = save.clubs;
+    home.full = away.full = true; home.counsel = away.counsel = 0;
+    home.players = [
+      player('dol', 964, '돌핀맨', ['퀵턴', '파도타기', '제트펀치', '아쿠아제트'], [240, 150, 120, 90, 110, 130], ['물'], '마이티체인지'),
+      player('d2', 6, '리자몽', ['화염방사'], [200, 120, 100, 150, 110, 140], ['불꽃', '비행'], '맹화'),
+      player('d3', 3, '이상해꽃', ['에너지볼'], [230, 110, 130, 150, 140, 90], ['풀', '독'], '심록'),
+    ];
+    away.players = [
+      player('f1', 25, '피카츄', ['10만볼트'], [200, 130, 90, 130, 90, 200], ['전기'], '정전기'),
+      player('f2', 94, '팬텀', ['섀도볼'], [210, 90, 90, 180, 100, 150], ['고스트', '독'], '저주받은바디'),
+      player('f3', 68, '괴력몬', ['인파이트'], [240, 200, 120, 60, 120, 80], ['격투'], '노가드'),
+    ];
+    const result = engine.battle(home, away);
+    if (result.log.some(l => l.includes('돌핀맨의 퀵턴'))) quick++;
+    if (result.log.some(l => /돌핀맨 교체!/.test(l))) plain++;
+  }
+  assert.ok(quick > 0, '퀵턴을 한 번도 쓰지 않았다: ' + quick);
+  assert.equal(plain, 0, `맨 교체 ${plain}회 — 퀵턴이 있는데 낭비`);
+});
