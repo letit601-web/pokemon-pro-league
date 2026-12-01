@@ -440,6 +440,20 @@ function oneTurn(move, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTyp
   return cut > 0 ? log.slice(0, cut) : log;
 }
 
+/* 여러 기술을 가진 개체로 N턴까지의 로그를 돌려준다(비축 계열처럼 조합이 필요한 기술 검증용). */
+function manyTurns(myMoves, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTypes, turns = 6) {
+  seed = 999;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [player('u1', myDex, myName, myMoves.split(','), [900, 180, 130, 180, 140, 60], myTypes, '두꺼운지방')];
+  away.players = [player('f1', foeDex, foeName, [foeMoves], [1200, 60, 150, 60, 150, 60], foeTypes, '심록')];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  const cut = log.indexOf('— ' + (turns + 1) + '턴 —');
+  return cut > 0 ? log.slice(0, cut) : log;
+}
+
 test('사이코팽은 상대 진영의 벽을 부순다', () => {
   const t = oneTurn('사이코팽', '리플렉터', '라프라스', 131, ['얼음'], '이상해꽃', 3, ['풀', '독']);
   assert.ok(t.some(l => l.includes('리플렉터')), '상대가 리플렉터를 써야 한다: ' + t.join(' | '));
@@ -477,4 +491,33 @@ test('깨트리기는 팔데아 켄타로스 3폼이 모두 배운다', () => {
     const L = engine.LEARN.get(dex);
     assert.ok(L && L.lv.some(x => x[0] === '깨트리기'), `dex ${dex} 학습 누락`);
   }
+});
+
+/* 0.67.125: 코골기·비축하기·꿀꺽·토해내기 (effect-db 시뮬레이터 모듈을 MOVES에 연결) */
+
+test('코골기는 잠들지 않았을 때 실패한다', () => {
+  const t = oneTurn('코골기', '에너지볼', '리자몽', 6, ['불꽃'], '이상해꽃', 3, ['풀', '독']);
+  assert.ok(t.some(l => l.includes('코골기! 하지만 실패했다')), t.join(' | '));
+});
+
+test('비축하기는 방어·특방을 올리고 3회까지 쌓인다', () => {
+  const t = manyTurns('비축하기', '에너지볼', '잠만보', 143, ['노말'], '이상해꽃', 3, ['풀', '독'], 6);
+  const ups = t.filter(l => l.includes('방어가 올랐다') && !l.includes('특수'));
+  assert.ok(ups.length >= 3, '방어 상승 3회 이상: ' + t.join(' | '));
+  assert.ok(t.some(l => l.includes('특수방어가 올랐다')), t.join(' | '));
+  assert.ok(t.some(l => l.includes('하지만 실패했다')), '4회째 실패: ' + t.join(' | '));
+});
+
+test('꿀꺽은 비축 단계에 따라 회복량이 커진다', () => {
+  const t = manyTurns('비축하기,꿀꺽', '에너지볼', '잠만보', 143, ['노말'], '이상해꽃', 3, ['풀', '독'], 10);
+  const heals = t.filter(l => /HP가 \d+ 회복/.test(l)).map(l => +(l.match(/HP가 (\d+)/) || [0, 0])[1]);
+  assert.ok(heals.length > 0, '꿀꺽 회복 로그 없음: ' + t.join(' | '));
+  assert.ok(Math.max(...heals) > Math.min(...heals), '비축 단계가 높을수록 회복량이 커야 한다: ' + heals.join(', '));
+});
+
+test('토해내기는 비축한 힘을 피해로 바꾼다', () => {
+  const t = manyTurns('비축하기,토해내기', '에너지볼', '잠만보', 143, ['노말'], '이상해꽃', 3, ['풀', '독'], 12);
+  assert.ok(t.some(l => l.includes('방어가 크게 떨어졌다')), '토해낸 뒤 방어·특방이 원상복구되어야 한다: ' + t.join(' | '));
+  const dmg = t.filter(l => l.includes('이상해꽃에게') && l.includes('피해')).map(l => +(l.match(/이상해꽃에게 (\d+) 피해/) || [0, 0])[1]);
+  assert.ok(dmg.length && Math.max(...dmg) >= 200, '비축 1회 이상 토해내기 피해(위력 100×n): ' + dmg.join(', '));
 });
