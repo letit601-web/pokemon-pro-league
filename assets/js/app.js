@@ -4206,7 +4206,10 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   {let guard=0;while(chosen.length<4&&guard++<6){const next=attacks.find(x=>!chosen.some(m=>m.n===x.m.n));if(!next)break;chosen.push(next.m)}}
   /* 0.67.36 단일 대상 공격기 보장: 공격기가 전부 범위기(열풍·분화·스톤샤워 등)면 와이드가드·방어에 막혀 할 일이 없어지므로, 가장 약한 범위 공격기 한 칸을 점수가 충분한(최고 점수의 50% 이상) 단일 대상 공격기로 바꾼다. */
   {const atkC=chosen.filter(m=>m.c!=="x");if(atkC.length&&!atkC.some(m=>!m.a)&&attacks.length){const top=attacks[0].score,sc=n=>(attacks.find(x=>x.m.n===n)||{score:0}).score,cand=attacks.find(x=>!x.m.a&&!chosen.some(m=>m.n===x.m.n)&&!SELFDESTRUCT.has(x.m.n)&&x.score>=top*.5);if(cand){const victim=[...atkC].sort((x,y)=>sc(x.n)-sc(y.n))[0],i=chosen.findIndex(m=>m.n===victim.n);if(i>=0)chosen[i]=cand.m}}}
-  if(chosen.length){p.moves=chosen.map(m=>m.n);p.moves.forEach(n=>{MF.taken[n]=(MF.taken[n]||0)+1});MF.N++;p.moves.forEach(n=>{if(!p.learned.includes(n)){p.learned.push(n);if(tmOn&&LEARN.get(p.dex)?.tm.includes(n))(taught[p.id]=taught[p.id]||[]).push(n);if(tmOn&&EGG.get(p.dex)?.includes(n))(eggTaught[p.id]=eggTaught[p.id]||[]).push(n)}})}
+  if(chosen.length){/* 0.67.119: 코치가 기술을 확정한 뒤에도 돌핀맨의 교체 기술(퀵턴)을 보장한다. 전투 클론에만 적용되던 보정을 저장 데이터에도 일치시킨다. */
+  p.moves=ensurePalafinPivotMoves(p,chosen.map(m=>m.n));
+  if(+p.dex===964&&!p.learned.includes("퀵턴"))p.learned.push("퀵턴");
+  p.moves.forEach(n=>{MF.taken[n]=(MF.taken[n]||0)+1});MF.N++;p.moves.forEach(n=>{if(!p.learned.includes(n)){p.learned.push(n);if(tmOn&&LEARN.get(p.dex)?.tm.includes(n))(taught[p.id]=taught[p.id]||[]).push(n);if(tmOn&&EGG.get(p.dex)?.includes(n))(eggTaught[p.id]=eggTaught[p.id]||[]).push(n)}})}
   applyMoveLock(p);
   if(isAeg)doubleRoles.aegislash=p.id;
  });
@@ -4233,12 +4236,14 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  else if(avgOff>=90&&avgBulk>=220)archetype={id:"bulky_offense",name:"내구형 공격",description:"공격력과 내구를 함께 활용해 교환에서 우위를 만드는 운영"};
  else if(statusCount>=3||screenCount>=2)archetype={id:"disruption",name:"전술 교란",description:"상태이상과 능력 저하, 벽 기술로 상대의 전개를 방해하는 운영"};
  return{taught,eggTaught,roles:Object.fromEntries(Object.entries(roles).map(([id,moves])=>[id,[...moves]])),roleTypes,doubleRoles,doublePairs,tags:[...new Set(used)],archetype,weatherPlan,fieldPlan,strategy:([...(doubleRoles.tailwind?["순풍 지원"]:[]),...(doubleRoles.trick_room?["트릭룸 전개"]:[]),...(doubleRoles.wide_guard?["와이드가드 광역 방어"]:[]),...(doubleRoles.helping_hand?["도우미 협공"]:[]),...(doubleRoles.redirection?["유도 지원"]:[]),...[...new Set(used.map(k=>nm[k]))],...(archetype.id==="hazard_pressure"?["설치기 압박"]:[]),...(archetype.id==="screen_assault"?["벽 전개 후 강화 공세"]:[]),...(archetype.id==="status_control"?["상태이상 통제"]:[]),...(weatherPlan?[weatherPlan.name+" 전개"]:[]),...(fieldPlan?[fieldPlan.name+" 전개"]:[])]).join(" · ")||"화력 중심 운영 (지원기 후보 없음)"}}
+/* 0.67.119: 인자 배열을 절대 변형하지 않는다. 빈 입력은 보정하지 않는다(기술 전멸 방지). */
 function ensurePalafinPivotMoves(p,moves){
  if(+p?.dex!==964)return moves;
- const out=[...(moves||[])].filter(n=>MV[n]);
+ const out=(moves||[]).filter(n=>MV[n]);
+ if(!out.length)return out;
  if(!out.includes("퀵턴")){
   if(out.length<4)out.push("퀵턴");
-  else{let wi=0,wp=Infinity;out.forEach((n,i)=>{const m=MV[n],power=m?.p||0;if(n!=="퀵턴"&&m?.c!=="x"&&power<wp){wp=power;wi=i}});out[wi]="퀵턴"}
+  else{let wi=-1,wp=Infinity;out.forEach((n,i)=>{const m=MV[n],power=m?.p||0;if(n!=="퀵턴"&&m?.c!=="x"&&power<wp){wp=power;wi=i}});if(wi>=0)out[wi]="퀵턴"}
  }
  return out.slice(0,4)
 }
@@ -4247,10 +4252,20 @@ function syncPalafinStoredMoves(p){
  if(+p?.dex!==964)return false;
  if(!Array.isArray(p.learned))p.learned=[];
  if(!p.learned.includes("퀵턴"))p.learned.push("퀵턴");
- const before=(p.moves||[]).join("|"),base=p.moves?.length?p.moves:assignMoves(p);
- p.moves=ensurePalafinPivotMoves(p,base).slice(0,4);
+ /* 0.67.119: 과거 버전이 기술 슬롯을 1개(퀵턴)로 날린 저장 데이터를 복구한다.
+    슬롯이 4개 미만인 락은 정상적인 사용자 선택일 수 없으므로 코치가 다시 짜게 한다. */
+ let repaired=false;
+ if(Array.isArray(p.lockedMoves)&&p.lockedMoves.length>0&&p.lockedMoves.length<4){
+  /* 슬롯이 4개 미만인 락은 과거 버전이 남긴 손상 상태다. 락을 풀고 코치가 다시 짜게 한다. */
+  if((p.moves||[]).length<4){delete p.lockedMoves;repaired=true}
+ }
+ const before=(p.moves||[]).join("|");
+ /* 0.67.119: 저장된 기술이 없으면 코치 추천으로 채운 뒤 퀵턴을 보장한다. 슬롯을 잃지 않는다. */
+ const base=(p.moves&&p.moves.length?p.moves:assignMoves(p)).filter(n=>MV[n]);
+ const withPivot=ensurePalafinPivotMoves(p,base);
+ p.moves=(withPivot.length?withPivot:base).slice(0,4);
  applyMoveLock(p);
- return before!==(p.moves||[]).join("|")
+ return repaired||before!==(p.moves||[]).join("|")
 }
 function assignMoves(p){
  if(+p.dex===132){p.learned=["변신"];p.moves=["변신"];return p.moves}
