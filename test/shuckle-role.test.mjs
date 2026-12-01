@@ -19,6 +19,15 @@ test("Shuckle's signature list describes its real doubles role, not Shell Smash"
   assert.doesNotMatch(app, /\[\[213\],"껍질깨기/, "껍질깨기를 단단지 시그니처로 두면 안 된다");
 });
 
+test("signature moves that live in the effect DB still reach the signature map", () => {
+  /* 파워셰어·가드셰어는 effect DB(ppx) 기술이라 MV에 늦게 들어온다. 시그니처 맵이 그보다 먼저
+     만들어지면 두 기술이 조용히 빠져 시그니처가 "철벽,스텔스록"으로 줄어든다(0.67.150에서 수정). */
+  const shuckle = makeShuckleClub(1, false);
+  const sig = engine.sigFor(shuckle);
+  assert.ok(sig.includes("파워셰어"), `시그니처에 파워셰어가 없다: ${sig.join(",")}`);
+  assert.ok(sig.includes("가드셰어"), `시그니처에 가드셰어가 없다: ${sig.join(",")}`);
+});
+
 test("every move in Shuckle's signature list is actually learnable by Shuckle", () => {
   const learned = fs.readFileSync(path.join(root, "assets/js/app.js"), "utf8");
   /* 213 학습표 라인에 네 기술이 모두 있어야 한다(시그니처가 학습 불가 기술을 가리키면 안 됨). */
@@ -84,7 +93,7 @@ for (const file of [
 const boot = 'PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), "test harness must intercept the browser-only app bootstrap");
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},coachClub,makePlayer,toSpec,get state(){return state}};'),
+  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},coachClub,makePlayer,toSpec,sigFor,get state(){return state}};'),
 context, { filename: "app.js" });
 const engine = context.__PPL_TEST__;
 
