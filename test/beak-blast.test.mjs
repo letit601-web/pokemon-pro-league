@@ -627,3 +627,44 @@ test('숟가락휘기는 상대 명중률을 떨어뜨린다', () => {
   const t = manyTurns('숟가락휘기,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
   assert.ok(t.some(l => l.includes('명중률이 떨어졌다')), '명중 하락: ' + t.join(' | '));
 });
+
+/* 0.67.130: pplx 6차 — 순서미루기(더블 전용), 독가스, 사이코시프트 */
+
+test('순서미루기는 더블에서 대상을 마지막에 행동하게 한다', () => {
+  seed = 11;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [
+    player('u1', 143, '잠만보', ['순서미루기', '몸통박치기'], [900, 180, 130, 180, 140, 200], ['노말'], '두꺼운지방'),
+    player('u2', 208, '강철톤', ['몸통박치기'], [600, 120, 200, 60, 120, 20], ['강철', '땅'], '단단한발톱'),
+  ];
+  away.players = [
+    player('f1', 128, '켄타로스', ['몸통박치기'], [1100, 180, 150, 60, 150, 180], ['노말'], '위협'),
+    player('f2', 6, '리자몽', ['화염방사'], [900, 120, 120, 180, 120, 150], ['불꽃', '비행'], '맹화'),
+  ];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  const qi = log.findIndex(l => l.includes('순서미루기'));
+  assert.ok(qi >= 0, '순서미루기 사용: ' + log.join(' | '));
+  /* 순서미루기 이후 같은 턴에서 스피드가 가장 빠른 켄타로스가 마지막에 행동해야 한다. */
+  const end = log.findIndex((l, k) => k > qi && l.startsWith('📊'));
+  const rest = log.slice(qi + 1, end);
+  /* 켄타로스는 스피드 180 으로 가장 빠르지만 순서미루기로 마지막에 행동한다.
+     같은 턴에서 켄타로스가 '행동을 시작한' 위치가 아군 강철톤보다 뒤인지 본다. */
+  const kojiAt = rest.findIndex(l => l.includes('켄타로스의 몸통박치기'));
+  const gangAt = rest.findIndex(l => l.includes('강철톤의 몸통박치기'));
+  assert.ok(kojiAt >= 0 && gangAt >= 0, '두 포켓몬 모두 행동: ' + rest.join(' | '));
+  assert.ok(kojiAt > gangAt, '느린 강철톤보다 켄타로스가 뒤에 행동해야 한다: ' + rest.join(' | '));
+});
+
+test('순서미루기는 싱글에서 실패한다', () => {
+  const t = manyTurns('순서미루기,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
+  if (!t.some(l => l.includes('순서미루기'))) return;
+  assert.ok(t.some(l => l.includes('하지만 실패했다')), '싱글에서는 실패: ' + t.join(' | '));
+});
+
+test('독가스는 대상을 중독시킨다', () => {
+  const t = manyTurns('독가스,몸통박치기', '몸통박치기', '잠만보', 143, ['노말'], '켄타로스', 128, ['노말'], 3, 11);
+  assert.ok(t.some(l => l.includes('독 상태가 되었다') || l.includes('중독')), '중독 로그: ' + t.join(' | '));
+});
