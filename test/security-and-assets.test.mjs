@@ -40,7 +40,8 @@ test('every dynamic inline handler uses the safe string encoder',()=>{
 
 test('HTML loads separated local assets and contains no inline scripts',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  assert.match(html,/<link rel="stylesheet" href="\.\/assets\/css\/app\.css">/);
+  /* 캐시 무효화용 ?v= 쿼리는 허용하되, 경로는 로컬 상대 경로여야 한다. */
+  assert.match(html,/<link rel="stylesheet" href="\.\/assets\/css\/app\.css(?:\?v=[\d.]+)?">/);
   const scripts=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.ok(scripts.length>=6);
   for(const [,attrs,body] of scripts){assert.match(attrs,/\bsrc="\.\//);assert.equal(body.trim(),'');}

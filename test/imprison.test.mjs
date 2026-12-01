@@ -43,7 +43,7 @@ for (const file of [
   vm.runInContext(fs.readFileSync(path.join(root, 'assets/js', file), 'utf8'), context, { filename: file });
 }
 const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
-const boot = 'PPX.install();if(!load()){state=starterState();save()}fixRosters();save();render();';
+const boot = 'PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept the browser-only app bootstrap');
 vm.runInContext(app.replace(boot,
   'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s},fixRosters,coachClub,MV,moveOwners,LEARN,imprisonedNames,resetVolatile};'),
