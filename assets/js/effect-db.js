@@ -6711,7 +6711,7 @@
         specVerified: false,
       },
       hooks: {
-        onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; const ks = ["def","spd"]; const o1 = {}, o2 = {}; for (const k of ks) { o1[k] = q.baseStat(u, k); o2[k] = q.baseStat(t, k); } ctx.a.setVolatile(u, 'guard_split', { data: { orig: o1 } }); ctx.a.setVolatile(t, 'guard_split', { data: { orig: o2 } }); for (const k of ks) { const v = Math.floor((o1[k] + o2[k]) / 2); ctx.a.setStat(u, k, v); ctx.a.setStat(t, k, v); } },
+        onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; if (q.hasVolatile(u, 'guard_split') || q.hasVolatile(t, 'guard_split')) { ctx.a.message("하지만 " + (q.hasVolatile(u, 'guard_split') ? u.name : t.name) + "은(는) 이미 가드셰어를 받았다!"); return; } const ks = ["def","spd"]; const o1 = {}, o2 = {}, nv = {}; for (const k of ks) { o1[k] = q.baseStat(u, k); o2[k] = q.baseStat(t, k); nv[k] = Math.floor((o1[k] + o2[k]) / 2); } ctx.a.setVolatile(u, 'guard_split', { data: { orig: o1 } }); ctx.a.setVolatile(t, 'guard_split', { data: { orig: o2 } }); for (const k of ks) { ctx.a.setStat(u, k, nv[k]); ctx.a.setStat(t, k, nv[k]); } ctx.a.message(u.name + "와(과) " + t.name + "의 방어와 특수방어가 평균이 되었다! (방어 " + nv.def + " · 특수방어 " + nv.spd + ")"); },
       },
       conditions: {
         guard_split: {
@@ -12250,7 +12250,7 @@
         specVerified: false,
       },
       hooks: {
-        onHit(ctx) { const u = ctx.self; if (ctx.q.hasVolatile(u, 'power_shift')) { ctx.a.clearVolatile(u, 'power_shift'); return; } ctx.a.setVolatile(u, 'power_shift', { data: {} }); const a = ctx.q.baseStat(u, 'atk'), d = ctx.q.baseStat(u, 'def'); ctx.a.setStat(u, 'atk', d); ctx.a.setStat(u, 'def', a); },
+        onHit(ctx) { const u = ctx.self, q = ctx.q; if (q.hasVolatile(u, 'power_shift')) { ctx.a.clearVolatile(u, 'power_shift'); ctx.a.setStat(u, 'atk', q.baseStat(u, 'atk')); ctx.a.setStat(u, 'def', q.baseStat(u, 'def')); ctx.a.message(u.name + "의 능력치가 원래대로 돌아왔다!"); return; } const a = q.baseStat(u, 'atk'), d = q.baseStat(u, 'def'); ctx.a.setVolatile(u, 'power_shift', { data: { atk: a, def: d } }); ctx.a.setStat(u, 'atk', d); ctx.a.setStat(u, 'def', a); ctx.a.message(u.name + "의 공격과 방어를 맞바꿨다! (공격 " + d + " · 방어 " + a + ")"); },
       },
       conditions: {
         power_shift: {
@@ -12327,7 +12327,7 @@
         specVerified: false,
       },
       hooks: {
-        onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; const ks = ["atk","spa"]; const o1 = {}, o2 = {}; for (const k of ks) { o1[k] = q.baseStat(u, k); o2[k] = q.baseStat(t, k); } ctx.a.setVolatile(u, 'power_split', { data: { orig: o1 } }); ctx.a.setVolatile(t, 'power_split', { data: { orig: o2 } }); for (const k of ks) { const v = Math.floor((o1[k] + o2[k]) / 2); ctx.a.setStat(u, k, v); ctx.a.setStat(t, k, v); } },
+        onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; if (q.hasVolatile(u, 'power_split') || q.hasVolatile(t, 'power_split')) { ctx.a.message("하지만 " + (q.hasVolatile(u, 'power_split') ? u.name : t.name) + "은(는) 이미 파워셰어를 받았다!"); return; } const ks = ["atk","spa"]; const o1 = {}, o2 = {}, nv = {}; for (const k of ks) { o1[k] = q.baseStat(u, k); o2[k] = q.baseStat(t, k); nv[k] = Math.floor((o1[k] + o2[k]) / 2); } ctx.a.setVolatile(u, 'power_split', { data: { orig: o1 } }); ctx.a.setVolatile(t, 'power_split', { data: { orig: o2 } }); for (const k of ks) { ctx.a.setStat(u, k, nv[k]); ctx.a.setStat(t, k, nv[k]); } ctx.a.message(u.name + "와(과) " + t.name + "의 공격과 특수공격이 평균이 되었다! (공격 " + nv.atk + " · 특수공격 " + nv.spa + ")"); },
       },
       conditions: {
         power_split: {
@@ -12479,7 +12479,7 @@
         specVerified: false,
       },
       hooks: {
-        onHit(ctx) { const u = ctx.self; if (ctx.q.hasVolatile(u, 'power_trick')) { ctx.a.clearVolatile(u, 'power_trick'); return; } ctx.a.setVolatile(u, 'power_trick', { data: {} }); const a = ctx.q.baseStat(u, 'atk'), d = ctx.q.baseStat(u, 'def'); ctx.a.setStat(u, 'atk', d); ctx.a.setStat(u, 'def', a); },
+        onHit(ctx) { const u = ctx.self, q = ctx.q; if (q.hasVolatile(u, 'power_trick')) { ctx.a.clearVolatile(u, 'power_trick'); ctx.a.setStat(u, 'atk', q.baseStat(u, 'atk')); ctx.a.setStat(u, 'def', q.baseStat(u, 'def')); ctx.a.message(u.name + "의 능력치가 원래대로 돌아왔다!"); return; } const a = q.baseStat(u, 'atk'), d = q.baseStat(u, 'def'); ctx.a.setVolatile(u, 'power_trick', { data: { atk: a, def: d } }); ctx.a.setStat(u, 'atk', d); ctx.a.setStat(u, 'def', a); ctx.a.message(u.name + "의 공격과 방어를 맞바꿨다! (공격 " + d + " · 방어 " + a + ")"); },
       },
       conditions: {
         power_trick: {
@@ -14868,7 +14868,7 @@
         specVerified: false,
       },
       hooks: {
-        onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; const us = q.baseStat(u, 'spe'), ts = q.baseStat(t, 'spe'); ctx.a.setVolatile(u, 'speed_swap', { data: { orig: us } }); ctx.a.setVolatile(t, 'speed_swap', { data: { orig: ts } }); ctx.a.setStat(u, 'spe', ts); ctx.a.setStat(t, 'spe', us); },
+        onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; const us = q.baseStat(u, 'spe'), ts = q.baseStat(t, 'spe'); ctx.a.setVolatile(u, 'speed_swap', { data: { orig: us } }); ctx.a.setVolatile(t, 'speed_swap', { data: { orig: ts } }); ctx.a.setStat(u, 'spe', ts); ctx.a.setStat(t, 'spe', us); ctx.a.message(u.name + "와(과) " + t.name + "의 스피드를 맞바꿨다! (" + u.name + " " + ts + " · " + t.name + " " + us + ")"); },
       },
       conditions: {
         speed_swap: {

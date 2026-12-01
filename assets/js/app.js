@@ -4996,12 +4996,29 @@ function secondaryAttackCoversStatus(u,statusMove,target,foes,env){
  }
  return false;
 }
+function shareSkipMoves(u,foes,env){
+  /* 0.67.149: 셰어 계열 실행 검증에서 드러난 PP 낭비. 파워셰어/가드셰어는 실행되면
+     대상에게 휘발성 상태(power_split/guard_split)가 남는데 AI가 이를 보지 않아
+     매 턴 같은 기술을 다시 골랐다(실측: 파워셰어 11회 연속, PP 10 소진 후에도 재선택).
+     이미 공유된 상대에게는 같은 셰어를 후보에서 뺀다. */
+  const out={};const pairs=[["파워셰어","power_split"],["가드셰어","guard_split"]];
+  try{if(env)PPX.envPx(env)}catch(e){}
+  for(const [move,key] of pairs){
+    const used=(foes||[]).some(d=>{if(!d||d.hpNow<=0)return false;try{return !!PPX.Q.volatile(d,key)}catch(e){return false}});
+    out[move]=used;
+  }
+  return out;
+}
 function statusPick(u,foes,ally,env){
  /* 패치: 꽃가루경단 - 더블에서 아군 체력이 낮으면 피해 대신 아군 최대 체력의 절반을 회복시킨다(상대에게 쓰면 기존대로 공격기). 확정 KO급 공격이 있거나, 회복해도 이번 턴 아군이 쓰러질 것 같으면 쓰지 않는다. */
  {const _pn="꽃가루경단";if(ally&&ally!==u&&ally.hpNow>0&&ally.hpNow<ally.stats.hp&&ally.hpNow/ally.stats.hp<.55&&env._swapU!==ally&&!ally.semiInvuln&&(u.moves||[]).includes(_pn)&&MV[_pn]&&ppLeft(u,_pn)>0&&!(u.disabledMove===_pn&&(env.turn||0)<=(u.disabledUntil||0))&&!(u.lock&&CHOICE.has(u.item)&&u.lock!==_pn)){
   const _oc=chooseMove(u,foes,env),_heal=Math.floor(ally.stats.hp/2),_inc=foes.reduce((z,d)=>{const c=chooseMove(d,[u,ally],env);return c&&c.m&&c.m.c!=="x"&&(c.m.a||c.t===ally)?z+(c.v||0):z},0);
   if(!strongAttackAvailable(u,_oc,foes,env)&&_inc<ally.hpNow+_heal)return{...MV[_pn],_target:ally,_allyHeal:true}}}
  {let hasStat=false;for(let i=0;i<(u.moves||[]).length;i++){const mn=u.moves[i],mm=MV[mn];if(mm&&mm.c==="x"&&ppLeft(u,mn)>0){hasStat=true;break}}if(!hasStat)return null}
+ /* 0.67.149: 셰어 계열 실행 검증에서 드러난 낭비. 파워셰어/가드셰어는 실행되면 휘발성 상태(power_split/guard_split)가 남는데,
+    AI가 그 상태를 보지 않아 매 턴 같은 기술을 다시 골랐다(실전 로그: 파워셰어 11회 연속, PP 10 소진 후에도 재선택).
+    이미 공유된 상대에게는 다시 쓰지 않는다. PP는 상대 시야에 없는 정보라 낭비가 그대로 손해가 된다. */
+ const _shareSkip=shareSkipMoves(u,foes,env)
  const hpr=u.hpNow/u.stats.hp,sd=env.side[u.s],plan=TAC.plan(u),arch=TAC.arch(u),oppPlan=TAC.oppPlan(u),oppArch=TAC.oppArch(u),roleMoves=[],tags=[],ownChoice=chooseMove(u,foes,env),allyChoice=ally?chooseMove(ally,foes,env):null;
  const friends=[u,...(ally?[ally]:[])],avg=(xs,fn)=>xs.length?xs.reduce((z,x)=>z+fn(x),0)/xs.length:0;
  const normalEdge=avg(friends,a=>avg(foes,d=>{const as=bstat(a,"spe")*(env.side[a.s]?.tw?2:1),ds=bstat(d,"spe")*(env.side[d.s]?.tw?2:1);return as>ds?1:as===ds?.5:0}));
@@ -5011,7 +5028,7 @@ function statusPick(u,foes,ally,env){
  const statusCandidates=(f,m=null)=>foes.filter(d=>!d.ail&&!(f==="par"&&d.type.includes("전기"))&&!(f==="brn"&&d.type.includes("불꽃"))&&!(f==="psn"&&(d.type.includes("독")||d.type.includes("강철")))&&!(f==="frz"&&(d.type.includes("얼음")||d.type.includes("불꽃")))&&!(m&&m.t==="전기"&&d.type.includes("땅"))&&!(m&&POWDER_MOVES.has(m.n)&&d.type.includes("풀"))&&!(isGrounded(d)&&env.terrain==="misty"&&f!=="cnf")&&!(isGrounded(d)&&env.terrain==="electric"&&f==="slp")&&!(hasAbility(u,"짓궂은마음",env)&&d.type.includes("악"))&&(abilitySuppressed(d,env)||STATIMM[d.ability]!==f));
  const ailWeight=(f,d)=>{let v=({slp:100,frz:86,par:76,brn:70,psn:48,cnf:52}[f]||35),atk=bstat(d,"atk"),spa=bstat(d,"spa"),spe=bstat(d,"spe");if(f==="brn")v+=Math.max(0,atk-spa)*.22;if(f==="par")v+=spe*.16;if(f==="slp"||f==="frz")v+=Math.max(atk,spa)*.08;if(f==="psn")v+=(d.hpNow/d.stats.hp)*12;if(f==="cnf")v+=Math.max(atk,spa)*.05;return v+threat(d)*.12};
  let best=null,_sa=null;const getStrongAtk=()=>_sa===null?(_sa=strongAttackAvailable(u,ownChoice,foes,env)):_sa;let _fc=null;const getFoeCh=()=>_fc||(_fc=foes.map(d=>{const c=chooseMove(d,[u,ally].filter(Boolean),env);return c?{...c,_d:d}:null}).filter(Boolean));
- for(const n of u.moves){const m=MV[n];if(!m||m.c!=="x")continue;if(ppLeft(u,n)<=0)continue;const[f,...a]=m.fx.split(",");let score=0,tTarget=null,bunkerThreat=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
+ for(const n of u.moves){const m=MV[n];if(!m||m.c!=="x")continue;if(ppLeft(u,n)<=0)continue;if(_shareSkip[n])continue;const[f,...a]=m.fx.split(",");let score=0,tTarget=null,bunkerThreat=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
 if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"stockpile")||null):null;_lay=+((_d&&_d.layers)||0)}catch(e){_lay=0}
   if(m.n==="비축하기"){if(_lay>=3)continue;score+=_lay>=2?12:_lay>=1?20:(hpr>.65?38:18)}
   else if(m.n==="꿀꺽"){if(!_lay)continue;score+=(_lay>=3?78:_lay===2?58:36)*(1+(1-hpr)*.9)}
