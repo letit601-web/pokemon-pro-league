@@ -3676,7 +3676,46 @@ const SIGNATURE_RAW=[
 let _SIGMAP=null;
 function sigFor(p){if(!_SIGMAP){_SIGMAP=new Map();SIGNATURE_RAW.forEach(([ids,mv])=>{const names=mv.split(",").filter(n=>MV[n]);ids.forEach(id=>_SIGMAP.set(id,names))});const owners=moveOwners();LEARN.forEach((L,id)=>{const names=new Set(_SIGMAP.get(+id)||[]);new Set([...L.lv.map(x=>x[0]),...L.tm]).forEach(n=>{if(owners[n]===1)names.add(n)});if(names.size)_SIGMAP.set(+id,[...names])})}return _SIGMAP.get(+p.dex)||_SIGMAP.get(+(p.baseDex||p.dex))||[]}
 let _MO=null;
-function moveOwners(){if(_MO)return _MO;_MO={};LEARN.forEach(L=>{new Set([...L.lv.map(x=>x[0]),...L.tm]).forEach(n=>{_MO[n]=(_MO[n]||0)+1})});return _MO};function exclusiveMoveFor(p,m){if(!p||!m||+p.dex===235)return false;const L=LEARN.get(+p.dex)||LEARN.get(+(p.baseDex||p.dex));return !!(L&&moveOwners()[m.n]===1&&(L.lv.some(x=>x[0]===m.n)||L.tm.includes(m.n)))}
+function moveOwners(){if(_MO)return _MO;_MO={};LEARN.forEach(L=>{new Set([...L.lv.map(x=>x[0]),...L.tm]).forEach(n=>{_MO[n]=(_MO[n]||0)+1})});return _MO};/* 0.67.145: 고유기(한 종족만 배우는 기술) 유지.
+   기존 sigFor() 는 "그 종족의 추천 기술 목록"이라 지진·아이언헤드 같은 범용기가 섞여 있다.
+   사용자 요청의 "고유기"는 moveOwners()===1 인 142종(무한다이빔·코어퍼니셔·제트펀치·트릭플라워·화염탄…)이다.
+   · exclusiveMoves: 그 포켓몬이 배울 수 있는 고유기 목록
+   · sigHold: 후보 중 고유기 하나를 고른다(전용기 > 공격기 > 그 외)
+   · sigForce: 최종 4칸에서 빠졌으면 가장 약한 비핵심 기술과 교체한다(방어·판별·킹실드·변신은 보존) */
+function exclusiveMoves(pl){
+ if(!pl)return [];
+ const L=LEARN.get(+pl.dex)||LEARN.get(+(pl.baseDex||pl.dex));if(!L)return [];
+ const owners=moveOwners(),out=[];
+ for(const n of [...new Set([...L.lv.map(x=>x[0]),...L.tm])]){
+  if(!MV[n]||REMOVED_MOVES.has(n)||owners[n]!==1)continue;
+  if(pl.learned&&!pl.learned.includes(n))continue;
+  out.push(n);
+ }
+ return out;
+}
+const CORE_KEEP=new Set(["방어","판별","킹실드","프로텍트","와이드가드","퀵가드","변신"]);
+function sigHold(pl,candidates,chosen){
+ const ex=exclusiveMoves(pl);if(!ex.length)return null;
+ const have=(chosen||[]).find(m=>m&&ex.includes(m.n));if(have)return have;
+ const inCands=(candidates||[]).filter(m=>m&&ex.includes(m.n));
+ if(!inCands.length)return null;
+ inCands.sort((a,b)=>(b.c!=="x"?1:0)-(a.c!=="x"?1:0)||(b.score||0)-(a.score||0));
+ return inCands[0];
+}
+function sigForce(pl,chosen){
+ if(!pl||!Array.isArray(chosen)||chosen.length<4)return chosen;
+ if(chosen.some(m=>m&&m.n==="변신"))return chosen;
+ const ex=exclusiveMoves(pl);if(!ex.length)return chosen;
+ if(chosen.some(m=>m&&ex.includes(m.n)))return chosen;
+ const pick=ex.slice().sort((a,b)=>(MV[b].c!=="x"?1:0)-(MV[a].c!=="x"?1:0)||(MV[b].p||0)-(MV[a].p||0))[0];
+ if(!pick)return chosen;
+ const scores=new Map(((pl._sigScores)||[]).map(x=>[x.n,x.s]));
+ let victim=-1,vBest=Infinity;
+ chosen.forEach((m,i)=>{if(!m||ex.includes(m.n)||CORE_KEEP.has(m.n))return;const v=scores.has(m.n)?scores.get(m.n):0;if(v<vBest){vBest=v;victim=i}});
+ if(victim<0)return chosen;
+ const next=chosen.slice();next[victim]=MV[pick];return next;
+}
+function exclusiveMoveFor(p,m){if(!p||!m||+p.dex===235)return false;const L=LEARN.get(+p.dex)||LEARN.get(+(p.baseDex||p.dex));return !!(L&&moveOwners()[m.n]===1&&(L.lv.some(x=>x[0]===m.n)||L.tm.includes(m.n)))}
 /* 0.61.0 실전 VGC 메타 목표 채용률 — Pokékipe, October 2026 VGC Moves Statistics (Regulation M-C, 레이팅 1760+, 1,649,648경기), 단위: 세트 대비 %.
    자료 밖(3.9% 미만) 전술기는 추정 목표치(META_ASSUMED)이다. */
 /* 0.67.140: 공식 메타 34종 중 META_RATE에 아예 없던 기술을 추가한다(없으면 목표치 3.5% 상한만 적용돼 채용이 눌린다). */
@@ -4295,6 +4334,8 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   /* 0.67.36 단일 대상 공격기 보장: 공격기가 전부 범위기(열풍·분화·스톤샤워 등)면 와이드가드·방어에 막혀 할 일이 없어지므로, 가장 약한 범위 공격기 한 칸을 점수가 충분한(최고 점수의 50% 이상) 단일 대상 공격기로 바꾼다. 시그니처 전용 공격기(소금절이 등)는 빠지지 않도록 보장. */
   {const sigAtk=attacks.find(x=>sig.includes(x.m.n)&&!x.m.a&&!SELFDESTRUCT.has(x.m.n));if(sigAtk&&!chosen.some(m=>m.n===sigAtk.m.n)&&chosen.some(m=>m.c!=="x")){const atkC=chosen.filter(m=>m.c!=="x"&&!sig.includes(m.n)),sc=n=>(attacks.find(x=>x.m.n===n)||{score:0}).score,sameT=atkC.find(m=>m.t===sigAtk.m.t),victim=sameT||[...atkC].sort((x,y)=>sc(x.n)-sc(y.n))[0];if(victim){const i=chosen.findIndex(m=>m.n===victim.n);if(i>=0)chosen[i]=sigAtk.m}}}
   {const atkC=chosen.filter(m=>m.c!=="x");if(atkC.length&&!atkC.some(m=>!m.a)&&attacks.length){const top=attacks[0].score,sc=n=>(attacks.find(x=>x.m.n===n)||{score:0}).score,cand=attacks.find(x=>!x.m.a&&!chosen.some(m=>m.n===x.m.n)&&!SELFDESTRUCT.has(x.m.n)&&x.score>=top*.5);if(cand){const victim=[...atkC].sort((x,y)=>sc(x.n)-sc(y.n))[0],i=chosen.findIndex(m=>m.n===victim.n);if(i>=0)chosen[i]=cand.m}}}
+  /* 0.67.145: 고유기 강제 유지 — 후보에 있었는데도 최종 4칸에서 밀려난 경우 가장 약한 기술과 교체한다. */
+  {p._sigScores=attacks.map(x=>({n:x.m.n,s:x.score}));const forced=sigForce(p,chosen.map(m=>m.n).map(n=>MV[n]).filter(Boolean),chosen);if(forced!==chosen){chosen.length=0;forced.forEach(m=>chosen.push(m))}}
   if(chosen.length){/* 0.67.119: 코치가 기술을 확정한 뒤에도 돌핀맨의 교체 기술(퀵턴)을 보장한다. 전투 클론에만 적용되던 보정을 저장 데이터에도 일치시킨다. */
   p.moves=ensurePalafinPivotMoves(p,chosen.map(m=>m.n));
   if(+p.dex===964&&!p.learned.includes("퀵턴"))p.learned.push("퀵턴");
@@ -4332,7 +4373,8 @@ function ensurePalafinPivotMoves(p,moves){
  if(!out.length)return out;
  if(!out.includes("퀵턴")){
   if(out.length<4)out.push("퀵턴");
-  else{let wi=-1,wp=Infinity;out.forEach((n,i)=>{const m=MV[n],power=m?.p||0;if(n!=="퀵턴"&&m?.c!=="x"&&power<wp){wp=power;wi=i}});if(wi>=0)out[wi]="퀵턴"}
+  /* 0.67.145: 팔라핀의 고유기(제트펀치)를 퀵턴 때문에 희생하지 않는다. */
+  else{const _ex=exclusiveMoves(p);let wi=-1,wp=Infinity;out.forEach((n,i)=>{const m=MV[n],power=m?.p||0;if(n!=="퀵턴"&&!_ex.includes(n)&&m?.c!=="x"&&power<wp){wp=power;wi=i}});if(wi>=0)out[wi]="퀵턴"}
  }
  return out.slice(0,4)
 }
