@@ -4125,6 +4125,11 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    if(m.n==="병상첨병"&&candidates.some(x=>["도깨비불","전기자석파","맹독","독가루","수면가루","최면술"].includes(x.n)))v*=1.28;
    if(m.n==="자이로볼")v*=1+Math.max(0,100-S(p,"spe"))*.003;
    if(m.n==="속임수"&&atk>105)v*=.78;
+   /* 0.67.136: 눈보라는 눈 날씨 지원이 없으면 명중 70%의 광역기다. 명중률이 곱해지지 않아 얼어붙은바람(명중 95%)보다 항상 유리하게 평가되던 문제. */
+   if(m.n==="눈보라"&&!ps.some(q=>q.id!==p.id?ensureAbility(q).ability==="눈퍼뜨리기"||(q.moves||[]).includes("설원"):ensureAbility(q).ability==="눈퍼뜨리기"))v*=.87;
+   /* 0.67.136: 얼어붙은바람은 상대 '양쪽' 스피드를 깎아 팀 전체 선공권을 바꾸는 기술이라 위력(55)만으로 눈보라(110)와 비교하면 항상 진다.
+      100시즌 실측에서 눈보라 195회 : 얼어붙은바람 0회로 갈렸으므로, 상대가 빠를수록·아군이 느릴수록 가치를 올린다. */
+   if(m.n==="얼어붙은바람"){const _snowSelf=ab==="눈퍼뜨리기"||ps.some(q=>q.id!==p.id&&(ensureAbility(q).ability==="눈퍼뜨리기"||(q.moves||[]).includes("설원"))),_spGap=Math.min(1,Math.max(0,(lgAvg-S(p,"spe"))/55));v*=_snowSelf?1.02:(1.36+0.26*_spGap)}
    v*=styleAttackMul(st,m)*fresh(m)*indJitter(p,m.n)*coachAssignAtk(c,p,m);
    if(sig.includes(m.n))v*=1.5;
    return v;

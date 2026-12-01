@@ -110,6 +110,15 @@ test("Ally Switch is scored by the coach and used by the battle AI instead of be
   assert.match(app, /if\(y\.c\.t===al\)y\.c\.t=u;else if\(y\.c\.t===u\)y\.c\.t=al/);
 });
 
+test("coach prefers Icy Wind over Blizzard unless the team actually sets snow", () => {
+  // 100시즌 실측: 눈보라 195회 : 얼어붙은바람 0회. 위력 110 대 55, 명중률 미반영이 원인이었다.
+  assert.match(app, /if\(m\.n==="얼어붙은바람"\)\{const _snowSelf=/, "Icy Wind should get a speed-control multiplier");
+  assert.match(app, /v\*=_snowSelf\?1\.02:\(1\.36\+0\.26\*_spGap\)/, "Icy Wind should beat Blizzard outside snow");
+  // 눈 날씨 지원이 없으면 명중 70%인 눈보라를 감점한다
+  assert.match(app, /if\(m\.n==="눈보라"&&!ps\.some\(q=>q\.id!==p\.id\?ensureAbility\(q\)\.ability==="눈퍼뜨리기"[\s\S]{0,120}?\)v\*=\.[0-9]+;/,
+    "Blizzard should be discounted without Snow Warning");
+});
+
 test("Urshifu learns Surging Strikes alongside Wicked Blow", () => {
   assert.match(app, /LEARN\.has\(892\)[\s\S]*?수류연타/);
 });
