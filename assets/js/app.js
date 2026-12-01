@@ -3994,6 +3994,9 @@ function protThreat(u,foes,env){if(u._ptc&&u._ptc.t===env.turn&&u._ptc.n===u.hpN
 /* 0.67.27 방어 과다 수정: 상대 둘이 모두 나를 노린다고 가정하지 않고(첫째 100%·둘째 50%), 직전에 교체한 상대는 40% 낮춰 본다. 효과가 굉장한 기술은 감점 없이 그대로 반영. KO 판정 임계도 75%→90%(HP 50% 미만은 50%→60%). */
 const _w=[];foes.forEach(d=>{if(foeAsleepNow(d)){_w.push({v:0,se:false});return}const ch=chooseMove(d,[u],env);let v=(ch&&ch.v)||0,se=false;if(v>0&&ch.m&&ch.m.c!=="x"){try{const r=calcDmg(d,ch.m,u,1,env);se=!!(r&&r.eff>1)}catch(e){}}if(v>0&&!se&&(env.turn||0)-(d.lastSwitchTurn===undefined?-99:d.lastSwitchTurn)<=2)v*=.6;_w.push({v,se})});
 _w.sort((a,b)=>b.v-a.v);let inc=0;_w.forEach((x,i)=>{inc+=x.se||i===0?x.v:x.v*.5});const sd=env.side&&env.side[1-u.s];const v={inc,ko:inc>=u.hpNow*(hpr>=.5?.9:.6),stall:!!(sd&&sd.tw>0&&sd.tw<=2)};u._ptc={t:env.turn,n:u.hpNow,v};return v}
+const WALL_MOVES=["리플렉터","빛의장막","오로라베일"];
+/* 구단 전체가 이미 벽 기술을 들고 있는지(중복 전개 방지) */
+function hasWallOnTeam(c){try{return (c&&c.players||[]).some(q=>(q.moves||[]).some(n=>WALL_MOVES.includes(n)))}catch(e){return false}}
 function coachClub(c,tmOn){const MF=freshCtx();MF.N=0;MF.lg={};state.clubs.forEach(x=>{if(x===c)return;(x.players||[]).forEach(q=>{MF.N++;(q.moves||[]).forEach(n=>{MF.lg[n]=(MF.lg[n]||0)+1})})});const taught={},eggTaught={},ps=c.players,fxOf=m=>m.n==="토치카"?"prot":m.fx.split(",")[0];ps.forEach(p=>learnByLevel(p,true));
  const regionalLegal=p=>+p.dex===11022?GALARIAN_PONYTA_MOVES:+p.dex===11023?GALARIAN_RAPIDASH_MOVES:null,L=p=>{const allowed=regionalLegal(p),names=globalThis.PPL_BATTLE_AI.filterAllowedMoves([...new Set([...(p.learned||[]),...(tmOn&&LEARN.get(p.dex)?LEARN.get(p.dex).tm:[]),...(EGG.get(p.dex)||[])])],allowed);return names.filter(n=>(+p.dex===681||n!=="킹실드")&&!REMOVED_MOVES.has(n)&&moveConditionFactor(p,MV[n],true)>0).map(n=>MV[n]).filter(Boolean)},has=(p,...k)=>L(p).filter(m=>k.includes(fxOf(m))),S=(p,k)=>p.stats[k]||50,bulk=p=>S(p,"hp")+S(p,"def")+S(p,"spd"),off=p=>Math.max(S(p,"atk"),S(p,"spa")),roles={},roleTypes={},used=[];
  const role=(ks,sorter)=>{return;const cand=ps.filter(p=>!(roles[p.id]||[]).length&&has(p,...ks).length).sort(sorter)[0];if(!cand)return;/* 0.58.99 100% 상태이상 부가효과 공격기(볼부비부비 등)는 같은 상태이상 변화기보다 우선 */const m=(()=>{try{const pf=L(cand).find(x=>x.c!=="x"&&x.q>=90&&SEC[x.n]&&SEC[x.n].a&&SEC[x.n].c>=100&&x.n!=="질투의불꽃"&&ks.includes(SEC[x.n].a));if(pf)return pf}catch(e){}return has(cand,...ks)[0]})();roles[cand.id]=[m.n];used.push(fxOf(m)||(SEC[m.n]&&SEC[m.n].a)||"")};
@@ -4173,6 +4176,10 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   {const statusNames=["도깨비불","전기자석파","맹독","독가루","수면가루","최면술"],status=supports.find(x=>statusNames.includes(x.m.n)&&x.score>=22);if(status&&attacks.some(x=>x.m.n==="병상첨병")&&supN()<Math.max(supSlots,1))addSup(status)}
   // 고유 특성과 맞는 날씨·필드 전개기
   {const wm=supports.find(x=>fx(x.m)==="wx"&&WSET[ab]===String(x.m.fx||"").split(",")[1]),tm2=supports.find(x=>fx(x.m)==="tn"&&TSET[ab]===String(x.m.fx||"").split(",")[1]);if(supN()<Math.max(supSlots,1))addSup(wm||tm2)}
+ /* 0.67.111: 내구형(tank/bulky)이 벽 기술을 배울 수 있으면 지원기 1칸을 벽으로 — 실전 더블의 기본 전개이자
+   빛의점토·아이템 배분(팀 시너지)의 전제 조건이 된다. 첫 벽은 슬롯이 1칸뿐이어도 배정한다. */
+ {const wallOk=!CHOICE.has(p.item)&&p.item!=="돌격조끼"&&(st==="tank"||st==="bulky"||bulk(p)>=300);
+  if(wallOk&&!chosen.some(m=>["리플렉터","빛의장막","오로라베일"].includes(m.n))&&!hasWallOnTeam(c)){const wm2=supports.find(x=>WALL_MOVES.includes(x.m.n));if(wm2&&(supN()<Math.max(supSlots,1)||supN()===0))addSup(wm2)}}
   // 스타일에 따른 지원기 슬롯 채우기
   {const thr=st==="tank"?18:24;let guard=0;while(supN()<supSlots&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&x.score>=thr&&!kinds.has(kindOf(x.m)));if(!next)break;addSup(next)}}
   // 수면기는 강력한 기점 기술이므로 지원기 슬롯이 없는 공격형도 합법적으로 배울 수 있으면 1칸을 허용한다.
@@ -7054,10 +7061,66 @@ function fixedToolFor(p){return fixedItemFor(p)}
 /* 엔진 구현 확인된 전체 아이템(코치 배분 가능) */
 const ENGINE_ITEMS=new Set(CATALOG.map(d=>d.id));
 
+/* ---------- 팀·리그 단위 시너지(2단계) ----------
+   아이템 가치는 "그 선수가 그 아이템을 들면 우리 팀의 실제 위협/약점과 얼마나 맞물리는가"도 함께 본다.
+   · 팀이 벽(리플렉터·빛의장막·오로라베일)을 실제로 쓰는가? → 빛의점토
+   · 리그 선수 중 가루·포자 기술 보유 비율 → 방진고글
+   · 팀이 물리 내구형·교대 수비 구조인가 → 울퉁불퉁멧·레드카드
+   · 리그의 강제 교체·도발 사용 비율 → 하양허브·탈출팩·멘탈허브
+   synergyScore()가 아이템별 보정치를 만들고 evalAll()이 점수에 더한다. */
+const WALL_MOVES=["리플렉터","빛의장막","오로라베일"];
+function teamFacts(team){
+ const ps=(team&&team.members)||[];
+ const wallUsers=ps.filter(m=>((m.p&&m.p.moves)||[]).some(n=>WALL_MOVES.includes(n))).length;
+ const protectUsers=ps.filter(m=>{const t=(m.res&&m.res.moveset&&m.res.moveset.tools)||[];return t.includes("prot")||((m.p&&m.p.moves)||[]).some(n=>n==="방어"||n==="토치카")}).length;
+ const physTanks=ps.filter(m=>{const f=m.res&&m.res.features,r=(m.res&&m.res.roles)||[];return !!f&&f.bulkP>=55&&r.length>0&&r[0].score>=50}).length;
+ const pivotUsers=((team&&team.synergy&&team.synergy.pivot)||[]).length;
+ return{wallUsers,protectUsers,physTanks,pivotUsers,n:ps.length};
+}
+/* 리그 전체에서 위협 기술을 실제로 보유한 선수 비율(모든 구단 기준) */
+let LF={sig:"",pw:0,fe:0,taunt:0,n:0};
+function leagueThreats(){
+ let sig="";try{sig=state.clubs.map(c=>(c.players||[]).map(p=>(p.moves||[]).join(",")).join(";")).join("#")}catch(e){}
+ if(LF.sig===sig&&LF.n)return LF;
+ let pw=0,fe=0,taunt=0,n=0;
+ try{state.clubs.forEach(c=>(c.players||[]).forEach(p=>{n++;const ms=p.moves||[];
+  if(ms.some(x=>POWDER_MOVES.has(x)))pw++;
+  if(ms.some(x=>FORCE_OUT_MOVES.has(x)))fe++;
+  if(ms.some(x=>x==="도발"||x==="앵콜"))taunt++;
+ }))}catch(e){}
+ LF={sig,pw,fe,taunt,n};return LF;
+}
+function synergyAdj(it,X,why,warn){
+ const tf=teamFacts(X.team),lt=leagueThreats();let adj=0;
+ const rate=v=>lt.n?v/lt.n:0;
+ if(it==="빛의점토"){
+  if(tf.wallUsers){adj+=26+8*Math.min(tf.wallUsers,2);why.push("우리 팀이 벽 기술을 "+tf.wallUsers+"명 사용 — 지속 5턴→8턴")}
+  else{adj-=26;warn.push("팀에 벽 기술이 없어 효과를 못 봄")}
+ }else if(it==="방진고글"){
+  const p=rate(lt.pw);if(p>=.02){adj+=Math.min(28,6+p*300);why.push("리그 선수 "+Math.round(p*100)+"%가 가루·포자 기술 사용")}else{adj-=10;warn.push("가루·포자 위협이 적은 리그")}
+ }else if(it==="멘탈허브"){
+  const p=rate(lt.taunt);if(tf.protectUsers>=2&&p>=.03){adj+=12;why.push("변화 기술 비중이 높고 리그 선수 "+Math.round(p*100)+"%가 도발·앵콜 사용")}else if(tf.protectUsers<1){adj-=10;warn.push("변화 기술을 쓰는 선수가 적어 도발·앵콜의 영향이 작음")}
+ }else if(it==="울퉁불퉁멧"||it==="레드카드"){
+  if(tf.physTanks>=2){adj+=10;why.push("물리 내구형 선수 "+tf.physTanks+"명과 교대 수비 구조")}
+ }else if(it==="하양허브"||it==="탈출팩"){
+  const p=rate(lt.fe);if(p>=.008){adj+=Math.min(14,4+p*400);why.push("리그 선수 "+Math.round(p*100)+"%가 강제 교체 기술 사용")}
+ }else if(it==="목스프레이"){
+  if(tf.pivotUsers>=1){adj+=8;why.push("팀에 피벗 "+tf.pivotUsers+"명 — 능력 하락 시 교체 연계")}
+ }else if(it==="리샘열매"){
+  if(tf.physTanks>=3){adj-=6;warn.push("팀 내구가 높아 상태이상 한 번 방어의 가치가 낮음")}
+ }
+ return adj;
+}
+/* 아이템별 팀·리그 보정치: {itemId:{adj,why,warn}} */
+function synergyScore(p,a,team){
+ const X=ctxOf(p,a,team),out={};
+ CATALOG.forEach(d=>{if(d.cat==="전용")return;const why=[],warn=[];out[d.id]={adj:Math.round(synergyAdj(d.id,X,why,warn)),why,warn}});
+ return out;
+}
+
 /* ---------- 평가·계획 ---------- */
 function evalAll(p,a,team){
- const X=ctxOf(p,a,team);
- const fixed=fixedItemFor(p);
+ const X=ctxOf(p,a,team),fixed=fixedItemFor(p),syn=synergyScore(p,a,team);
  return CATALOG.map(d=>{
   const r=d.ev(X);
   if(r.na)return{id:d.id,cat:d.cat,desc:d.desc,score:0,na:r.na,why:[],warn:[]};
@@ -7067,7 +7130,8 @@ function evalAll(p,a,team){
    if(fixed&&d.id===fixed)return{id:d.id,cat:d.cat,desc:d.desc,score:100,na:null,raw,why:r.why||[],warn:r.warn||[]};
    return{id:d.id,cat:d.cat,desc:d.desc,score:0,na:(fixed?"이미 전용 도구 「"+fixed+"」 보유":"다른 종족 전용 도구"),why:[],warn:[]};
   }
-  return{id:d.id,cat:d.cat,desc:d.desc,score:Math.round(clamp(calScore(d.id,raw,d.cat))),raw,na:null,why:r.why||[],warn:r.warn||[]};
+  const s0=syn[d.id]||{adj:0,why:[],warn:[]},score=Math.round(clamp(calScore(d.id,raw,d.cat)+s0.adj));
+  return{id:d.id,cat:d.cat,desc:d.desc,score,raw,syn:s0.adj,na:null,why:[...(r.why||[]),...s0.why],warn:[...(r.warn||[]),...s0.warn]};
  });
 }
 function currentEval(p,list){
@@ -7155,7 +7219,7 @@ function rankPlayer(p,team,lc){
  const ranked=list.filter(e=>!e.na).sort((x,y)=>y.score-x.score);
  return{list,ranked,cur:currentEval(p,list)};
 }
-return{VERSION,MIN_FIT,KEEP_BONUS,CATALOG,ENGINE_ITEMS,UNIMPL,planClub,rankPlayer,evalAll,hungarian};
+return{VERSION,MIN_FIT,KEEP_BONUS,CATALOG,ENGINE_ITEMS,UNIMPL,planClub,rankPlayer,evalAll,hungarian,synergyScore,leagueThreats,teamFacts,calScore,tierOf,CAL,TIER,TIER_ADJ};
 })();
 
 /* 계획을 실제 장착에 반영한다(ITM 밖의 유일한 쓰기 지점). 반환값은 코치 브리핑에 쓰일 문장 목록. */
@@ -7248,7 +7312,8 @@ function itmWhy(e){
  if(!e)return"";
  const w=(e.why||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join("");
  const k=(e.warn||[]).map(x=>`<span class="tag pca-weak">⚠ ${esc(x)}</span>`).join("");
- return w+k;
+ const sy=(e.syn&&Math.abs(e.syn)>=1)?`<span class="tag ${e.syn>0?"":"pca-weak"}">팀·리그 보정 ${e.syn>0?"+":""}${e.syn}</span>`:"";
+ return sy+w+k;
 }
 function itmCurCell(it){
  const c=it.cur;
