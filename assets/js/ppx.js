@@ -520,9 +520,10 @@ function prio(u,m){
   return d;
 }
 /* 턴 시작 준비(onPrepare) */
+const PREPARE_LOG={"부리캐논":"은(는) 부리를 달구고 있다!","힘껏펀치":"은(는) 주먹에 힘을 모으고 있다!"};
 function prepare(env,acts,log){
   begin(env,log);env._px.acts=acts;if(TEST()){TEST().log=log;script(env,acts,env.turn)}
-  for(const x of acts){if(x.swap||!x.c||!x.c.m)continue;const md=DB&&DB.move(x.c.m.n);if(md&&md.hooks&&typeof md.hooks.onPrepare==="function"&&!has(x.c.m.n)===false){call(md.hooks.onPrepare,x.u,{move:viewMove(x.c.m.n)},{},"move:"+x.c.m.n)}}
+  for(const x of acts){if(x.swap||!x.c||!x.c.m)continue;const md=DB&&DB.move(x.c.m.n);if(md&&md.hooks&&typeof md.hooks.onPrepare==="function"&&!has(x.c.m.n)===false){const _before=LOG.length;call(md.hooks.onPrepare,x.u,{move:viewMove(x.c.m.n)},{},"move:"+x.c.m.n);/* 0.67.116: 준비형 기술이 로그를 남기지 않았으면 엔진이 직접 남긴다(로그 누락 방지). */if(LOG.length===_before&&PREPARE_LOG[x.c.m.n])LOG.push(x.u.name+PREPARE_LOG[x.c.m.n]);}}
 }
 function reorderAction(b,where){
   const E=envNow()._px;const acts=E.acts;if(!acts)return false;

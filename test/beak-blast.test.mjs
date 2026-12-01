@@ -134,10 +134,18 @@ test('가열 로그가 남고, 접촉 화상도 함께 표시된다', () => {
   assert.ok(heatIndex >= 0 && attackIndex > heatIndex, '가열이 공격보다 먼저 나와야 한다');
 });
 
-test('가열은 부리캐논을 고른 턴마다 한 번씩만 남는다', () => {
+test('부리캐논을 쓴 모든 턴에 가열 로그가 정확히 한 번씩 남는다', () => {
   const result = battle(3, foe(['누르기']));
-  const turns = result.log.filter(line => /^— \d+턴 —$/.test(line)).length;
-  const heats = result.log.filter(line => line.includes('부리를 달구고 있다')).length;
-  assert.ok(heats > 0, result.log.join(' | '));
-  assert.ok(heats <= turns, `가열 ${heats}회 / 턴 ${turns}회`);
+  const turns = [];
+  let current = null;
+  for (const line of result.log) {
+    if (/^— \d+턴 —$/.test(line)) { current = []; turns.push(current); continue; }
+    if (current) current.push(line);
+  }
+  const beakTurns = turns.filter(lines => lines.some(l => l.includes('부리캐논!')));
+  assert.ok(beakTurns.length > 0, result.log.join(' | '));
+  for (const lines of beakTurns) {
+    const heats = lines.filter(l => l.includes('부리를 달구고 있다')).length;
+    assert.equal(heats, 1, '가열 로그가 정확히 1회여야 한다: ' + lines.join(' | '));
+  }
 });
