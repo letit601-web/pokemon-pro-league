@@ -45,7 +45,7 @@ const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const boot = 'PPX.install();if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept the browser-only app bootstrap');
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s},fixRosters,coachClub};'),
+  'PPX.install();globalThis.__PPL_TEST__={battle,starterState,setState(s){state=s},fixRosters,coachClub,LEARN,MV};'),
 context, { filename: 'app.js' });
 const engine = context.__PPL_TEST__;
 const DB = context.PPL_EFFECT_DB;
@@ -424,4 +424,57 @@ test('달려들기는 상대 스피드를 떨어뜨린다', () => {
 test('루미나콜리전은 상대 특방을 두 단계 떨어뜨린다', () => {
   const t = playTurn('루미나콜리전', '에너지볼');
   assert.ok(t.some(l => l.includes('이상해꽃의 특방이 크게 떨어졌다')), t.join(' | '));
+});
+
+/* 0.67.124: 사이코팽·깨트리기 벽 파괴, 깨트리기 팔데아 켄타로스 폼 타입. */
+function oneTurn(move, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTypes) {
+  seed = 707;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [player('u1', myDex, myName, [move], [500, 180, 150, 80, 120, 160], myTypes, '위협')];
+  away.players = [player('f1', foeDex, foeName, [foeMoves], [1000, 60, 150, 60, 150, 60], foeTypes, '심록')];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  const cut = log.indexOf('— 3턴 —');
+  return cut > 0 ? log.slice(0, cut) : log;
+}
+
+test('사이코팽은 상대 진영의 벽을 부순다', () => {
+  const t = oneTurn('사이코팽', '리플렉터', '라프라스', 131, ['얼음'], '이상해꽃', 3, ['풀', '독']);
+  assert.ok(t.some(l => l.includes('리플렉터')), '상대가 리플렉터를 써야 한다: ' + t.join(' | '));
+  assert.ok(t.some(l => l.includes('벽이 부서졌다')), '벽 파괴 로그: ' + t.join(' | '));
+});
+
+test('깨트리기는 상대 진영의 벽을 부순다', () => {
+  const t = oneTurn('깨트리기', '리플렉터', '켄타로스 (팔데아폼·컴뱃종)', 11071, ['격투'], '이상해꽃', 3, ['풀', '독']);
+  assert.ok(t.some(l => l.includes('벽이 부서졌다')), t.join(' | '));
+});
+
+test('벽이 없는 상대에게는 벽 파괴 로그가 없다', () => {
+  const t = oneTurn('사이코팽', '에너지볼', '라프라스', 131, ['얼음'], '이상해꽃', 3, ['풀', '독']);
+  assert.ok(!t.some(l => l.includes('벽이 부서졌다')), t.join(' | '));
+});
+
+test('깨트리기는 팔데아 켄타로스 폼에 따라 위력 상성이 달라진다', () => {
+  // 롱스톤(바위/땅) 기준: 격투·물 = 굉장, 불꽃 = 별로
+  const expected = [
+    ['켄타로스 (팔데아폼·컴뱃종)', 11071, ['격투'], '굉장'],
+    ['켄타로스 (팔데아폼·블레이즈종)', 11072, ['격투', '불꽃'], '별로'],
+    ['켄타로스 (팔데아폼·워터종)', 11073, ['격투', '물'], '굉장'],
+  ];
+  for (const [nm, dex, types, want] of expected) {
+    const t = oneTurn('깨트리기', '변신', nm, dex, types, '롱스톤', 95, ['바위', '땅']);
+    const line = t.find(l => l.includes('롱스톤에게'));
+    assert.ok(line, nm + ' 피해 로그 없음');
+    assert.ok(line.includes(want), `${nm}: ${want} 기대, 실제: ${line}`);
+  }
+});
+
+test('깨트리기는 팔데아 켄타로스 3폼이 모두 배운다', () => {
+  assert.ok(engine.MV['깨트리기'], '깨트리기 기술 데이터가 있어야 한다');
+  for (const dex of [11071, 11072, 11073]) {
+    const L = engine.LEARN.get(dex);
+    assert.ok(L && L.lv.some(x => x[0] === '깨트리기'), `dex ${dex} 학습 누락`);
+  }
 });
