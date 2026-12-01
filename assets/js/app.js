@@ -5317,6 +5317,39 @@ Object.assign(SEC,{"막말내뱉기":{"t":[["atk",-1],["spa",-1]],"p":100},"페�
 SEC["진흙뿌리기"]={t:[["acc",-1]],p:100};
 /* 0.67.43: 바람폭풍 3종의 빠진 부가효과 */
 SEC["열사의폭풍"]={a:"brn",c:20}; SEC["번개폭풍"]={a:"par",c:20}; SEC["찬바람폭풍"]={t:[["spe",-1]],p:30};
+/* 0.67.123: 플레어송(라우드본 전용기)은 적중 시 100% 자기 특공 +1 이다. SEC에 없어 상승이 전혀 일어나지 않았다. */
+SEC["플레어송"]={u:[["spa",1]],p:100};
+/* 0.67.123: DB secondaries 에 100% 확정 부가효과가 있는데 SEC 에 없어 발동하지 않던 기술들. */
+Object.assign(SEC,{
+ "아쿠아스텝":{u:[["spe",1]],p:100},
+ "오라윙":{u:[["spe",1]],p:100},
+ "개척하기":{u:[["spe",1]],p:100},
+ "배리어러시":{u:[["def",1]],p:100},
+ "천추지한":{t:[["atk",-1]],p:100},
+ "찬물끼얹기":{t:[["atk",-1]],p:100},
+ "루미나콜리전":{t:[["spd",-2]],p:100},
+ "달려들기":{t:[["spe",-1]],p:100},
+ "페이탈클로":{a:"psn",c:50}
+});
+/* 확정 효과(변이 없음): 로그가 비어 보이지 않도록 stageChangeMsgs 를 통과시킨다. */
+/* 0.67.123: DB secondaries 에는 있는데 SEC 에 없어 발동하지 않던 부가효과. 수치는 DB 와 동일하게 옮겼다. */
+Object.assign(SEC,{
+ "발꿈치찍기":{a:"cnf",c:30},
+ "독침천발":{a:"psn",c:50},
+ "번액셀":{a:"brn",c:30},
+ "파이트액셀":{a:"par",c:30},
+ "백귀야행":{a:"brn",c:30},
+ "매지컬액셀":{a:"cnf",c:30},
+ "악독사슬":{a:"psn",c:50},
+ "휘적휘적포":{a:"brn",c:20},
+ "킬러스핀":{a:"psn",c:100},
+ "빙산바람":{f:30},
+ "포이즌액셀":{a:"psn",c:30},
+ "코골기":{f:30},
+ "봄의폭풍":{t:[["atk",-1]],p:30},
+ "기선제압":{f:100},
+ "다크액셀":{a:"slp",c:10}
+});
 
 function applyAil(z,f,log,terrain,bad){if(CUR_ENV&&z&&!z._selfAil&&CUR_ENV.side[z.s]&&CUR_ENV.side[z.s].sg>0&&!CUR_ENV.entryPhase)return false;if(f==="slp"&&FIELD_UPROAR){log.push("소란 때문에 "+z.name+"은(는) 잠들 수 없다!");return false}if(isGrounded(z)&&((terrain==="misty"&&f!=="cnf")||(terrain==="electric"&&f==="slp")))return false;syncMiniorForm(z);const im=abxStatusImm(z,f)||(!abilitySuppressed(z,CUR_ENV)&&STATIMM[z.ability]===f)||(hasAbility(z,"리밋실드",CUR_ENV)&&z._miniorForm==="meteor"&&f!=="cnf")||(f==="slp"&&z.s!==undefined&&activeMons(CUR_ENV).some(x=>x.s===z.s&&hasAbility(x,"스위트베일",CUR_ENV)))||(f!=="cnf"&&!z._selfAil&&hasAbility(z,"리프가드",CUR_ENV)&&weatherIs("sun",CUR_ENV));if(f==="cnf"){if(z.conf>0||im)return false}else if(z.ail||im||(f==="par"&&z.type.includes("전기"))||(f==="brn"&&z.type.includes("불꽃"))||(f==="psn"&&(z.type.includes("독")||z.type.includes("강철"))&&!abxCorrode(z))||(f==="frz"&&(z.type.includes("얼음")||z.type.includes("불꽃"))))return false;if(z.item==="리샘열매"&&!unnerveBlocksBerry(z,CUR_ENV,log)){z._harvestBerry="리샘열매";z.item=null;z.consumed=true;log.push(z.name+"은(는) 리샘열매로 상태이상을 막았다!");return false}if(f==="cnf")z.conf=rand(2,5);else{z.ail=f;z.ailT=f==="slp"?(hasAbility(z,"일찍기상",CUR_ENV)?Math.floor(rand(1,3)/2):rand(1,3)):0;z.tox=(f==="psn"&&bad)?1:0}log.push(z.name+"은(는) "+(f==="psn"&&bad?"맹독":({par:"마비",brn:"화상",slp:"잠듦",psn:"독",frz:"얼어붙음",cnf:"혼란"})[f])+(f==="cnf"?"에 빠졌다!":" 상태가 되었다!"));abxAfterAil(z,f,log,bad);return true}
 /* 0.58.97 특성 보정: 본가 특성 중 이 게임이 구현한 더 강한 특성이 있으면 그쪽을 배정 (예: 핫삼 벌레의알림→테크니션, 망나뇽 정신력→멀티스케일) */
