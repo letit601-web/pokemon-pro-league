@@ -3689,6 +3689,7 @@ const META_UNLISTED_CAP=3.5;
 /* 목표 대비 부족분: +1(전혀 없음) ~ 0(목표 달성) ~ 음수(과다). 자료에 없는 기술은 3.5%를 넘으면 과다로 본다. */
 function metaNeed(n,ctx){const N=Math.max(1,ctx&&ctx.N||0),cnt=((ctx&&ctx.lg&&ctx.lg[n])||0)+((ctx&&ctx.taken&&ctx.taken[n])||0),cur=100*cnt/N,t=META_RATE[n]&&META_RATE[n]*(META_DILUTE[n]||1);if(t)return(t-cur)/t;return cur>META_UNLISTED_CAP?(META_UNLISTED_CAP-cur)/META_UNLISTED_CAP:0}
 function metaMul(n,ctx){const need=metaNeed(n,ctx);return need>=0?1+(META_RATE[n]?2.8:0)*need:Math.max(.2,1/(1-1.5*need))}
+
 function freshCtx(){let all={};try{all=moveBookRec().all||{}}catch(e){}const tot=Object.values(all).reduce((a,z)=>a+(z.uses||0),0)||0;return{all,tot,taken:{}}}
 /* 기술 신선도: 희소 기술 가산 / 리그 과다 사용 기술 감점 / 같은 팀 동료가 이미 가진 기술 감점 */
 function moveFreshness(n,p,club,MF){const owners=moveOwners()[n]||1,rar=1+Math.max(0,.3*(1-Math.log(1+owners)/Math.log(1+600)));let share=0;if(MF&&MF.tot>200)share=((MF.all[n]&&MF.all[n].uses)||0)/MF.tot;const mates=(MF&&MF.taken[n])||0;return rar/(1+share*18)*Math.pow(.72,mates)}
@@ -4162,6 +4163,9 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    if(f==="clearhazard")v+=10;
    if(f==="hh")v+=34;
    if(f==="fm")v+=32;
+   /* 0.67.141: 퀵가드(선공기 차단)는 supScore 분기가 없어 점수가 0으로 고정돼 있었다(100시즌 0회 배정).
+      더블에서 우선도 기술(속이기·기습·불릿펀치 등)을 쓰는 상대가 많을수록 가치가 크다. 리그 상대의 선공기 보유율로 점수를 준다. */
+   if(f==="qg"){const _foePri=(()=>{try{const os=state.clubs.filter(x=>x.id!==c.id);let hit=0,tot=0;os.forEach(x=>(x.players||[]).forEach(q=>{tot++;(q.moves||[]).forEach(n=>{const mm=MV[n];if(mm&&mm.c!=="x"&&(mm.pr||0)>0)hit++})}));return tot?Math.min(1,hit/tot):.3}catch(e){return .3}})();v+=22+_foePri*46+needN("퀵가드")*34}
    if(f==="wg")v+=27;
    if(f==="fo")v+=30;
    if(f==="tw"||f==="tr")v+=32;
@@ -4206,10 +4210,15 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   if(+p.dex===748&&!CHOICE.has(p.item)&&p.item!=="돌격조끼"&&!(p.lockedMoves||[]).includes("독가루")){const toxic=byName("맹독");if(toxic)addSup({m:toxic})}
   // 복안은 명중이 보정되는 수면가루·저리가루·독가루를 일반 지원기 점수와 무관하게 우선 배정한다.
   {const preferred=compoundStatusMove(p),candidate=preferred&&byName(preferred.n);if(candidate)addSup({m:candidate})}
-  // 0.61.0 방어: 실전에서 가장 많이 쓰는 기술이므로 지원기 슬롯과 별개로 선봉(높은 확률)/후발(낮은 확률) 역할과 리그 목표 채용률에 따라 배정
-  {const protM=(+p.dex===748&&byName("토치카"))||byName("방어")||byName("판별");/* 0.67.136: 방어를 배우지 못하는 종은 판별을 대신 배정한다(기존에는 판별이 후보에 없어 100시즌 미사용) */if(protM&&!isAeg&&!CHOICE.has(p.item)&&attacks.length>=2){const base=leadIds.has(p.id)?.80:.42,prob=_cClamp(base+.55*metaNeed("방어",MF),.04,.97);if(hashStr(p.id+"|prot|"+(state.season||0))%1000/1000<prob)addSup({m:protM})}}
   const baseSlots=({tank:2,bulky:1,heavy:1,balanced:1,sweeper:0,fast:0,breaker:0})[st]||0;
   const supSlots=Math.max(isPranksterKlefki?3:0,Math.max(doubleAssignments[p.id]?1:0,Math.max(0,Math.min(3,baseSlots+coachSupSlots(c,st)+(hashStr(p.id+"|slot")%5===0?1:0)+(bulk(p)>=540?1:0)))))+(isAeg?1:0);/* 0.67.14: 내구 합계(HP+방어+특방) 540 이상(리그 상위 약 10%)이면 지원기 1칸 추가 */
+  // 0.61.0 방어: 실전에서 가장 많이 쓰는 기술이므로 선봉(높은 확률)/후발(낮은 확률) 역할과 리그 목표 채용률에 따라 배정
+  
+  {const protM=(+p.dex===748&&byName("토치카"))||byName("방어")||byName("판별");/* 0.67.136: 방어를 배우지 못하는 종은 판별을 대신 배정한다(기존에는 판별이 후보에 없어 100시즌 미사용) */if(protM&&!isAeg&&!CHOICE.has(p.item)&&attacks.length>=2){const base=leadIds.has(p.id)?.80:.42,prob=_cClamp(base+.55*metaNeed("방어",MF),.04,.97);
+   /* 0.67.141: 방어는 지원기 슬롯을 소비한다. 이전 판은 supSlots와 무관하게 배정돼, 다른 지원기(속이기·날따름·분노가루·도우미)보다
+      항상 먼저 자리를 차지했다(실측 방어 66.9% vs 목표 57.2%, 정작 속이기 42%·날따름 43%·분노가루 25%). 슬롯이 남을 때만 넣는다. */
+   if(hashStr(p.id+"|prot|"+(state.season||0))%1000/1000<prob&&supN()<Math.max(1,supSlots))addSup({m:protM})}}
+
   if(isPranksterKlefki)["리플렉터","빛의장막","전기자석파"].forEach(n=>{const m=byName(n);if(m)addMove(m)});
   const rest=byName("잠자기"),stalk=byName("잠꼬대");
   const canPickSup=x=>{const f=fx(x.m);if(f==="stalk")return chosen.some(m=>m.n==="잠자기");if(f==="rest"){if((MF.taken["잠자기"]||0)>=1)return false;if(hasRestWake&&!CHOICE.has(p.item)&&p.item!=="돌격조끼")return true;return !!(stalk&&chosen.length<=2&&(supSlots-supN())>=2)}return true};
