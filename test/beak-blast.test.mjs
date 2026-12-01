@@ -547,3 +547,36 @@ test('토치카는 독 타입 공격자를 중독시키지 않는다', () => {
   if (!t.some(l => l.includes('공격을 막아냈다'))) return;
   assert.ok(!t.some(l => l.includes('크로뱃') && /중독|독 상태/.test(l)), '독 타입인데 중독: ' + t.join(' | '));
 });
+
+/* 0.67.127: 코트체인지 — 양쪽 진영의 함정·진영 효과를 맞바꾼다 */
+
+/* 벽 기술은 AI가 '맞을 위협'을 느낄 때만 쓴다 — 내구형 개체로 고정한다. */
+function deflectTurn(myMoves, foeMoves, turns, seedValue) {
+  seed = seedValue;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [player('u1', 143, '잠만보', myMoves.split(','), [900, 180, 130, 180, 140, 60], ['노말'], '두꺼운지방')];
+  away.players = [player('f1', 128, '켄타로스', [foeMoves], [1100, 180, 150, 60, 150, 110], ['노말'], '위협')];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  const cut = log.indexOf('— ' + (turns + 1) + '턴 —');
+  return cut > 0 ? log.slice(0, cut) : log;
+}
+
+test('코트체인지는 리플렉터를 상대 진영으로 넘긴다', () => {
+  const t = deflectTurn('리플렉터,코트체인지,몸통박치기', '몸통박치기', 4, 1);
+  assert.ok(t.some(l => l.includes('리플렉터')), '리플렉터 설치: ' + t.join(' | '));
+  assert.ok(t.some(l => l.includes('뒤바뀌었다')), '교환 로그: ' + t.join(' | '));
+  /* 한 번의 사용에서 교환 로그가 중복되지 않아야 한다(target:all 로 onHit 이 여러 번 불리던 문제). */
+  const turnBlocks = t.join(' | ').split('— ').filter(b => b.includes('코트체인지!'));
+  for (const b of turnBlocks) {
+    assert.equal((b.match(/뒤바뀌었다/g) || []).length <= 1, true, '한 턴에 교환 로그가 중복된다: ' + b);
+  }
+});
+
+test('코트체인지는 바꿀 진영 효과가 없으면 실패한다', () => {
+  const t = deflectTurn('코트체인지,몸통박치기', '몸통박치기', 3, 1);
+  if (!t.some(l => l.includes('코트체인지'))) return;
+  assert.ok(t.some(l => l.includes('하지만 실패했다')), '실패해야 한다: ' + t.join(' | '));
+});

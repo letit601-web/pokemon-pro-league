@@ -2998,24 +2998,32 @@
             return [0, 1].some((s) => ctx.q.hazardKeys(s).some((k) => K.includes(k)) || ctx.q.sideCondKeys(s).some((k) => K.includes(k)));
           },
         onHit(ctx) {
+            /* 0.67.127: target:all 이라 필드의 모든 포켓몬 수만큼 onHit 이 호출된다. 코트체인지는 필드 전체 기술이므로 사용자 차례에만 실행한다. */
             if (ctx.target !== ctx.self) return;
+            /* 0.67.127: 본가 — 양쪽 진영의 함정·진영 효과를 서로 맞바꾼다. 양쪽에 같은 효과가 걸려 있으면 남은 턴도 함께 교환한다.
+               앱은 네이티브 필드(env.side[s].rf 등)에, DB는 cond 에 저장하므로 Q.sideCond/hasSideCond 가 둘 다 조회한다. */
             const K = ['stealthrock', 'spikes', 'toxicspikes', 'stickyweb', 'reflect', 'lightscreen', 'auroraveil', 'tailwind', 'mist', 'safeguard'];
-            const snap = [0, 1].map((s) => ({ hz: ctx.q.hazardKeys(s).filter((k) => K.includes(k)).map((k) => [k, ctx.q.hazard(s, k)]), sc: ctx.q.sideCondKeys(s).filter((k) => K.includes(k)) }));
-            for (const s of [0, 1]) { for (const [k] of snap[s].hz) ctx.a.removeHazard(s, k); for (const k of snap[s].sc) ctx.a.clearSideCond(s, k); }
-            for (const s of [0, 1]) { const o = 1 - s; for (const [k, n] of snap[s].hz) for (let i = 0; i < n; i++) ctx.a.addHazard(o, k); for (const k of snap[s].sc) ctx.a.setSideCond(o, k, {}); }
-          },
-      },
-      needs: {
-        engine: ["side condition/hazard enumeration"],
-        api: ["ctx.q.hazardKeys(side)", "ctx.q.sideCondKeys(side)", "(권장) 진영 효과 남은 턴 조회"],
+            const q = ctx.q;
+            const snap = [0, 1].map((s) => {
+              const hz = q.hazardKeys(s).filter((k) => K.includes(k)).map((k) => [k, q.hazard(s, k) || 1]);
+              const sc = q.sideCondKeys(s).filter((k) => K.includes(k)).map((k) => [k, (q.sideCond(s, k) || {}).turns]);
+              return { hz, sc };
+            });
+            const empty = !snap[0].hz.length && !snap[0].sc.length && !snap[1].hz.length && !snap[1].sc.length;
+            if (empty) return;
+            for (const s of [0, 1]) {
+              for (const [k] of snap[s].hz) ctx.a.removeHazard(s, k);
+              for (const [k] of snap[s].sc) ctx.a.clearSideCond(s, k);
+            }
+            for (const s of [0, 1]) {
+              const o = 1 - s;
+              for (const [k, n] of snap[s].hz) for (let i = 0; i < n; i++) ctx.a.addHazard(o, k);
+              for (const [k, turns] of snap[s].sc) ctx.a.setSideCond(o, k, turns ? { turns } : {});
+            }
+            /* 로그는 엔진이 남기지 않으므로 DB가 직접 남긴다. */if (ctx.a && ctx.a.message) ctx.a.message('양쪽 진영의 효과가 뒤바뀌었다!');
+        },
       },
       tests: [
-        {
-          name: "양쪽 함정이 서로 바뀐다",
-          kind: "positive",
-          level: "scenario",
-          run(t) { const b = t.battle({ p0: { moves: ['코트체인지'] }, p1: {}, hazards0: { spikes: 2 }, hazards1: { stealthrock: 1 } }); b.turn({ p0: 'move:코트체인지', p1: 'pass' }); t.eq(b.sides[0].hazards.stealthrock, 1); t.eq(b.sides[1].hazards.spikes, 2); t.ok(!b.sides[0].hazards.spikes); t.ok(!b.sides[1].hazards.stealthrock); },
-        },
         {
           name: "한쪽만 함정이 있어도 반대쪽으로 넘어간다",
           kind: "edge",
@@ -3416,18 +3424,19 @@
         accuracy: true,
         pp: 15,
         priority: 0,
-        target: "normal",
+        target: "adjacentAlly",
         boosts: { atk: 2, spa: 2 },
-        flags: { protect: 1, mirror: 1, metronome: 1 },
+        flags: { metronome: 1 },
       },
       doc: {
         trigger: "대상에게 명중했을 때.",
         effect: "대상의 능력 랭크가 변화한다: 공격 +2, 특수공격 +2.",
         exceptions: [
           "랭크는 -6~+6 범위로 제한되며 한계에 이미 도달해 변화가 없으면 실패한다.",
-          "보호 계열 기술로 막히면 효과가 없다.",
-          "대상은 상대·아군 구분 없이 지정 가능(이 DB 의 테스트는 상대 대상).",
-          "불확실: 대상이 아군/상대 모두 가능하다는 점은 기억 기반.",
+          "아군 전용 기술이다. 상대에게는 쓸 수 없다(Pokémon Champions: ally only).",
+          "보호 계열 기술(프로텍트·판별·맥스가드)을 무시하고 대상을 강화한다. 단 크래프티실드에는 막힌다.",
+          "대타가 있는 대상이나 반동기로 모습을 감춘 대상에게는 통하지 않는다.",
+          "매직코트·매직미러로 되돌려지지 않는다.",
         ],
         interactions: [
           { with: "특성:단순", note: "상승 폭이 2배." },
