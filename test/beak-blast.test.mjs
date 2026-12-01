@@ -580,3 +580,31 @@ test('코트체인지는 바꿀 진영 효과가 없으면 실패한다', () => 
   if (!t.some(l => l.includes('코트체인지'))) return;
   assert.ok(t.some(l => l.includes('하지만 실패했다')), '실패해야 한다: ' + t.join(' | '));
 });
+
+/* 0.67.128: 플라워힐 — 필드의 다른 포켓몬(아군)을 회복한다 */
+
+test('플라워힐은 아군을 회복한다', () => {
+  seed = 11;
+  const save = engine.starterState();
+  engine.setState(save);
+  const [home, away] = save.clubs;
+  home.full = away.full = true; home.counsel = away.counsel = 0;
+  home.players = [
+    player('u1', 764, '킬가르도', ['플라워힐', '몸통박치기'], [700, 120, 180, 120, 180, 60], ['페어리', '강철'], '방진'),
+    player('u2', 143, '잠만보', ['몸통박치기'], [900, 180, 130, 180, 140, 30], ['노말'], '두꺼운지방'),
+  ];
+  away.players = [
+    player('f1', 128, '켄타로스', ['몸통박치기', '지진'], [1100, 180, 150, 60, 150, 180], ['노말'], '위협'),
+    player('f2', 6, '리자몽', ['화염방사'], [900, 120, 120, 180, 120, 190], ['불꽃', '비행'], '맹화'),
+  ];
+  const log = engine.battle(home, away).log.filter(l => !l.startsWith('🎙'));
+  const healed = log.filter(l => /의 HP가 \d+ 회복되었다/.test(l));
+  assert.ok(log.some(l => l.includes('플라워힐')), '플라워힐 사용: ' + log.join(' | '));
+  assert.ok(healed.length > 0, '아군 회복 로그가 있어야 한다: ' + log.join(' | '));
+});
+
+test('플라워힐은 자신을 대상으로 삼지 않는다', () => {
+  const db = vm.runInContext('PPL_EFFECT_DB', context);
+  const m = db.move('플라워힐');
+  assert.equal(m.data.target, 'adjacentAlly', '아군 전용이어야 한다');
+});
