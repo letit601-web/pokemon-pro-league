@@ -502,6 +502,14 @@ function blocked(env,u,d,m,log){
   begin(env,log);if(!d._px)return;const mv=viewMove(m.n)||{name:m.n,flags:{},category:m.c==='p'?'physical':m.c==='s'?'special':'status'};
   if(CONTACT_MOVES.has(m.n)){mv.flags=Object.assign({contact:1},mv.flags||{})}
   for(const h of handlers(d,'onTryHit')){if(h.def&&h.def.protect)call(h.fn,h.holder,{source:u,move:mv},h.state,h.label)}
+  /* 0.67.126: 토치카·화염의수호 — 접촉 기술을 막으면 공격자에게 독/화상(본가). 막힌 기술은 접촉 부가효과(울퉁불퉁멧·까칠한피부 등)를 발동시키지 않는다. */
+  if((d.protMove==="토치카"||d.protMove==="화염의수호")&&CONTACT_MOVES.has(m.n)&&u.hpNow>0&&!u.ail){
+    const _p=d.protMove==="토치카";
+    const _imm=_p?((u.type||[]).includes("독")||(u.type||[]).includes("강철")||hasAbility(u,"면역",env)||hasAbility(u,"해감액",env))
+                  :((u.type||[]).includes("불꽃")||hasAbility(u,"수의베일",env));
+    if(!_imm&&applyAil(u,_p?"psn":"brn",log,env.terrain,false))
+      log.push(u.name+"은(는) "+(d.protMove==="토치카"?"토치카의 독":"화염의수호의 불꽃")+"에 "+( _p?"중독되었다!":"화상 입었다!"))
+  }
 }
 /* 행동 전 검사(휘발성 조건의 onBeforeMove). false = 행동 불가 */
 function beforeMove(env,u,m,log){
