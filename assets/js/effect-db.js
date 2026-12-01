@@ -8111,8 +8111,8 @@
       gen: 9,
       census: {
         presence: "present",
-        implState: "부분 구현",
-        evidence: "0.63.0: 기본 수치(타입·분류·위력·명중·우선도)만 존재. 정적 조사: SEC/fx/엔진 참조 없음",
+        implState: "implemented",
+        evidence: "0.67.122 정정: onHit 훅이 필드를 제거하고, 제거 시 의태 타입도 원래대로 돌아온다. (이전 표기: 부분 구현)"
       },
       data: {
         type: "얼음",
@@ -15331,7 +15331,11 @@
       name: "아이언롤러",
       en: "Steel Roller",
       gen: 8,
-      census: { presence: "absent", implState: "미구현", evidence: "0.63.0 MOVES·학습 데이터·엔진 어디에도 없음(이름 검색 0건)" },
+      census: {
+        presence: "present",
+        implState: "implemented",
+        evidence: "0.67.122 정정: onTryMove로 필드가 없으면 실패하고 onHit으로 필드를 제거하며 의태도 원래대로 돌아온다. (이전 표기: 미구현)"
+      },
       data: {
         type: "강철",
         category: "physical",
