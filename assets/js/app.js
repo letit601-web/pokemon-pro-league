@@ -3694,7 +3694,10 @@ const SIGNATURE_RAW=[
  [[887],"용의춤,역린,섀도본,유턴"],
  [[906,907,908],"트릭플라워,깜짝베기,유턴,칼춤"],
  [[912,913,914],"폭포오르기,인파이트,칼춤,아쿠아제트"],
- [[932,933,934],"소금절이"]
+ [[932,933,934],"소금절이"],
+ /* 0.67.161: 너트령의 씨뿌리기는 그동안 "한 종족만 배우는 기술"(moveOwners()===1)로 자동 고유기 처리돼 왔다.
+    브리가론 계열 레벨업 씨뿌리기(SV 레벨 15)를 보충하면서 고유기 판정이 풀리므로 명시적으로 유지한다. */
+ [[598],"씨뿌리기"]
 ];
 let _SIGMAP=null,_SIGMVN=-1;
 function sigFor(p){
@@ -3929,6 +3932,9 @@ const SELFDESTRUCT=new Set(["자폭","대폭발"]);
  addLv([204,205],"자이로볼",46);
  addLv([204,205],"저주",23);
  addLv([205],"아픔나누기",1);
+ /* 0.67.161: 도치마론 계열(650~652) 학습표 누락 보충. 본가 9세대(SV)에서 브리가론은 씨뿌리기를 레벨 15에 배운다
+    (pokemondb Gen 9 learnset). 학습표에 없어 실전 더블의 철벽·바디프레스형 회복 칸 후보에 오르지 못했다. */
+ addLv([650,651,652],"씨뿌리기",15);
 }
 /* 0.58.90 2차-A: 와이드가드·퀵가드·잠자기·잠꼬대·도발 */
 MOVES.push(
@@ -4306,6 +4312,9 @@ function snorlaxItemPref(p){
      items : 이 세트에 맞는 도구 우선순위
      match : 이미 배정된 기술이 이 세트인지 판별(도구 배분·조언에서 사용)
    를 갖는다. roleSetPlan이 성립하는 세트 중 점수가 가장 높은 세트를 고르고 4칸을 채운다. */
+/* 0.67.161: 효과 DB(PPX)로 구현된 개인 보호기. 코치·전투 AI는 방어와 같은 보호기로 다룬다(종전에는 토치카만 예외 처리돼
+   니들가드는 일반 변화기로 취급되어 코치 보호 칸·전투 방어 판단에 전혀 쓰이지 않았다). */
+const PPX_PERSONAL_GUARDS=new Set(["토치카","니들가드"]);
 const ROLE_SETS={
  /* 무장조(227) — 방어 140·강철/비행(땅·독 무효, 풀·벌레 ¼). 싱글 기준 시그니처(스텔스록·안개제거)가 지원기 칸을 먼저
     차지해 더블 실전 세트가 한 번도 나오지 않았다(40세트 중 철벽·날개쉬기·도발·방어·브레이브버드 0회). */
@@ -4333,8 +4342,42 @@ const ROLE_SETS={
      why:(x.assigned==="순풍"?"팀 순풍 담당으로 ":"")+"순풍·도발로 판을 깔고 "+hit+"로 타점 확보"+(rock?", 코치 성향에 맞춰 스텔스록":"")}},
    items:()=>({primary:"자뭉열매",alt:"레드카드",third:"오랭열매",why:"순풍·도발로 기점을 만드는 동안 오래 버티거나 레드카드로 상대 전개를 끊음"}),
    match:mv=>mv.includes("순풍")&&mv.includes("도발")}
+ ],
+ /* 0.67.161: 브리가론(652) — 풀/격투, 방어 122·HP 88에 특수방어 75. 일반 코칭은 매번 리플렉터·와이드가드·우드해머·인파이트
+    (30세트 중 24회)로 고정돼, 실전 더블의 두 축(철벽·바디프레스 물리 막이형 / 돌격조끼 밸런스형)이 한 번도 나오지 않았다.
+    특성은 둘 다 방탄(ROLE_SET_ABILITY) — 섀도볼·기합구슬·오물폭탄·에너지볼·전자포 등 구슬·폭탄 기술을 받지 않는다. */
+ 652:[
+  {id:"press_wall",name:"철벽·바디프레스 물리 막이형",needs:["바디프레스","철벽"],
+   /* 리그 상대가 물리 위주일수록, 수비적인 코치일수록 우대. 코치가 철벽 같은 랭크업 지원기를 선호해도 가산. */
+   score:x=>50+(x.physical===null?0:(x.physical-.5)*80)-x.coachAggro*14+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
+   moves:x=>{
+    /* 회복 칸: 광합성은 맑음이 아닌 비·모래·눈에서 회복량이 1/4로 줄어든다. 동료가 그런 날씨를 깔면 씨뿌리기로
+       (단, 리그 상대 중 풀 타입(씨뿌리기 무효)이 많으면 광합성 유지). */
+    const seed=x.ok("씨뿌리기")&&(x.badWeather||!x.ok("광합성"))&&x.share(q=>(q.type||[]).includes("풀"))<.3;
+    /* 넷째 칸: 니들가드 — 방어처럼 집중 공격·상태이상을 막고 접촉 공격에 1/8 반격. */
+    return{list:["바디프레스","철벽",seed?"씨뿌리기":"광합성","니들가드"],fallback:["방어","광합성","씨뿌리기","와이드가드","아이언헤드","드레인펀치"],
+     why:"철벽으로 방어를 올린 뒤 바디프레스로 반격하고, "+(seed?(x.badWeather?"동료가 까는 날씨에 광합성 회복량이 줄어 씨뿌리기로 버팀":"씨뿌리기로 버팀"):"광합성으로 회복")+", 니들가드로 집중 공격·상태이상을 견제"}},
+   items:()=>({primary:"먹다남은음식",alt:"울퉁불퉁멧",third:"자뭉열매",why:"철벽·니들가드로 시간을 버는 동안 매 턴 회복(울퉁불퉁멧이면 접촉 공격에 반동)"}),
+   match:mv=>mv.includes("바디프레스")&&mv.includes("철벽")},
+  {id:"assault_vest",name:"돌격조끼 밸런스형",needs:["지진"],attackOnly:true,
+   /* 리그 상대가 특수 위주일수록(특수방어 75의 약점을 돌격조끼로 메움), 공격적인 코치일수록 우대. */
+   score:x=>50+(x.physical===null?0:(.5-x.physical)*80)+x.coachAggro*14,
+   moves:x=>{
+    const eff=t=>x.foes.length?x.foes.reduce((z,q)=>z+typeMultiplier(t,q.type||[]),0)/x.foes.length:1;
+    /* 풀 자속: 우드해머가 기본. 리그 상대에게 풀이 잘 안 들면(불꽃·비행·강철·독·드래곤 등) 드레인펀치로. */
+    const grass=x.ok("우드해머")&&eff("풀")>=.8?"우드해머":"드레인펀치";
+    /* 격투 자속: 트릭룸 팀이면 스피드를 낮추는 암해머가 오히려 이득, 아니면 돌격조끼와 궁합이 좋은 회복형 드레인펀치. */
+    const fight=grass==="드레인펀치"||x.trickRoom?"암해머":"드레인펀치";
+    /* 넷째 칸: 페어리(격투 반감·풀 등배)가 많으면 독찌르기, 아니면 풀을 반감하는 비행·불꽃·벌레를 함께 치는 광역 스톤샤워. */
+    const fourth=x.share(q=>(q.type||[]).includes("페어리"))>=.2?"독찌르기":"스톤샤워";
+    return{list:[grass,fight,"지진",fourth],fallback:["드레인펀치","암해머","우드해머","스톤샤워","독찌르기","스톤에지","아이언헤드","씨폭탄","바위깨기"],
+     why:"돌격조끼로 특수 공격을 받으며 "+grass+"·"+fight+(fight==="암해머"&&x.trickRoom?"(트릭룸 아래 스피드 하락이 이득)":"")+"로 자속 타점, 지진"+(fourth==="스톤샤워"?"·스톤샤워로 광역 압박":"과 페어리 견제용 독찌르기")}},
+   items:()=>({primary:"돌격조끼",alt:"바코열매",third:"자뭉열매",why:"특수방어 약점을 돌격조끼로 메움(조끼가 없으면 4배 약점인 비행 기술을 바코열매로 대비)"}),
+   match:mv=>mv.length>0&&mv.includes("지진")&&mv.every(n=>MV[n]&&MV[n].c!=="x")}
  ]
 };
+/* 0.67.161: 역할 세트 종의 실전 표준 특성. 코치 특성 선택(acxScore)에서 우대한다. */
+const ROLE_SET_ABILITY={652:{ab:"방탄",why:"실전 표준 특성 — 구슬·폭탄 기술 무효"}};
 function roleSetsFor(p){return(p&&ROLE_SETS[+p.dex])||null}
 function roleSetFoes(p){
  const clubs=state.clubs||[],own=clubs.find(c=>c.id===p.clubId||(c.players||[]).includes(p));
@@ -4360,17 +4403,23 @@ function roleSetContext(p,mates,legal,team){
  const bias=n=>{try{return team.club&&MV[n]?coachAssignSup(team.club,p,MV[n]):0}catch(e){return 0}};
  /* 팀 배정이 순풍을 맡겼어도 동료가 이미 트릭룸·순풍을 들고 있으면(고정 기술 등) 그 배정은 무효로 본다. */
  const assigned=team.assigned==="순풍"&&mateSpeedControl?null:(team.assigned||null);
- return{p,ok,others,foes,share,bias,assigned,mateSpeedControl,wantsTailwind,
+ const trickRoom=!!((team.trickRoomBy&&team.trickRoomBy!==p.id)||others.some(q=>knows(q,"트릭룸")));
+ /* 광합성 회복량을 줄이는(맑음이 아닌) 날씨를 동료가 특성으로 까는지 */
+ const badWeather=others.some(q=>["잔비","모래날림","눈퍼뜨리기"].includes(q.ability));
+ /* 코치 성향: 공격적(+)·수비적(-) — 상대 정보가 부족할 때 공격형/막이형 세트를 가르는 기본 신호 */
+ let coachAggro=0;try{coachAggro=team.club?(acxCoachCtx(team.club).a||0):0}catch(e){}
+ return{p,ok,others,foes,share,bias,assigned,mateSpeedControl,wantsTailwind,trickRoom,badWeather,coachAggro,attackOnly:!!team.attackOnly,
   mateHazard:others.some(q=>(q.moves||[]).some(n=>MV[n]&&String(MV[n].fx||"").split(",")[0]==="hazard")),
   physical:attackers>=3?phys/Math.max(1e-9,phys+spec):null,foeSetup:foes.length?setup/foes.length*4:0};
 }
 function roleSetPlan(p,mates,legalNames,team){
  const sets=roleSetsFor(p);if(!sets)return null;
  const legal=legalNames||new Set(p.learned||[]),x=roleSetContext(p,mates,legal,team);
- const ranked=sets.filter(s=>s.needs.every(x.ok)).map(s=>({s,v:s.score(x)+(hashStr(p.id+"|roleset|"+s.id)%9-4)/* 비슷한 상황에서만 개체마다 갈리도록 작은 흔들림 */})).sort((a,b)=>b.v-a.v);
+ /* attackOnly: 바꿀 수 없는 돌격조끼·구애 도구를 들고 있으면 변화기 없는 세트만 고른다. */
+ const ranked=sets.filter(s=>s.needs.every(x.ok)&&(!x.attackOnly||s.attackOnly)).map(s=>({s,v:s.score(x)+(hashStr(p.id+"|roleset|"+s.id)%9-4)/* 비슷한 상황에서만 개체마다 갈리도록 작은 흔들림 */})).sort((a,b)=>b.v-a.v);
  if(!ranked.length)return null;
  const set=ranked[0].s,plan=set.moves(x),moves=[];
- for(const n of [...plan.list,...plan.fallback])if(x.ok(n)&&!moves.includes(n)&&moves.length<4)moves.push(n);
+ for(const n of [...plan.list,...plan.fallback])if(n&&x.ok(n)&&!moves.includes(n)&&moves.length<4&&(!set.attackOnly||MV[n].c!=="x"))moves.push(n);
  if(moves.length<4){/* 예비 기술로도 4칸이 안 차면 배울 수 있는 자속 공격기로 채운다 */
   [...legal].filter(n=>MV[n]&&MV[n].c!=="x"&&(MV[n].p||0)>=60&&!SELFDESTRUCT.has(n)&&!CHARGE_META[n]&&!RECHARGE_MOVES.has(n))
    .sort((a,b)=>((p.type||[]).includes(MV[b].t)?1.5:1)*(MV[b].p||0)-((p.type||[]).includes(MV[a].t)?1.5:1)*(MV[a].p||0))
@@ -4381,7 +4430,7 @@ function roleSetPlan(p,mates,legalNames,team){
 /* 실제로 배정된 기술이 어떤 역할 세트인지로 도구를 고른다(수동 고정 기술도 세트와 맞으면 반영). */
 function roleSetOf(p){const sets=roleSetsFor(p);if(!sets)return null;const mv=p.moves||[];return sets.find(s=>s.match(mv))||null}
 function roleSetItemPref(p){const s=roleSetOf(p);if(!s)return null;const it=s.items(p);return{...it,set:s.id,name:s.name}}
-function coachClub(c,tmOn,canReitem=false){const MF=freshCtx();MF.N=0;MF.lg={};state.clubs.forEach(x=>{if(x===c)return;(x.players||[]).forEach(q=>{MF.N++;(q.moves||[]).forEach(n=>{MF.lg[n]=(MF.lg[n]||0)+1})})});const taught={},eggTaught={},ps=c.players,fxOf=m=>m.n==="토치카"?"prot":m.fx.split(",")[0];ps.forEach(p=>{if(+p.dex===964)ensureAbility(p);learnByLevel(p,true)});
+function coachClub(c,tmOn,canReitem=false){const MF=freshCtx();MF.N=0;MF.lg={};state.clubs.forEach(x=>{if(x===c)return;(x.players||[]).forEach(q=>{MF.N++;(q.moves||[]).forEach(n=>{MF.lg[n]=(MF.lg[n]||0)+1})})});const taught={},eggTaught={},ps=c.players,fxOf=m=>PPX_PERSONAL_GUARDS.has(m.n)?"prot":m.fx.split(",")[0];ps.forEach(p=>{if(+p.dex===964)ensureAbility(p);learnByLevel(p,true)});
  /* 새로 추가한 꼬모카·먹고자 계열 유전기는 상담에서만 가르친다. 기존 종들의 유전기 자동 배정 규칙은 유지한다. */
  const regionalLegal=p=>+p.dex===11022?GALARIAN_PONYTA_MOVES:+p.dex===11023?GALARIAN_RAPIDASH_MOVES:null,L=p=>{const allowed=regionalLegal(p),eggOK=tmOn||![143,446,829,830].includes(+p.dex),names=globalThis.PPL_BATTLE_AI.filterAllowedMoves([...new Set([...(p.learned||[]),...(tmOn&&LEARN.get(p.dex)?LEARN.get(p.dex).tm:[]),...(eggOK?(EGG.get(p.dex)||[]):[])])],allowed);return names.filter(n=>(+p.dex===681||n!=="킹실드")&&!REMOVED_MOVES.has(n)&&moveConditionFactor(p,MV[n],true)>0).map(n=>MV[n]).filter(Boolean)},has=(p,...k)=>L(p).filter(m=>k.includes(fxOf(m))),S=(p,k)=>{const s=coachStatsOf(p);return (s&&s[k])||50},bulk=p=>S(p,"hp")+S(p,"def")+S(p,"spd"),off=p=>Math.max(S(p,"atk"),S(p,"spa")),roles={},roleTypes={},used=[];
  /* 도구를 함께 바꾸는 상담은 최종 기술에 맞게 도구를 재배정한다. 그 밖의 자동 코칭은
@@ -4405,7 +4454,7 @@ function coachClub(c,tmOn,canReitem=false){const MF=freshCtx();MF.N=0;MF.lg={};s
   if(p===healSetter)add(ls.find(m=>fxOf(m)==="heal"),true);
   const bestC=c=>Math.max(0,...ls.filter(m=>m.c===c).map(m=>mscore(p,m,mx))),bp=bestC("p"),bs=bestC("s"),ph=bp>bs?"atk":bp<bs?"spa":(S(p,"atk")>=S(p,"spa")?"atk":"spa");if(off(p)>=mO||S(p,"spe")>=avgSpe)add(ls.filter(m=>fxOf(m)==="b"&&m.fx.split(",").slice(1).some(t=>t.slice(0,3)===ph)).sort((a,b)=>b.fx.length-a.fx.length)[0],true);
   // 변화기는 공격기보다 먼저 평가하되 지원기 슬롯을 최대 2개로 제한해 공격 수단도 확보한다.
-  const supportScore=m=>{const fx=fxOf(m),bulkNow=bulk(p),speed=S(p,"spe"),atk=S(p,"atk"),spa=S(p,"spa"),power=off(p),isGrass=(p.type||[]).includes("풀"),isDark=(p.type||[]).includes("악"),isRock=(p.type||[]).includes("바위");let v=0;if(fx==="seed")v+=!isGrass&&bulkNow>=245?48+Math.min(20,bulkNow*.035):!isGrass?18:0;if(fx==="strengthsap")v+=Math.min(46,24+bulkNow*.045)+(atk>100?8:0);if(fx==="heal")v+=Math.min(52,bulkNow*.12);if(fx==="rest"){const hasSt=ls.some(x=>fxOf(x)==="stalk"),hasHeal=ls.some(x=>fxOf(x)==="heal");v+=hasSt&&!hasHeal?(Math.min(46,bulkNow*.1)+6)*.6:0}if(fx==="stalk")v+=ls.some(x=>fxOf(x)==="rest")?20:0;if(fx==="wg"||fx==="qg")v+=22+Math.min(8,bulkNow*.02);if(fx==="taunt")v+=speed>=80?30:22;if(fx==="ctr")v+=bulkNow>=240?26:0;if(fx==="wish")v+=bulkNow>=230?24:0;if(fx==="encore")v+=22;if(fx==="allyswap")v+=24;/* 0.67.136: 사이드체인지(아군 자리 교환)는 점수가 없어 배정 후보에서 탈락하던 문제 */if(fx==="attract")v+=19;if(fx==="yawn")v+=bulkNow>=230?24:0;if(fx==="baton")v+=ls.some(x=>fxOf(x)==="b")?28:0;if(fx==="wx")v+=18+Math.min(30,ps.reduce((z,q)=>z+weatherFit(q,m.fx.split(",")[1]),0)*5);if(fx==="tn")v+=18+Math.min(30,ps.reduce((z,q)=>z+fieldFit(q,m.fx.split(",")[1]),0)*5);if(fx==="hazard")v+=p===hazardSetter?48:4;if(fx==="clearhazard")v+=p===clearSetter?(hazRisk>=.25?20+hazRisk*50:6):4;if(fx==="prot"||(fx==="pplx"&&m.n==="토치카"))v+=Math.min(34,bulkNow*.075)+(+p.dex===748&&m.n==="토치카"?38:0);if(["par","brn","slp","psn","frz","cnf"].includes(fx)){/* 0.67.147: 수면기 채용 점수를 명중률에 비례시킨다. 0.67.146은 기본 36에 (.55+.45*q0)만 곱해 명중 55(노래하기) 28.7점 : 100(버섯포자) 36점으로 차이가 20%뿐이었다. 명중 75 이상(수면가루·악마의키스·버섯포자)은 그대로 두고, 75 미만은 명중률을 한 번 더 곱한다(노래하기 0.73배 → 26.3점). */const q0=Math.min(1,(m.q||100)/100*(ensureAbility(p).ability==="복안"?1.3:1)),qScaled=fx==="slp"&&m.q>0&&m.q<75?q0*(m.q/75):q0,base={slp:36,par:27,brn:24,cnf:20,frz:20,psn:18}[fx]||20;v+=base*(.55+.45*qScaled)+Math.min(10,bulkNow*.03)+(fx==="par"&&speed<75?12:fx==="par"&&speed<95?6:0)}if(fx==="b"){v+=Math.max(0,power-80)*.22+(speed>85?7:0);const tg=m.fx.split(",").slice(1).map(t=>t.slice(0,3));if(tg.some(t=>t==="atk"||t==="spa")&&!tg.includes(ph))v=0}if(["tw","tr","rf","ls","hh","fm"].includes(fx))v+=16;if(m.n==="자이로볼")v+=Math.max(0,110-speed)*.55;if(m.n==="전기자석파"&&speed>105)v-=12;if(m.n==="속임수"&&atk>105)v-=22;if(m.n==="속임수"&&atk<75)v+=18;return v};
+  const supportScore=m=>{const fx=fxOf(m),bulkNow=bulk(p),speed=S(p,"spe"),atk=S(p,"atk"),spa=S(p,"spa"),power=off(p),isGrass=(p.type||[]).includes("풀"),isDark=(p.type||[]).includes("악"),isRock=(p.type||[]).includes("바위");let v=0;if(fx==="seed")v+=!isGrass&&bulkNow>=245?48+Math.min(20,bulkNow*.035):!isGrass?18:0;if(fx==="strengthsap")v+=Math.min(46,24+bulkNow*.045)+(atk>100?8:0);if(fx==="heal")v+=Math.min(52,bulkNow*.12);if(fx==="rest"){const hasSt=ls.some(x=>fxOf(x)==="stalk"),hasHeal=ls.some(x=>fxOf(x)==="heal");v+=hasSt&&!hasHeal?(Math.min(46,bulkNow*.1)+6)*.6:0}if(fx==="stalk")v+=ls.some(x=>fxOf(x)==="rest")?20:0;if(fx==="wg"||fx==="qg")v+=22+Math.min(8,bulkNow*.02);if(fx==="taunt")v+=speed>=80?30:22;if(fx==="ctr")v+=bulkNow>=240?26:0;if(fx==="wish")v+=bulkNow>=230?24:0;if(fx==="encore")v+=22;if(fx==="allyswap")v+=24;/* 0.67.136: 사이드체인지(아군 자리 교환)는 점수가 없어 배정 후보에서 탈락하던 문제 */if(fx==="attract")v+=19;if(fx==="yawn")v+=bulkNow>=230?24:0;if(fx==="baton")v+=ls.some(x=>fxOf(x)==="b")?28:0;if(fx==="wx")v+=18+Math.min(30,ps.reduce((z,q)=>z+weatherFit(q,m.fx.split(",")[1]),0)*5);if(fx==="tn")v+=18+Math.min(30,ps.reduce((z,q)=>z+fieldFit(q,m.fx.split(",")[1]),0)*5);if(fx==="hazard")v+=p===hazardSetter?48:4;if(fx==="clearhazard")v+=p===clearSetter?(hazRisk>=.25?20+hazRisk*50:6):4;if(fx==="prot"||(fx==="pplx"&&PPX_PERSONAL_GUARDS.has(m.n)))v+=Math.min(34,bulkNow*.075)+(+p.dex===748&&m.n==="토치카"?38:0);if(["par","brn","slp","psn","frz","cnf"].includes(fx)){/* 0.67.147: 수면기 채용 점수를 명중률에 비례시킨다. 0.67.146은 기본 36에 (.55+.45*q0)만 곱해 명중 55(노래하기) 28.7점 : 100(버섯포자) 36점으로 차이가 20%뿐이었다. 명중 75 이상(수면가루·악마의키스·버섯포자)은 그대로 두고, 75 미만은 명중률을 한 번 더 곱한다(노래하기 0.73배 → 26.3점). */const q0=Math.min(1,(m.q||100)/100*(ensureAbility(p).ability==="복안"?1.3:1)),qScaled=fx==="slp"&&m.q>0&&m.q<75?q0*(m.q/75):q0,base={slp:36,par:27,brn:24,cnf:20,frz:20,psn:18}[fx]||20;v+=base*(.55+.45*qScaled)+Math.min(10,bulkNow*.03)+(fx==="par"&&speed<75?12:fx==="par"&&speed<95?6:0)}if(fx==="b"){v+=Math.max(0,power-80)*.22+(speed>85?7:0);const tg=m.fx.split(",").slice(1).map(t=>t.slice(0,3));if(tg.some(t=>t==="atk"||t==="spa")&&!tg.includes(ph))v=0}if(["tw","tr","rf","ls","hh","fm"].includes(fx))v+=16;if(m.n==="자이로볼")v+=Math.max(0,110-speed)*.55;if(m.n==="전기자석파"&&speed>105)v-=12;if(m.n==="속임수"&&atk>105)v-=22;if(m.n==="속임수"&&atk<75)v+=18;return v};
   ls.filter(m=>m.c==="x").sort((a,b)=>supportScore(b)-supportScore(a)).slice(0,3).filter(m=>supportScore(m)>20&&(fxOf(m)!=="rest"||restTeam.n<1)).forEach(m=>{if(fxOf(m)==="psn"&&toxTeam.n>=1)return;add(m,true);if(fxOf(m)==="psn"&&out.includes(m.n))toxTeam.n++;if(fxOf(m)==="rest"&&out.includes(m.n)){restTeam.n++;const st=ls.find(x=>fxOf(x)==="stalk");if(st)add(st,true)}});
   const atkScore=m=>{let v=mscore(p,m,mx);/* 0.58.99 충전(반동 휴식) 기술 감점은 mscore로 이동 */if(m.n==="속임수"&&S(p,"atk")>=105)v*=.68;if(m.c==="p"&&S(p,"atk")>S(p,"spa")+20)v*=1.12;if(m.c==="s"&&S(p,"spa")>S(p,"atk")+20)v*=1.12;if(m.t==="바위"&&(p.type||[]).includes("바위"))v*=1.06;if(m.t==="악"&&(p.type||[]).includes("악"))v*=1.06;return v};const _dm0=ls.filter(m=>m.c!=="x").sort((a,b)=>atkScore(b)-atkScore(a)),_bm=out.map(n=>MV[n]).find(m=>m&&fxOf(m)==="b"),_bt=_bm?_bm.fx.split(",").slice(1).map(t=>t.slice(0,3)):[],_pc=_bt.includes("spa")&&!_bt.includes("atk")?"s":_bt.includes("atk")&&!_bt.includes("spa")?"p":null,_dmp=_pc?_dm0.filter(m=>m.c===_pc):_dm0,dm=_dmp.length>=2?_dmp:_dm0;/* 강화기와 같은 계열 공격기만 선택(후보 2개 미만이면 전체) *//* 0.58.95 커버리지 선택: 1번 기술은 최고 점수(주로 자속), 이후 슬롯은 "이미 고른 기술 타입으로 못 때리는 상대 타입"을 새로 커버하는 기술에 가산점을 준다. 예) 윈디는 불꽃 기술이 물·바위·불꽃·드래곤에 막히므로 와일드볼트·인파이트 등을 챙긴다. */
 {const cov=ts=>TYPES.reduce((z,d)=>z+Math.min(2,Math.max(0,...ts.map(a=>typeMultiplier(a,[d])))),0),have=()=>out.filter(n=>MV[n]&&MV[n].c!=="x").map(n=>MV[n].t);
@@ -4429,7 +4478,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  // 0.60.04 유쾌마운틴: 정답형 더블 전술보다 포켓몬 고유의 전투 개성을 우선한다.
  // 팀 공용 지원기 배정이나 순풍·트릭룸 강제 배치는 하지 않는다.
  const doubleRoles={},doublePairs=[];
- const fx=(m)=>m&&(m.n==="토치카"?"prot":String(m.fx||"").split(",")[0]), poolOf=p=>L(p);
+ const fx=(m)=>m&&(PPX_PERSONAL_GUARDS.has(m.n)?"prot":String(m.fx||"").split(",")[0]), poolOf=p=>L(p);
  // 팀 평균 속도에 맞춰 속도 조절기를 한 명만 지정하고, 가능한 보조 전술도 한 명만 연결한다.
  const doubleAssignments={};
  const avgTeamSpeed=ps.reduce((z,p)=>z+S(p,"spe"),0)/Math.max(1,ps.length);
@@ -4480,8 +4529,8 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   }
   /* 0.67.160: 역할 세트(ROLE_SETS) — 팀 배정(순풍·트릭룸 담당)과 리그 상대를 보고 실전 세트 하나를 통째로 고른다.
      구애·조끼처럼 변화기를 막는 도구를 바꿀 수 없으면 세트가 성립하지 않으므로 일반 코칭으로 넘긴다. */
-  if(roleSetsFor(p)&&!blocksAutoStatus(p)){
-   const plan=roleSetPlan(p,ps,new Set(poolOf(p).filter(m=>usableInPlan(p,m)).map(m=>m.n)),{club:c,assigned:doubleAssignments[p.id]||null,tailwindBy:doubleRoles.tailwind||null,trickRoomBy:doubleRoles.trick_room||null,lgAvg});
+  if(roleSetsFor(p)&&(!blocksAutoStatus(p)||roleSetsFor(p).some(s=>s.attackOnly))){
+   const plan=roleSetPlan(p,ps,new Set(poolOf(p).filter(m=>usableInPlan(p,m)).map(m=>m.n)),{club:c,assigned:doubleAssignments[p.id]||null,tailwindBy:doubleRoles.tailwind||null,trickRoomBy:doubleRoles.trick_room||null,lgAvg,attackOnly:blocksAutoStatus(p)});
    if(plan&&plan.moves.length>=4){
     p.moves=plan.moves.slice(0,4);p.coachSet={id:plan.set.id,name:plan.set.name,why:plan.why};
     p.moves.forEach(n=>{
@@ -4663,7 +4712,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   const supSlots=Math.max(isPranksterKlefki?3:0,isRedirector?3:0,Math.max(doubleAssignments[p.id]?1:0,Math.max(0,Math.min(3,baseSlots+coachSupSlots(c,st)+(hashStr(p.id+"|slot")%5===0?1:0)+(bulk(p)>=540?1:0)))))+(isAeg?1:0);/* 0.67.14: 내구 합계(HP+방어+특방) 540 이상(리그 상위 약 10%)이면 지원기 1칸 추가 */
   // 0.61.0 방어: 실전에서 가장 많이 쓰는 기술이므로 선봉(높은 확률)/후발(낮은 확률) 역할과 리그 목표 채용률에 따라 배정
   
-  {const protM=(+p.dex===748&&byName("토치카"))||byName("방어")||byName("판별");/* 0.67.136: 방어를 배우지 못하는 종은 판별을 대신 배정한다(기존에는 판별이 후보에 없어 100시즌 미사용) */if(protM&&!isAeg&&!itemBlocksSupport&&attacks.length>=2){const base=leadIds.has(p.id)?.80:.42,prob=_cClamp(base+.55*metaNeed("방어",MF),.04,.97);
+  {const protM=(+p.dex===748&&byName("토치카"))||byName("니들가드")||byName("방어")||byName("판별");/* 0.67.161: 니들가드는 방어 + 접촉 반격이라 배울 수 있으면 방어보다 우선 *//* 0.67.136: 방어를 배우지 못하는 종은 판별을 대신 배정한다(기존에는 판별이 후보에 없어 100시즌 미사용) */if(protM&&!isAeg&&!itemBlocksSupport&&attacks.length>=2){const base=leadIds.has(p.id)?.80:.42,prob=_cClamp(base+.55*metaNeed("방어",MF),.04,.97);
    /* 0.67.141: 방어는 지원기 슬롯을 소비한다. 이전 판은 supSlots와 무관하게 배정돼, 다른 지원기(속이기·날따름·분노가루·도우미)보다
       항상 먼저 자리를 차지했다(실측 방어 66.9% vs 목표 57.2%, 정작 속이기 42%·날따름 43%·분노가루 25%). 슬롯이 남을 때만 넣는다. */
    if(hashStr(p.id+"|prot|"+(state.season||0))%1000/1000<prob&&supN()<Math.max(1,supSlots))addSup({m:protM})}}
@@ -4886,6 +4935,11 @@ function coachBrief(c,sn){const before=new Map(c.players.map(p=>[p.id,new Set(p.
   const mv=p.moves||[];
   if(set.id==="press_wall")adv.push(name+"의 바디프레스는 공격 대신 방어 능력치로 피해를 계산합니다. 철벽으로 방어를 올릴수록 내구와 화력이 함께 오릅니다.");
   if(mv.includes("날개쉬기"))adv.push(name+"의 날개쉬기는 HP를 절반 회복합니다.");
+  if(mv.includes("광합성"))adv.push(name+"의 광합성은 평소 HP를 절반, 쾌청에서 2/3 회복하지만 비·모래바람·눈에서는 1/4만 회복합니다.");
+  if(mv.includes("씨뿌리기"))adv.push(name+"의 씨뿌리기는 매 턴 상대 HP를 1/8씩 흡수합니다. 풀 타입에게는 통하지 않습니다.");
+  if(mv.includes("니들가드"))adv.push(name+"의 니들가드는 방어처럼 그 턴의 공격을 막고, 접촉 공격을 한 상대에게 최대 HP의 1/8 피해를 줍니다. 연속 사용하면 실패하기 쉽습니다.");
+  if(set.id==="assault_vest")adv.push(name+"는 돌격조끼를 들면 특수방어가 1.5배가 되지만 변화기를 쓸 수 없어 공격기 4개로 구성합니다.");
+  if(p.ability==="방탄"&&+p.dex===652)adv.push(name+"의 방탄은 섀도볼·기합구슬·오물폭탄·에너지볼·전자포 같은 구슬·폭탄 기술을 받지 않습니다.");
   if(mv.includes("순풍"))adv.push(name+"의 순풍은 4턴(사용 턴 포함) 동안 아군 스피드를 2배로 만듭니다. 트릭룸 아래에서는 빨라진 아군이 오히려 늦게 움직입니다.");
   if(mv.includes("도발"))adv.push(name+"의 도발은 상대의 변화기(트릭룸·순풍·능력 상승 등)를 몇 턴 동안 막습니다.");
   if((p.lockedMoves||[]).length)adv.push(name+"의 수동 고정 기술을 유지했습니다. 변경하려면 기술 도감에서 자동 배치로 되돌리세요.");
@@ -5538,7 +5592,7 @@ if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"
   if(m.n==="비축하기"){if(_lay>=3)continue;score+=_lay>=2?12:_lay>=1?20:(hpr>.65?38:18)}
   else if(m.n==="꿀꺽"){if(!_lay)continue;score+=(_lay>=3?78:_lay===2?58:36)*(1+(1-hpr)*.9)}
   else if(m.n==="토해내기"){if(!_lay)continue;score+=_lay>=3?98:_lay===2?92:76}
-  else score+=20}if(f==="transform"){const z=foes.find(d=>d.hpNow>0&&!d.semiInvuln);if(z&&!u._imposterUsed){score=95;tTarget=z}}if(["hazard","seed","b","t","wx","tn","ctr","baton","yawn","attract","substitute"].includes(f)&&getStrongAtk())continue;/* 0.67.140: 봉인은 상대가 아는 기술과 겹치는 기술이 없으면 실패하고, 이미 걸려 있으면 다시 걸 이유가 없으므로 후보에서 제외한다. */if(f==="imprison"){const _mine0=new Set((u.moves||[]).filter(n=>n&&n!=="봉인")),_faced0=new Set(foes.flatMap(d=>(d.moves||[])));if(u._imp||![..._mine0].some(n=>_faced0.has(n)))continue}/* 0.67.138: 도발(AI 가치 60 안팎)은 상황에 따라 강공격보다 낫다. 강공격이 있어도 상대 전개·회복을 끊는 도발은 선택지를 남긴다. */if(f==="stalk")continue;if(f==="substitute"&&(u.subHP>0||u.hpNow<=Math.floor(u.stats.hp/4)))continue;/*0.58.59 FIX-2 보조기 중복/무의미 사용 차단*/if((f==="rf"||f==="ls")&&sd[f])continue;if(f==="tw"&&(sd.tw||env.tr))continue;if(f==="tr"&&env.tr&&currentEdge>=.38)continue;/* 트릭룸 반복 사용 방지: 지금 켜도 우리 쪽 선공 비율이 높아(normalEdge>=.55) 득이 없으면 켜지 않는다. 팀 성향·역할 가산점만으로 켰다가 다음 턴 해제하는 왕복을 막는다. */if(f==="tr"&&!env.tr&&globalThis.PPL_BATTLE_AI.trickRoomSetupBlocked({trickRoomActive:!!env.tr,upcomingEdge,setterKoThreat:protThreat(u,foes,env).ko}))continue;if(f==="fm"&&(sd.fm||!ally||ally.hpNow<=0||env._swapU===ally||allyUsesProtect(u,ally,foes,env)))continue;if(f==="hh"&&(env._hhProbe||allyWontAttack(u,ally,foes,env)||(wideGuardLikely(foes)&&allyChoice&&allyChoice.m&&allyChoice.m.a&&!PROTECT_PIERCE_MOVES.has(allyChoice.m.n))))continue;if(f==="hh"&&!(ally&&ally.hpNow>0&&allyChoice&&allyChoice.v>(ownChoice&&ownChoice.v||0)&&supportActsBefore(u,m,ally,foes,env)&&allyActsAfterHit(u,ally,foes,env)))continue;if(f==="prot"||(f==="pplx"&&m.n==="토치카")){if(palaQuickFirst(u,env,foes))continue;/* 쓸 수 있는 퀵턴이 있으면 방어 대신 교체를 우선한다. */if(u.prot2)continue;if(u.hpNow<=residualEst(u,env))continue;/* 0.67.30 화상·독 피해로 이번 턴에 어차피 쓰러지면 방어는 무의미 */if(u._perish>0)continue;/* 0.67.18 멸망 카운트 중 방어 금지 */const _pt=protThreat(u,foes,env);bunkerThreat=m.n==="토치카"&&getFoeCh().some(c=>c.m&&c.m.c!=="x"&&CONTACT_MOVES.has(c.m.n)&&(c.m.a||c.t===u)&&statusCandidates("psn").includes(c._d));if(!_pt.ko&&!_pt.stall&&!bunkerThreat)continue;/* 큰 피해가 확정 사망급이 아니고 공격으로 충분한 피해를 줄 수 있으면 방어 대신 공격한다. */if(!bunkerThreat&&!_pt.stall&&_pt.inc<u.hpNow*.92&&ownChoice&&ownChoice.m&&ownChoice.v>=Math.max(16,_pt.inc*.6))continue;if(TAC.protSkip(u,foes,ally,env,_pt,allyChoice,bunkerThreat))continue}if(f==="wg"&&!getFoeCh().some(c=>c.m.a))continue;if(f==="qg"&&!getFoeCh().some(c=>c.m.pr>0))continue;if(f==="rest"&&(hpr>=.5||u.ail==="slp"||FIELD_UPROAR||(!abilitySuppressed(u,env)&&STATIMM[u.ability]==="slp")||(isGrounded(u)&&(env.terrain==="electric"||env.terrain==="misty"))))continue;if(f==="taunt"&&!foes.some(d=>!(d.taunt>0)))continue;if(imprisonedNames(u,foes).has(m.n))continue;/* 0.67.140 봉인된 기술은 선택 불가(이 함수는 chooseMove 밖의 지역 함수라 직접 조회) */if((f==="wx"||f==="tn")&&env._envMark&&env._envMark[u.s+f]===env.turn)continue;if(f==="wx"&&((WEATHER&&WEATHER.id===a[0])||moveEnvGain(u,env,"w",a[0])<1.4))continue;if(f==="tn"&&(env.terrain===a[0]||moveEnvGain(u,env,"f",a[0])<1.4))continue;if(f==="ctr"){const cat=a[0],hits=getFoeCh().filter(c=>c.m.c!=="x"&&(cat==="b"||c.m.c===cat)&&(c.t===u||c.m.a)&&(c.v||0)>=u.hpNow*.12&&(c.v||0)<u.hpNow*.9);if(!hits.length)continue}
+  else score+=20}if(f==="transform"){const z=foes.find(d=>d.hpNow>0&&!d.semiInvuln);if(z&&!u._imposterUsed){score=95;tTarget=z}}if(["hazard","seed","b","t","wx","tn","ctr","baton","yawn","attract","substitute"].includes(f)&&getStrongAtk())continue;/* 0.67.140: 봉인은 상대가 아는 기술과 겹치는 기술이 없으면 실패하고, 이미 걸려 있으면 다시 걸 이유가 없으므로 후보에서 제외한다. */if(f==="imprison"){const _mine0=new Set((u.moves||[]).filter(n=>n&&n!=="봉인")),_faced0=new Set(foes.flatMap(d=>(d.moves||[])));if(u._imp||![..._mine0].some(n=>_faced0.has(n)))continue}/* 0.67.138: 도발(AI 가치 60 안팎)은 상황에 따라 강공격보다 낫다. 강공격이 있어도 상대 전개·회복을 끊는 도발은 선택지를 남긴다. */if(f==="stalk")continue;if(f==="substitute"&&(u.subHP>0||u.hpNow<=Math.floor(u.stats.hp/4)))continue;/*0.58.59 FIX-2 보조기 중복/무의미 사용 차단*/if((f==="rf"||f==="ls")&&sd[f])continue;if(f==="tw"&&(sd.tw||env.tr))continue;if(f==="tr"&&env.tr&&currentEdge>=.38)continue;/* 트릭룸 반복 사용 방지: 지금 켜도 우리 쪽 선공 비율이 높아(normalEdge>=.55) 득이 없으면 켜지 않는다. 팀 성향·역할 가산점만으로 켰다가 다음 턴 해제하는 왕복을 막는다. */if(f==="tr"&&!env.tr&&globalThis.PPL_BATTLE_AI.trickRoomSetupBlocked({trickRoomActive:!!env.tr,upcomingEdge,setterKoThreat:protThreat(u,foes,env).ko}))continue;if(f==="fm"&&(sd.fm||!ally||ally.hpNow<=0||env._swapU===ally||allyUsesProtect(u,ally,foes,env)))continue;if(f==="hh"&&(env._hhProbe||allyWontAttack(u,ally,foes,env)||(wideGuardLikely(foes)&&allyChoice&&allyChoice.m&&allyChoice.m.a&&!PROTECT_PIERCE_MOVES.has(allyChoice.m.n))))continue;if(f==="hh"&&!(ally&&ally.hpNow>0&&allyChoice&&allyChoice.v>(ownChoice&&ownChoice.v||0)&&supportActsBefore(u,m,ally,foes,env)&&allyActsAfterHit(u,ally,foes,env)))continue;if(f==="prot"||(f==="pplx"&&PPX_PERSONAL_GUARDS.has(m.n))){if(palaQuickFirst(u,env,foes))continue;/* 쓸 수 있는 퀵턴이 있으면 방어 대신 교체를 우선한다. */if(u.prot2)continue;if(u.hpNow<=residualEst(u,env))continue;/* 0.67.30 화상·독 피해로 이번 턴에 어차피 쓰러지면 방어는 무의미 */if(u._perish>0)continue;/* 0.67.18 멸망 카운트 중 방어 금지 */const _pt=protThreat(u,foes,env);bunkerThreat=m.n==="토치카"&&getFoeCh().some(c=>c.m&&c.m.c!=="x"&&CONTACT_MOVES.has(c.m.n)&&(c.m.a||c.t===u)&&statusCandidates("psn").includes(c._d));/* 0.67.161: 니들가드는 접촉 공격자에게 1/8 반격이 붙는 방어. 접촉 공격이 우리에게 집중되거나(2명) 접촉 공격만으로 HP 35% 이상을 잃을 상황이면 토치카처럼 우대한다. */if(m.n==="니들가드"&&!bunkerThreat){const _cc=getFoeCh().filter(c=>c.m&&c.m.c!=="x"&&CONTACT_MOVES.has(c.m.n)&&(c.m.a||c.t===u));bunkerThreat=_cc.length>=2||_cc.reduce((z,c)=>z+(c.v||0),0)>=u.hpNow*.35}if(!_pt.ko&&!_pt.stall&&!bunkerThreat)continue;/* 큰 피해가 확정 사망급이 아니고 공격으로 충분한 피해를 줄 수 있으면 방어 대신 공격한다. */if(!bunkerThreat&&!_pt.stall&&_pt.inc<u.hpNow*.92&&ownChoice&&ownChoice.m&&ownChoice.v>=Math.max(16,_pt.inc*.6))continue;if(TAC.protSkip(u,foes,ally,env,_pt,allyChoice,bunkerThreat))continue}if(f==="wg"&&!getFoeCh().some(c=>c.m.a))continue;if(f==="qg"&&!getFoeCh().some(c=>c.m.pr>0))continue;if(f==="rest"&&(hpr>=.5||u.ail==="slp"||FIELD_UPROAR||(!abilitySuppressed(u,env)&&STATIMM[u.ability]==="slp")||(isGrounded(u)&&(env.terrain==="electric"||env.terrain==="misty"))))continue;if(f==="taunt"&&!foes.some(d=>!(d.taunt>0)))continue;if(imprisonedNames(u,foes).has(m.n))continue;/* 0.67.140 봉인된 기술은 선택 불가(이 함수는 chooseMove 밖의 지역 함수라 직접 조회) */if((f==="wx"||f==="tn")&&env._envMark&&env._envMark[u.s+f]===env.turn)continue;if(f==="wx"&&((WEATHER&&WEATHER.id===a[0])||moveEnvGain(u,env,"w",a[0])<1.4))continue;if(f==="tn"&&(env.terrain===a[0]||moveEnvGain(u,env,"f",a[0])<1.4))continue;if(f==="ctr"){const cat=a[0],hits=getFoeCh().filter(c=>c.m.c!=="x"&&(cat==="b"||c.m.c===cat)&&(c.t===u||c.m.a)&&(c.v||0)>=u.hpNow*.12&&(c.v||0)<u.hpNow*.9);if(!hits.length)continue}
   if(f==="baton"){const ps0=["atk","spa","spe","def","spd"].reduce((z,k)=>z+Math.max(0,u.st[k]||0),0);if(ps0<2||!pickReplacement(u,env))continue}
   if(f==="wish"&&(env.side[u.s].wish||![u,ally].filter(Boolean).some(x=>x.hpNow/x.stats.hp<.65)))continue;
   if(f==="encore"&&!foes.some(d=>!d.encore&&d.lastMove&&MV[d.lastMove]&&d.lastMove!=="앵콜"))continue;
@@ -5575,7 +5629,7 @@ if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"
   if((oppArch==="stall"||oppArch==="disruption")&&f==="b")score+=12;
   if(f==="hazard"){const kind=a[0],hz=env.hazards[1-u.s];if(kind==="rock"&&!hz.rock)score+=88;else if(kind==="spikes"&&hz.spikes<3)score+=58+hz.spikes*8;else if(kind==="toxic"&&hz.toxic<2)score+=hz.toxic?42:70;else if(kind==="web"&&!hz.web)score+=66;if(arch==="stall"||arch==="disruption")score+=10}
   else if(f==="clearhazard"){const own=env.hazards[u.s],ownCount=(own.rock?1:0)+own.spikes+own.toxic+(own.web?1:0);if(ownCount)score+=Math.min(110,55+ownCount*16);score-=defogNet(u.s,env).foe*10}
-  else if(f==="prot"||(f==="pplx"&&m.n==="토치카")){if(!u.prot2){const _pt=protThreat(u,foes,env);/* 우리 순풍으로 선공 우위가 남았고 공격이 가능하면, 급사 방지·상대 순풍 시간끌기가 아닌 방어로 턴을 버리지 않는다. */if(sd.tw>1&&!env.tr&&!env.side[1-u.s]?.tw&&normalEdge>=.5&&ownChoice&&ownChoice.m&&ownChoice.m.c!=="x"&&!_pt.ko&&!_pt.stall)continue;score+=(hpr<.25?105:hpr<.4?75:hpr<.58?35:0)+(_pt.ko?(hpr>=.5?62:30):0)+(_pt.stall?45:0)+(bunkerThreat?62:0)}}
+  else if(f==="prot"||(f==="pplx"&&PPX_PERSONAL_GUARDS.has(m.n))){if(!u.prot2){const _pt=protThreat(u,foes,env);/* 우리 순풍으로 선공 우위가 남았고 공격이 가능하면, 급사 방지·상대 순풍 시간끌기가 아닌 방어로 턴을 버리지 않는다. */if(sd.tw>1&&!env.tr&&!env.side[1-u.s]?.tw&&normalEdge>=.5&&ownChoice&&ownChoice.m&&ownChoice.m.c!=="x"&&!_pt.ko&&!_pt.stall)continue;score+=(hpr<.25?105:hpr<.4?75:hpr<.58?35:0)+(_pt.ko?(hpr>=.5?62:30):0)+(_pt.stall?45:0)+(bunkerThreat?62:0)}}
   else if(f==="hh"){if(ally&&!(allyChoice&&allyChoice.m&&chargesNow(ally,allyChoice.m))&&supportActsBefore(u,m,ally,foes,env)){const av=allyChoice?.v||0,ov=ownChoice?.v||0;score+=av>ov*1.12?82:av>ov?65:18}}
   else if(f==="fm"){if(ally&&!sd.fm){const bulk=u.stats.hp+u.stats.def+u.stats.spd,allyBulk=ally.stats.hp+ally.stats.def+ally.stats.spd;score+=bulk>=allyBulk?52:18}}
   else if(f==="tw"){
@@ -7524,7 +7578,11 @@ function acxScore(p,ab,pl,A,ctx,cur){
  /* 무화열매를 안전하게 먹을 수 있는 잠만보의 배북형은 먹보의 조기 발동을 함께 평가한다.
     공격 하락 성격은 무화열매에 혼란하므로 두꺼운지방과 자뭉열매를 유지하는 쪽이 낫다. */
  const snFit=+p.dex===143&&ab==="먹보"&&P.mv.some(m=>m.n==="배북")&&!spicyBerryDisliked(p)&&snorlaxThreats(p).unnerve<.3?32:0;
- const f=(ACX_FIT[ab]?ACX_FIT[ab](P):0)+snFit;
+ /* 0.67.161: 역할 세트 종(ROLE_SET_ABILITY)은 실전 표준 특성을 우대한다. 방탄이면 리그 상대가 구슬·폭탄 기술을
+    많이 쓸수록 더 우대(브리가론은 심록이 HP 1/3 이하에서만 발동해 내구형 세트에서 거의 의미가 없다). */
+ const rsa=typeof ROLE_SET_ABILITY!=="undefined"?ROLE_SET_ABILITY[+p.dex]:null;let rsFit=0;
+ if(rsa&&rsa.ab===ab){rsFit=16;if(ab==="방탄"){try{const fs=roleSetFoes(p);if(fs.length)rsFit+=Math.min(10,fs.filter(q=>(q.moves||[]).some(n=>BULLET_MOVES.has(n))).length/fs.length*25)}catch(e){}}}
+ const f=(ACX_FIT[ab]?ACX_FIT[ab](P):0)+snFit+rsFit;
  let def=0;try{const d0=PCA.defProfile(p.type||[],"").score,d1=PCA.defProfile(p.type||[],ab).score;def=acxClamp((d1-d0)*.35,-12,12)}catch(e){}
  const T=acxTeam(p,ab,pl,A,ctx),team=T.v*ctx.teamW;
  let st=0;const C=ctx.coach;if(ACX_ROLE_O.has(ab))st+=2.5*C.a;if(ACX_ROLE_D.has(ab))st-=2.5*C.a;if(ACX_ROLE_U.has(ab))st+=2.5*C.s;
