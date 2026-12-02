@@ -50,8 +50,8 @@ test("coach supScore penalizes low-accuracy sleep moves instead of ranking them 
 test("generic status-move AI branch weights sleep accuracy above 1.0 power", () => {
   /* statusPick의 일반 상태이상 분기: 수면기는 명중률을 1.2제곱으로 반영한다(다른 상태이상은 1제곱 그대로). */
   assert.match(app, /score\*=Math\.pow\(_ac,f==="slp"\?1\.2:1\)/);
-  /* 가루 계열 분기도 같은 규칙을 쓴다 — 이전 판은 명중 100이 아니면 일괄 0.82였다. */
-  assert.match(app, /const _pac=Math\.min\(1,Math\.max\(0,\(m\.q\|\|100\)\/100\)\);score\+=ailWeight\("slp",tgt\)\*Math\.pow\(_pac,1\.2\)\*\(_gog\?\.55:1\)/);
+  /* 가루 계열은 실전 명중 보정을 쓰고, 방진고글 등 면역 대상을 후보에서 제외한다. */
+  assert.match(app, /const _pac=Math\.min\(1,Math\.max\(0,hitChance\(u,m,tgt,env\)\/100\)\);score\+=ailWeight\("slp",tgt\)\*Math\.pow\(_pac,1\.2\)/);
   assert.doesNotMatch(app, /ailWeight\("slp",tgt\)\*\(m\.q>=100\?1:\.82\)/, "가루 수면기의 일괄 0.82 배율은 제거되어야 한다");
   /* 명중 100은 0.67.146과 동일(비율 1), 명중 55(노래하기)만 추가로 깎인다. */
   const ratio = acc => Math.pow(acc / 100, 1.2) / (acc / 100);
