@@ -4358,7 +4358,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    }
   }
   /* 아이템을 함께 재배정하지 않는 자동 코칭에서는 기존 구애·돌격조끼와 양립하는 기술만 고른다. */
-  const itemBlocksSupport=+p.dex===830&&!canReitem&&NOSTAT.has(p.item),noHelperPartner=+p.dex===830&&!ps.some(q=>q!==p&&!(q.inj>0)),candidates=poolOf(p).filter(m=>(!itemBlocksSupport||m.c!=="x")&&(!noHelperPartner||m.n!=="도우미")),byName=n=>candidates.find(m=>m.n===n),ab=ensureAbility(p).ability||"",_cv=coachFormOf(p)?{...p,stats:coachStatsOf(p)}:p,isAeg=p.dex===681,isPranksterKlefki=+p.dex===707&&ab==="짓궂은마음",st=styleOf(p),sig=sigFor(p);
+  const itemBlocksSupport=+p.dex===830&&!canReitem&&NOSTAT.has(p.item),noHelperPartner=+p.dex===830&&!ps.some(q=>q!==p&&!(q.inj>0)),candidates=poolOf(p).filter(m=>(!itemBlocksSupport||m.c!=="x")&&(!noHelperPartner||m.n!=="도우미")),byName=n=>candidates.find(m=>m.n===n),ab=ensureAbility(p).ability||"",_cv=coachFormOf(p)?{...p,stats:coachStatsOf(p)}:p,isAeg=+p.dex===681,isPranksterKlefki=+p.dex===707&&ab==="짓궂은마음",st=styleOf(p),sig=sigFor(p);
   const atk=S(p,"atk"),spa=S(p,"spa"),_ob=offBase(p),baseAtk=_ob.atk,baseSpa=_ob.spa;
   const physical=baseAtk>baseSpa||(baseAtk===baseSpa&&atk>=spa);
   const naturePhysical=p.nature?.up==="atk"||p.nature?.dn==="spa",natureSpecial=p.nature?.up==="spa"||p.nature?.dn==="atk";
@@ -4486,10 +4486,13 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   };
   const supports=candidates.filter(m=>m.c==="x").map(m=>({m,score:supScore(m)})).sort((a,b)=>b.score-a.score);
   const kindOf=m=>{const f=fx(m);return ["par","brn","slp","psn","frz","cnf","yawn","attract"].includes(f)?(coachMultiStatus(c)?f:"status"):(f==="wx"||f==="tn")?"env":f};
-  const chosen=[],kinds=new Set(),addMove=m=>{if(m&&!chosen.some(x=>x.n===m.n)&&chosen.length<4){chosen.push(m);return true}return false};
+  const chosen=[],kinds=new Set();
+  /* 코치가 prot로 분류하는 킹실드·방어·판별·토치카는 한 칸만 자동 배치한다. 와이드가드/퀵가드는 팀 보호라 별개다. */
+  const duplicatePersonalGuard=m=>!!m&&m.c==="x"&&fx(m)==="prot"&&chosen.some(x=>x.c==="x"&&fx(x)==="prot");
+  const addMove=m=>{if(m&&!duplicatePersonalGuard(m)&&!chosen.some(x=>x.n===m.n)&&chosen.length<4){chosen.push(m);return true}return false};
   const supN=()=>chosen.filter(m=>m.c==="x").length;
   const addSup=x=>{if(!x||!x.m)return false;const k=kindOf(x.m);if(kinds.has(k))return false;if(addMove(x.m)){kinds.add(k);return true}return false};
-  if(isAeg)addMove(byName("킹실드"));
+  if(isAeg)addSup({m:byName("킹실드")});
   /* 0.67.154: 실전 샘플 세트 — 정석 기술을 먼저 채우고, 남는 칸만 코치의 일반 로직에 맡긴다. */
   const sample=sampleSetFor(p)?samplePlan(p,ps,new Set(candidates.map(m=>m.n))):null;
   if(sample){sample.moves.forEach(n=>addMove(byName(n)));attacks.filter(x=>x.m.c==="p").forEach(x=>addMove(x.m));attacks.forEach(x=>addMove(x.m))}
@@ -4525,7 +4528,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  {const wallOk=!CHOICE.has(p.item)&&p.item!=="돌격조끼"&&(st==="tank"||st==="bulky"||bulk(p)>=300);
   if(wallOk&&!chosen.some(m=>["리플렉터","빛의장막","오로라베일"].includes(m.n))&&!hasWallOnTeam(c)){const wm2=supports.find(x=>WALL_MOVES.includes(x.m.n));if(wm2&&(supN()<Math.max(supSlots,1)||supN()===0))addSup(wm2)}}
   // 스타일에 따른 지원기 슬롯 채우기 (잠자기는 기상 수단이 없다면 잠꼬대와 2칸 세트로만 채용)
-  {const thr=st==="tank"?18:24;let guard=0;while(supN()<supSlots&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&x.score>=thr&&!kinds.has(kindOf(x.m))&&canPickSup(x));if(!next)break;addSup(next);if(fx(next.m)==="rest"&&!hasRestWake&&stalk)addSup({m:stalk})}}
+  {const thr=st==="tank"?18:24;let guard=0;while(supN()<supSlots&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&!duplicatePersonalGuard(x.m)&&x.score>=thr&&!kinds.has(kindOf(x.m))&&canPickSup(x));if(!next)break;addSup(next);if(fx(next.m)==="rest"&&!hasRestWake&&stalk)addSup({m:stalk})}}
   // 다른 전술 지원기를 모두 고른 뒤에도 내구형에게 지원기 슬롯이 2칸 이상 비어 있고 유지기가 전혀 없을 때만 잠자기+잠꼬대 세트를 보조로 고려
   if(rest&&stalk&&!CHOICE.has(p.item)&&p.item!=="돌격조끼"&&(MF.taken["잠자기"]||0)<1&&(st==="tank"||bulk(p)>=480)&&bulk(p)>=440&&(supSlots-supN())>=2&&chosen.length<=2&&!hasPassiveSustain&&!chosen.some(m=>m.n==="잠자기")){addSup({m:rest});addSup({m:stalk})}
   // 수면기는 강력한 기점 기술이므로 지원기 슬롯이 없는 공격형도 합법적으로 배울 수 있으면 1칸을 허용한다.
@@ -4573,7 +4576,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    if(!best)break;addMove(best.m);selectedAttacks.push(best.m);
   }
   // 남는 칸은 점수가 괜찮은 지원기로 (단독 잠자기·잠꼬대 제외)
-  {let guard=0;while(chosen.length<4&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&x.score>=16&&!["rest","stalk"].includes(fx(x.m)));if(!next)break;addMove(next.m)}}
+  {let guard=0;while(chosen.length<4&&guard++<6){const next=supports.find(x=>!chosen.some(m=>m.n===x.m.n)&&!duplicatePersonalGuard(x.m)&&x.score>=16&&!["rest","stalk"].includes(fx(x.m)));if(!next)break;addMove(next.m)}}
   // 공격기는 보통 최소 2개, 백솜모카 같은 전용 지원형은 1개를 보장한다.
   {let guard=0;while(chosen.filter(m=>m.c!=="x").length<(isPranksterKlefki?1:Math.min(elder?1:2,attacks.length))&&guard++<4){const curTypes=chosen.filter(m=>m.c!=="x").map(m=>m.t),next=attacks.find(x=>!chosen.some(m=>m.n===x.m.n)&&!curTypes.includes(x.m.t)&&!SELFDESTRUCT.has(x.m.n)&&(x.m.n==="자이로볼"||coachMovePower(p,x.m)>=50))||attacks.find(x=>!chosen.some(m=>m.n===x.m.n));if(!next)break;if(chosen.length>=4){const idx=chosen.map(m=>m.c==="x"&&m.n!=="킹실드").lastIndexOf(true);if(idx<0)break;const [removed]=chosen.splice(idx,1);if(removed.n==="잠꼬대"&&!hasRestWake){const ri=chosen.findIndex(m=>m.n==="잠자기");if(ri>=0)chosen.splice(ri,1)}else if(removed.n==="잠자기"){const si=chosen.findIndex(m=>m.n==="잠꼬대");if(si>=0)chosen.splice(si,1)}}chosen.push(next.m)}}
   /* 0.60.19: 같은 타입 공격기는 2개까지만 — 그래도 빈 칸이 남을 때만 남은 공격기로 채운다 */
