@@ -277,5 +277,23 @@ globalThis.PPL_BATTLE_AI = Object.freeze({
       pokemon[key] = retained;
     }
     return changed;
+  },
+  /* 앵콜로 묶인 방어/가드 기술이 이번 턴 공격을 막을 확률(0~1).
+     - 방어 계열(prot)에 묶임: 연속 방어(prot2)면 이번 턴 실패하므로 0, 아니면 1.
+       관통 기술(페인트 등)은 호출 쪽에서 제외한다.
+     - 와이드가드(wg)에 묶임: 범위기만 1, 단일 대상은 0(단일 대상은 와이드가드를 뚫는다).
+     - 퀵가드(qg)에 묶임: 우선도 기술만 1.
+     앵콜이 없으면 0을 반환한다. 일반적인 "방어를 쓸지도 모른다"는 예측은 하지 않는다.
+     과잉 할인으로 AI가 공격을 포기하는 것을 막기 위함이다. */
+  protectBlockChance(target, moveDex, { spread = false, priority = 0 } = {}) {
+    if (!target?.encore || target.encore.t <= 0 || !moveDex) return 0;
+    const locked = moveDex[target.encore.n];
+    if (!locked) return 0;
+    const fx = String(locked.fx || "").split(",")[0];
+    const isProtect = fx === "prot" || locked.n === "토치카";
+    if (isProtect) return target.prot2 ? 0 : 1;
+    if (fx === "wg") return spread ? 1 : 0;
+    if (fx === "qg") return Number(priority) > 0 ? 1 : 0;
+    return 0;
   }
 });
