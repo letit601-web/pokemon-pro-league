@@ -4,6 +4,11 @@
 */
 const SAVE_KEY="pokemon_pro_league_020";
 const SAVE_BACKUP_KEY="pokemon_pro_league_020_autosave_backup";
+/* 가져오기 직후 초기화 저장이 교체 전 백업을 다시 덮지 않게 한다. */
+const IMPORT_MARKER="pokemon_pro_league_import_pending";
+let preserveImportedBackup=false;
+for(const kind of ["sessionStorage","localStorage"])try{const s=window[kind];if(s&&s.getItem(IMPORT_MARKER)==="1"){preserveImportedBackup=true;s.removeItem(IMPORT_MARKER)}}catch(e){}
+if(preserveImportedBackup){const done=()=>{preserveImportedBackup=false};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",done,{once:true});else setTimeout(done,0)}
 const AUTO_SAVE_KEY="pokemon_pro_league_autosave_enabled";
 let autoSaveEnabled=true;try{autoSaveEnabled=localStorage.getItem(AUTO_SAVE_KEY)!=="false"}catch(e){}
 const LEGACY_SAVE_KEY="pokemon_pro_league_016";
@@ -663,7 +668,7 @@ const SAVEZ=(()=>{
 })();
 
 function ensureV18(data){data=SAVEZ.unpack(data);const oldVersion=Number(data.schemaVersion)||10;const zeroBased=Number(data.season)===0||(Array.isArray(data.completed)&&data.completed.some(s=>s&&Number(s.season)===0));data=ensureV17(data);if(data&&Array.isArray(data.clubs))data.clubs.forEach(c=>(c.players||[]).forEach(p=>{if(+p.dex===132){p.learned=["변신"];p.moves=["변신"]}}));if(oldVersion<18&&zeroBased){const bumpSeasonFields=(obj)=>{if(!obj||typeof obj!=="object")return;if(Array.isArray(obj)){obj.forEach(bumpSeasonFields);return}Object.entries(obj).forEach(([k,v])=>{if((k==="season"||k==="lastSeason")&&Number.isFinite(v))obj[k]=v+1;else if(v&&typeof v==="object")bumpSeasonFields(v)})};bumpSeasonFields(data)}data.schemaVersion=18;if(data&&Array.isArray(data.clubs))data.clubs.forEach(c=>coachOf(c));return data}
-function save(force=false){if(!force&&!autoSaveEnabled){$('saveState').textContent='● 자동저장 OFF · 수동 저장 필요';return false}try{const serialized=SAVEZ.pack(state),key=SAVE_KEY,bak=SAVE_BACKUP_KEY;const previous=localStorage.getItem(key);if(previous&&previous!==serialized){try{const parsed=JSON.parse(previous);if(validSaveShape(parsed))localStorage.setItem(bak,previous)}catch(backupError){console.warn('Previous save was not a valid backup candidate',backupError)}}localStorage.setItem(key,serialized);$('saveState').textContent=autoSaveEnabled?'● 저장 완료':'● 수동 저장 완료 · 자동저장 OFF';return true}catch(e){$('saveState').textContent='● 저장 실패 · 공간 확인';console.error('Save failed',e);return false}}
+function save(force=false){if(window.__pplImportReload)return false;if(!force&&!autoSaveEnabled){$('saveState').textContent='● 자동저장 OFF · 수동 저장 필요';return false}try{const serialized=SAVEZ.pack(state),key=SAVE_KEY,bak=SAVE_BACKUP_KEY;const previous=localStorage.getItem(key);if(!preserveImportedBackup&&previous&&previous!==serialized){try{const parsed=JSON.parse(previous);if(validSaveShape(parsed))localStorage.setItem(bak,previous)}catch(backupError){console.warn('Previous save was not a valid backup candidate',backupError)}}localStorage.setItem(key,serialized);$('saveState').textContent=autoSaveEnabled?'● 저장 완료':'● 수동 저장 완료 · 자동저장 OFF';return true}catch(e){$('saveState').textContent='● 저장 실패 · 공간 확인';console.error('Save failed',e);return false}}
 function setAutoSaveEnabled(on){autoSaveEnabled=!!on;try{localStorage.setItem(AUTO_SAVE_KEY,autoSaveEnabled?"true":"false")}catch(e){console.warn("Auto-save preference could not be stored",e)}const toggle=$("autoSaveToggle");if(toggle)toggle.checked=autoSaveEnabled;if(autoSaveEnabled)save(true);else $("saveState").textContent="● 자동저장 OFF · 수동 저장 필요"}
 function load(){
  const keys=[SAVE_KEY,SAVE_BACKUP_KEY]; // 0.58.59: 시즌 번호를 1부터 시작하도록 기존 세이브 기록도 일괄 보정
@@ -6369,7 +6374,7 @@ function renderMoveBook(){
  $("mbQ").oninput=e=>{MB_UI.q=e.target.value;MB_UI.limit=50;$("mbBody").innerHTML=mbBodyHtml()};
  $("mbBody").onclick=e=>{const h=e.target.closest("th[data-k]");if(h){const k=h.dataset.k;if(MB_UI.sort===k)MB_UI.dir*=-1;else{MB_UI.sort=k;MB_UI.dir=k==="n"||k==="t"||k==="c"?1:-1}$("mbBody").innerHTML=mbBodyHtml();return}if(e.target.closest("#mbMore")){MB_UI.limit+=50;$("mbBody").innerHTML=mbBodyHtml()}}}
 /* 0.67.135: 기술 통계 JSON 내보내기·가져오기(합치기) — 다른 기기/저장본의 통계를 합쳐 비교할 수 있다 */
-function exportMoveBook(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(moveBookRec())],{type:"application/json"}));a.download="move_book_season"+state.season+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportMoveBook(){window.PPL_SAVE_FILE(new Blob([JSON.stringify(moveBookRec())],{type:"application/json"}),"move_book_season"+state.season+".json")}
 function importMoveBook(ev){const f=ev.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t),OM=globalThis.PPL_OFFICIAL_META;if(!OM||!OM.isValidBook(o))throw 0;if(!confirm("가져온 기술 통계를 현재 기록에 합칠까요?"))return;OM.mergeBook(moveBookRec(),o);save();renderMoveBook()}).catch(()=>alert("올바른 기술 통계 파일이 아닙니다.")).finally(()=>ev.target.value="")}
 function renderRecords(){
  const players=state.clubs.flatMap(c=>c.players.map(p=>({...p,clubName:c.name,region:c.region})));
@@ -9222,7 +9227,7 @@ function showPokemonMoves(dex){
  const head=`<tr>${P?"<th>고정</th>":""}<th>기술</th><th>타입</th><th>분류</th><th>위력</th><th>습득 방식</th></tr>`;
  const body=rows.map(([name,methods])=>{
   const m=MV[name],on=have.has(name),acc=P?moveAccessFor(P,name):null,dis=blocked||(!on&&acc&&!acc.ok);
-  const ck=P?`<td class="mv-ck"><input type="checkbox" data-mv-ck="${esc(name)}"${on?" checked":""}${dis?" disabled":""} title="${esc(blocked?"고정할 수 없는 포켓몬":on?"체크를 해제하면 이 기술을 뺍니다":acc.ok?"체크하면 이 기술을 고정합니다":acc.why)}" aria-label="${esc(name)} 고정"></td>`:"";
+  const ck=P?`<td class="mv-ck"><label class="mv-check"><input type="checkbox" data-mv-ck="${esc(name)}"${on?" checked":""}${dis?" disabled":""} title="${esc(blocked?"고정할 수 없는 포켓몬":on?"체크를 해제하면 이 기술을 뺍니다":acc.ok?"체크하면 이 기술을 고정합니다":acc.why)}" aria-label="${esc(name)} 고정"></label></td>`:"";
   const why=P&&!on&&acc&&!acc.ok?` <small class="muted">${esc(acc.why)}</small>`:"";
   return `<tr class="${on?"mv-on":""}">${ck}<td>${PPL_MOVEINFO.link(name)}</td><td>${esc(m.t||"-")}</td><td>${m.c==="p"?"물리":m.c==="s"?"특수":"변화"}</td><td>${m.c==="x"?"-":(m.p||0)||"-"}</td><td>${[...methods].sort((a,b)=>a.localeCompare(b,"ko")).map(x=>`<span class="move-method">${esc(x)}</span>`).join("")}${why}</td></tr>`}).join("");
  detail.innerHTML=`<h3>${esc(o.name)} <small>· ${o.type.map(esc).join("/")} · 도감 #${o.id}</small></h3>${editor}<p class="muted">등록 기술 ${rows.length}개 · 습득 방식별로 표시${P?" · 체크된 기술이 현재 배치입니다":""}</p>${rows.length?`<div style="overflow-x:auto"><table class="move-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="move-empty">이 포켓몬에 연결된 기술 데이터가 없습니다.</div>`}`;
@@ -9232,11 +9237,34 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-move-dex]"
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.closest)return;const ck=t.closest("[data-mv-ck]");if(ck){toggleMoveLock(ck.dataset.mvCk,ck.checked);return}if(t.id==="moveEditSel"){moveEditPid=t.value;showPokemonMoves(moveSearchDex)}});
 document.addEventListener("click",e=>{const r=e.target&&e.target.closest&&e.target.closest("[data-mv-reset]");if(r)resetMoveLock()});
 function render(){ $("seasonNo").textContent=state.season;$("seasonCount").textContent=state.completed.length;$("seasonTitle").textContent="시즌 "+state.season;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));["clubs","counsel","season","history","goat","records","legends","allstar","chistory","analysis","moves"].forEach(id=>$(id).hidden=id!==tab);if(tab==="clubs")renderClubs();if(tab==="season")renderSeason();if(tab==="history")renderHistory();if(tab==="goat")renderGOAT();if(tab==="records")renderRecords();if(tab==="legends")renderLegends();if(tab==="counsel")renderCounsel();if(tab==="allstar")renderAllStar();if(tab==="chistory")renderClubHistory();if(tab==="analysis")renderAnalysis();if(tab==="moves")renderMoveSearch()}
-function backup(){const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="pokemon-pro-league-018-backup.json";a.click();URL.revokeObjectURL(url)}
+function backup(){window.PPL_SAVE_FILE(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),"pokemon-pro-league-018-backup.json")}
 function restoreAutoBackup(){try{const raw=localStorage.getItem(SAVE_BACKUP_KEY);if(!raw){alert("복구 가능한 자동 백업이 없습니다.");return}const data=JSON.parse(raw);if(!validSaveShape(data))throw Error("자동 백업 데이터가 손상되었습니다.");if(!confirm("직전 자동 저장본으로 현재 리그를 되돌릴까요? 현재 진행 상황은 대체됩니다."))return;state=ensureV18(data);fixRosters();reconcilePokemonXP();checkHallOfFame(Math.max(0,(state.completed||[]).length-1));save(true);render();alert("직전 자동 저장본을 복구했습니다.")}catch(e){alert("자동 백업 복구 실패: "+e.message)}}
 function restoreBackup(ev){const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!validSaveShape(data))throw Error("유효한 리그 백업이 아닙니다.");if(!confirm("현재 리그를 백업 데이터로 교체할까요?")){ev.target.value="";return}state=ensureV18(data);fixRosters();reconcilePokemonXP();checkHallOfFame(Math.max(0,(state.completed||[]).length-1));save(true);render();alert("복원했습니다.")}catch(e){alert("복원 실패: "+e.message)}ev.target.value=""};reader.readAsText(file)}
 function newLeague(){if(!confirm("현재 리그의 모든 진행 상황을 초기화하고 완전히 새로운 리그를 시작할까요? 이 작업은 되돌릴 수 없습니다. 먼저 JSON 백업을 권장합니다."))return;state=starterState();save();tab="clubs";render()}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render()}));
 PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();
-function exportSave(){save(true);const t=localStorage.getItem(SAVE_KEY);if(!t){alert("저장된 리그가 없습니다.");return}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));a.download="pokemon_pro_league_season"+state.season+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function importSave(ev){const f=ev.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!validSaveShape(o))throw 0;if(!confirm("현재 리그를 덮어쓰고 시즌 "+o.season+" 세이브를 불러올까요?"))return;localStorage.setItem(SAVE_BACKUP_KEY,localStorage.getItem(SAVE_KEY)||t);localStorage.setItem(SAVE_KEY,t);location.reload()}).catch(()=>alert("올바른 리그 세이브 파일이 아닙니다.")).finally(()=>ev.target.value="")}
+function exportSave(){
+ let t=null;
+ if(save(true))try{t=localStorage.getItem(SAVE_KEY)}catch(e){console.warn("Saved league could not be read",e)}
+ /* 저장 공간이 부족해도 이전 저장본이 아니라 현재 진행 상황을 내보낸다. */
+ if(!t)try{t=SAVEZ.pack(state)}catch(e){console.error("League export failed",e)}
+ if(!t){alert("현재 리그를 내보내지 못했습니다.");return}
+ window.PPL_SAVE_FILE(new Blob([t],{type:"application/json"}),"pokemon_pro_league_season"+state.season+".json")
+}
+function importSave(ev){
+ const f=ev.target.files[0];if(!f)return;
+ return f.text().then(t=>{
+  const o=JSON.parse(t);if(!validSaveShape(o))throw 0;
+  if(!confirm("현재 리그를 덮어쓰고 시즌 "+o.season+" 세이브를 불러올까요?"))return;
+  if(window.__noPersist){alert("이 브라우저에서는 저장 공간을 사용할 수 없어 파일을 가져올 수 없습니다. 저장을 허용한 뒤 다시 시도하세요.");return}
+  /* 자동저장이 꺼져 있어도 교체 직전의 현재 진행 상황을 백업한다. */
+  if(!save(true)){alert("현재 리그를 백업하지 못했습니다. 브라우저 저장 공간과 설정을 확인하세요.");return}
+  let markerStore=null;
+  for(const kind of ["sessionStorage","localStorage"])try{const s=window[kind];if(s){s.setItem(IMPORT_MARKER,"1");markerStore=s;break}}catch(e){}
+  if(!markerStore){alert("가져오기를 준비하지 못했습니다. 브라우저 저장 공간과 설정을 확인하세요.");return}
+  /* 새로고침 직전의 자동 저장이 가져온 파일을 이전 state로 덮지 않도록 한다. */
+  window.__pplImportReload=true;
+  try{localStorage.setItem(SAVE_BACKUP_KEY,localStorage.getItem(SAVE_KEY)||t);localStorage.setItem(SAVE_KEY,t);location.reload()}
+  catch(e){window.__pplImportReload=false;try{markerStore.removeItem(IMPORT_MARKER)}catch(_){}console.error("Save import failed",e);alert("파일을 저장하지 못했습니다. 브라우저 저장 공간과 설정을 확인하세요.")}
+ }).catch(()=>alert("올바른 리그 세이브 파일이 아닙니다.")).finally(()=>ev.target.value="")
+}
