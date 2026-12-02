@@ -6938,8 +6938,8 @@ const ACX_FIT={
  "프리즈스킨":P=>acxMF(P.att.filter(m=>m.t==="노말").length,5,2,-8),"페어리스킨":P=>acxMF(P.att.filter(m=>m.t==="노말").length,5,2,-8),"스카이스킨":P=>acxMF(P.att.filter(m=>m.t==="노말").length,5,2,-8),"일렉트릭스킨":P=>acxMF(P.att.filter(m=>m.t==="노말").length,5,2,-8),
  "변환자재":P=>P.types.size>=3?7:P.types.size===2?1:-5,"리베로":P=>P.types.size>=3?7:P.types.size===2?1:-5,
  "선파워":P=>P.side==="s"?5:-6,"자기과신":P=>P.side==="p"?4:P.side==="s"?-3:0,
- "독폭주":P=>P.item==="독구슬"?10:-6,"열폭주":P=>P.item==="화염구슬"?10:-6,"근성":P=>(P.side==="p"?2:-6)+(P.item==="화염구슬"||P.item==="독구슬"?8:-2),
- "속보":P=>(P.item==="독구슬"||P.item==="화염구슬")?6:-4,"포이즌힐":P=>P.item==="독구슬"?10:-4,
+ "독폭주":P=>P.item==="맹독구슬"?10:-6,"열폭주":P=>P.item==="화염구슬"?10:-6,"근성":P=>(P.side==="p"?2:-6)+(P.item==="화염구슬"||P.item==="맹독구슬"?8:-2),
+ "속보":P=>(P.item==="맹독구슬"||P.item==="화염구슬")?6:-4,"포이즌힐":P=>P.item==="맹독구슬"?10:-4,
  "힐링시프트":P=>acxMF(P.mv.filter(m=>ABX_HEAL.has(m.n)||DRAIN_MOVES[m.n]).length,6,2,-10),"질풍날개":P=>acxMF(P.att.filter(m=>m.t==="비행").length,6,2,-12),
  "짓궂은마음":P=>P.status.length>=2?8:P.status.length===1?2:-8,"균사의힘":P=>P.status.length>=2?5:-2,"시간벌기":P=>-4,
  "단순":P=>P.setup.length?6:-5,"심술꾸러기":P=>P.att.some(m=>m.fx&&/^b,.*-\d/.test(m.fx))?5:-2,
@@ -7333,7 +7333,9 @@ def("진화의휘석","생존","진화할 수 있는 종족의 방어·특수방
 def("맹독구슬","전술","턴이 끝날 때 자신이 맹독 상태가 된다",X=>{
  const ab=X.ab,why=[],warn=[];
  if(ab==="매직가드")return NA("매직가드는 상태이상 피해를 받지 않아 효과가 없음");
- let s=0;if(ab==="포이즌힐"){s=64;why.push("포이즌힐과 결합해 매 턴 HP 회복")}else if(ab==="독폭주"){s=58+.16*X.off;why.push("독 상태에서 물리 화력 ×1.5")}
+ /* 0.67.151: 포이즌힐은 매 턴 최대 HP 1/8(12.5%)을 회복하는 데다 다른 상태이상까지 막아 주는 실전 표준 콤보.
+   64점 고정값은 정규화(CAL)에서 메트로놈·반감 열매에 밀렸다. HP·내구가 클수록 회복 이득이 크므로 함께 반영한다. */
+ let s=0;if(ab==="포이즌힐"){s=78+.18*X.F.hp+.12*X.bulk+(X.M.heal.length?4:0);why.push("포이즌힐과 결합해 매 턴 최대 HP 1/8 회복 · 다른 상태이상 면역")}else if(ab==="독폭주"){s=58+.16*X.off;why.push("독 상태에서 물리 화력 ×1.5")}
  else if(ab==="근성"){s=56+.16*X.off;why.push("상태이상에서 공격 ×1.5")}else if(ab==="속보"){s=46+.16*X.F.spe;why.push("상태이상에서 스피드 ×2")}
  else return NA("상태이상을 이득으로 바꾸는 특성이 없음(매 턴 피해만 입음)");
  if(X.p.item&&X.p.item!=="맹독구슬")s-=8;warn.push("교체로 상태이상을 넘길 수 없고 벤치에서도 피해를 입음");return{s,why,warn};
@@ -7544,6 +7546,8 @@ function leagueThreats(){
 }
 function synergyAdj(it,X,why,warn){
  const tf=teamFacts(X.team),lt=leagueThreats();let adj=0;
+ /* 0.67.151: 상태이상 구슬은 그 상태이상을 이득으로 바꾸는 특성과 짝일 때만 실전 콤보가 된다. */
+ {const ORB_AB={"맹독구슬":["포이즌힐","독폭주","근성","속보"],"화염구슬":["열폭주","근성","속보"],"전기구슬":["근성","속보"]};const a=ORB_AB[it];if(a&&X.abImpl&&a.includes(X.ab)){adj+=12;why.push("특성 「"+X.ab+"」과의 표준 콤보")}}
  const rate=v=>lt.n?v/lt.n:0;
  if(it==="빛의점토"){
   if(tf.wallUsers){adj+=26+8*Math.min(tf.wallUsers,2);why.push("우리 팀이 벽 기술을 "+tf.wallUsers+"명 사용 — 지속 5턴→8턴")}
