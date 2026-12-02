@@ -10,7 +10,7 @@ import path from "node:path";
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: node scripts/generate-official-move-learners.mjs <showdown-data-dir>");
 const MOVES = {
-  "속이기": "fakeout", "기습": "suckerpunch", "사죄의마음": "kowtowcleave",
+  "속이기": "fakeout", "기습": "suckerpunch", "도각참": "kowtowcleave",
   "막말내뱉기": "snarl", "아쿠아제트": "aquajet", "문포스": "moonblast", "날따름": "followme", "분노가루": "ragepowder", "헤롱헤롱": "attract",
   "도발": "taunt", "와이드가드": "wideguard", "퀵가드": "quickguard", "잠자기": "rest", "잠꼬대": "sleeptalk", "대타출동": "substitute",
   "맹독": "toxic", "독가루": "poisonpowder", "앵콜": "encore", "카운터": "counter", "미러코트": "mirrorcoat", "메탈버스트": "metalburst",

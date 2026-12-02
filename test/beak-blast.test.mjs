@@ -426,7 +426,7 @@ test('루미나콜리전은 상대 특방을 두 단계 떨어뜨린다', () => 
   assert.ok(t.some(l => l.includes('이상해꽃의 특방이 크게 떨어졌다')), t.join(' | '));
 });
 
-/* 0.67.124: 사이코팽·깨트리기 벽 파괴, 깨트리기 팔데아 켄타로스 폼 타입. */
+/* 0.67.124: 사이코팽·레이징불 벽 파괴, 레이징불 팔데아 켄타로스 폼 타입. */
 function oneTurn(move, foeMoves, myName, myDex, myTypes, foeName, foeDex, foeTypes) {
   seed = 707;
   const save = engine.starterState();
@@ -460,9 +460,40 @@ test('사이코팽은 상대 진영의 벽을 부순다', () => {
   assert.ok(t.some(l => l.includes('벽이 부서졌다')), '벽 파괴 로그: ' + t.join(' | '));
 });
 
-test('깨트리기는 상대 진영의 벽을 부순다', () => {
-  const t = oneTurn('깨트리기', '리플렉터', '켄타로스 (팔데아폼·컴뱃종)', 11071, ['격투'], '이상해꽃', 3, ['풀', '독']);
+test('레이징불은 상대 진영의 벽을 부순다', () => {
+  const t = oneTurn('레이징불', '리플렉터', '켄타로스 (팔데아폼·컴뱃종)', 11071, ['격투'], '이상해꽃', 3, ['풀', '독']);
   assert.ok(t.some(l => l.includes('벽이 부서졌다')), t.join(' | '));
+});
+
+/* 0.67.152: 깨뜨리다(Brick Break)도 명중하면 피해 전에 벽을 부순다. 벽이 없으면 일반 공격이다. */
+test('깨뜨리다는 상대 진영의 벽을 부순다', () => {
+  const t = oneTurn('깨뜨리다', '리플렉터', '루카리오', 448, ['격투', '강철'], '이상해꽃', 3, ['풀', '독']);
+  assert.ok(t.some(l => l.includes('리플렉터')), '상대가 리플렉터를 써야 한다: ' + t.join(' | '));
+  assert.ok(t.some(l => l.includes('벽이 부서졌다')), '벽 파괴 로그: ' + t.join(' | '));
+});
+
+test('벽이 없는 상대에게 깨뜨리다는 일반 공격이다', () => {
+  const t = oneTurn('깨뜨리다', '에너지볼', '루카리오', 448, ['격투', '강철'], '이상해꽃', 3, ['풀', '독']);
+  assert.ok(!t.some(l => l.includes('벽이 부서졌다')), t.join(' | '));
+  assert.ok(t.some(l => l.includes('깨뜨리다')), '깨뜨리다가 사용돼야 한다: ' + t.join(' | '));
+});
+
+test('레이징불만 팔데아 켄타로스 전용기로 남고 깨트리기는 없다', () => {
+  assert.ok(engine.MV['레이징불'], '레이징불 기술 데이터가 있어야 한다');
+  assert.equal(engine.MV['깨트리기'], undefined, '가짜 이름 깨트리기는 등록되면 안 된다');
+  const appSource = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
+  assert.ok(!appSource.includes('깨트리기'), '앱 코드에 가짜 기술명이 남아 있으면 안 된다');
+  assert.ok(!appSource.includes('MOVES.push(_m)') || !/n:"레이징불"/.test(appSource), '레이징불을 중복 등록하면 안 된다');
+});
+
+/* 0.67.153: 도각참(Kowtow Cleave)의 공식 한국어명은 도각참이다. 중복 이름 '사죄의마음'은 만들지 않는다. */
+test('도각참만 있고 사죄의마음은 등록되지 않으며 대도각참이 배운다', () => {
+  assert.ok(engine.MV['도각참'], '도각참 기술 데이터가 있어야 한다');
+  assert.equal(engine.MV['사죄의마음'], undefined, '중복 이름 사죄의마음은 등록되면 안 된다');
+  assert.ok(!/n:"사죄의마음"/.test(app), '앱 코드에 사죄의마음 기술 정의가 남아 있으면 안 된다');
+  const L = engine.LEARN.get(983);
+  assert.ok(L && (L.lv.some(x => x[0] === '도각참') || L.tm.includes('도각참')), '대도각참(983)이 도각참을 배워야 한다');
+  assert.ok(!L.lv.some(x => x[0] === '사죄의마음') && !L.tm.includes('사죄의마음'));
 });
 
 test('벽이 없는 상대에게는 벽 파괴 로그가 없다', () => {
@@ -470,7 +501,7 @@ test('벽이 없는 상대에게는 벽 파괴 로그가 없다', () => {
   assert.ok(!t.some(l => l.includes('벽이 부서졌다')), t.join(' | '));
 });
 
-test('깨트리기는 팔데아 켄타로스 폼에 따라 위력 상성이 달라진다', () => {
+test('레이징불은 팔데아 켄타로스 폼에 따라 위력 상성이 달라진다', () => {
   // 롱스톤(바위/땅) 기준: 격투·물 = 굉장, 불꽃 = 별로
   const expected = [
     ['켄타로스 (팔데아폼·컴뱃종)', 11071, ['격투'], '굉장'],
@@ -478,18 +509,18 @@ test('깨트리기는 팔데아 켄타로스 폼에 따라 위력 상성이 달�
     ['켄타로스 (팔데아폼·워터종)', 11073, ['격투', '물'], '굉장'],
   ];
   for (const [nm, dex, types, want] of expected) {
-    const t = oneTurn('깨트리기', '변신', nm, dex, types, '롱스톤', 95, ['바위', '땅']);
+    const t = oneTurn('레이징불', '변신', nm, dex, types, '롱스톤', 95, ['바위', '땅']);
     const line = t.find(l => l.includes('롱스톤에게'));
     assert.ok(line, nm + ' 피해 로그 없음');
     assert.ok(line.includes(want), `${nm}: ${want} 기대, 실제: ${line}`);
   }
 });
 
-test('깨트리기는 팔데아 켄타로스 3폼이 모두 배운다', () => {
-  assert.ok(engine.MV['깨트리기'], '깨트리기 기술 데이터가 있어야 한다');
+test('레이징불은 팔데아 켄타로스 3폼이 모두 배운다', () => {
+  assert.ok(engine.MV['레이징불'], '레이징불 기술 데이터가 있어야 한다');
   for (const dex of [11071, 11072, 11073]) {
     const L = engine.LEARN.get(dex);
-    assert.ok(L && L.lv.some(x => x[0] === '깨트리기'), `dex ${dex} 학습 누락`);
+    assert.ok(L && L.lv.some(x => x[0] === '레이징불'), `dex ${dex} 학습 누락`);
   }
 });
 

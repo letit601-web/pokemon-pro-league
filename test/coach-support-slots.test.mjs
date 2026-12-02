@@ -111,9 +111,9 @@ test('판별은 방어와 같은 보호기 슬롯을 쓰지 않는다(방어 학
   assert.equal(share('판별'), 0, '판별은 보호기 슬롯으로 채용되면 안 된다');
 });
 
-test('원념의칼·페이탈클로·사죄의마음은 공식 습득 종이 학습표에 있다', () => {
+test('원념의칼·페이탈클로·도각참은 공식 습득 종이 학습표에 있다', () => {
   const owners = engine.moveOwners();
-  for (const n of ['원념의칼', '페이탈클로', '사죄의마음']) {
+  for (const n of ['원념의칼', '페이탈클로', '도각참']) {
     assert.ok(engine.MV[n], n + '이 MOVES에 없다');
     assert.ok((owners[n] || 0) >= 1, n + ' 습득 종이 0이다');
   }
