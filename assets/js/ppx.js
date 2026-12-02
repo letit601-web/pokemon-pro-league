@@ -136,7 +136,9 @@ function faintCheck(b,o){if(b.hpNow<=0){b.hpNow=0;if(o&&o.cause)b._faintCause=o.
 function recordDamage(b,real,o){const e=envNow();b.dmgTurn=e.turn;X(b).dmgAmt=(X(b).dmgAmt||0)+real;if(o&&o.source&&o.source!==b)b.lastDmgBy={src:o.source,dmg:real,turn:e.turn}}
 function applyBoostOne(b,k,d,src){
   k=BOOST_MAP[k]||k;if(!STAGE_KEYS.includes(k))return 0;
-  if(d<0){const before=b.st[k]||0;lowerStage(b,k,d,src||b,LOG,envNow());return (b.st[k]||0)-before}
+  /* 자기 능력 변화는 단순·심술꾸러기와 실제 하락 여부를 공통 처리한다.
+     다른 포켓몬이 주는 상승은 기존 처리와 같이 하락 방지 특성에 막히지 않는다. */
+  if(d<0||!src||src===b){const before=b.st[k]||0;lowerStage(b,k,d,src||b,LOG,envNow());return (b.st[k]||0)-before}
   const old=b.st[k]||0;b.st[k]=clamp(old+d,-6,6);return b.st[k]-old;
 }
 const KO_STAT={atk:"공격",def:"방어",spa:"특수공격",spd:"특수방어",spe:"스피드",acc:"명중률",eva:"회피율"};
