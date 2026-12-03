@@ -7456,7 +7456,8 @@ const abxDmgMul=abxSafe(function(u,m,d,env,eff){
 /* 급소: 대운(+1단계), 무도한행동(독 상태 상대에게 반드시 급소), 스나이퍼는 calcDmg에서 2.25배 */
 /* 0.67.143: 크리티컬 단계별 확률은 1/24 · 1/8 · 1/2 · 1/2이 최대다(3단계에서도 50%를 넘지 않는다). 이전 판은 4번째 값이 1(100%)이었다. */
 /* 0.67.144: 초점렌즈(급소율 +1단계) — 도구 함수에만 있고 전투 계산에 반영되지 않았다. */
-const abxCritRate=(u,m)=>[1/24,1/8,1/2,1/2][Math.min(3,Math.max(0,(HIGH_CRIT_MOVES.has(m.n)?1:0)+(hasAbility(u,"대운")?1:0)+((u.item==="초점렌즈")?1:0)+PPX.critMod(u,m,null)))];
+const abxCritRate=(u,m)=>[1/24,1/8,1/2,1][Math.min(3,Math.max(0,(HIGH_CRIT_MOVES.has(m.n)?1:0)+(hasAbility(u,"대운")?1:0)+((u.item==="초점렌즈")?1:0)+PPX.critMod(u,m,null)))];
+/* 0.67.176: 급소 랭크 3단계는 본가 규칙대로 확정 급소(100%). */
 const abxAlwaysCrit=(u,d)=>!!d&&hasAbility(u,"무도한행동")&&d.ail==="psn";
 /* 능력치 배율 */
 function abxParadoxKey(u,e){
