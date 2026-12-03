@@ -153,3 +153,35 @@ test('기존 저장: 진화 전 개체는 정해져 있던 진화 모습의 개�
     assert.equal(p.name, last, engine.DEX.get(id).name);
   }
 });
+
+test('0.67.189 가라르 야돈: 야도란 진화·야도킹 진화 두 개체로 나뉜다', () => {
+  assert.deepEqual([...engine.basePool(8)].map(o => o.id).filter(id => [79, 11024, 11131, 11025, 11032].includes(id)).sort((a, b) => a - b), [11024, 11131]);
+  const want = { 11024: ['야돈 (가라르폼·야도란 진화)', '야도란 (가라르폼)'], 11131: ['야돈 (가라르폼·야도킹 진화)', '야도킹 (가라르폼)'] };
+  for (const [id, [name, to]] of Object.entries(want)) {
+    const o = engine.DEX.get(+id);
+    assert.equal(o.name, name);
+    assert.deepEqual([...o.b], [90, 65, 65, 40, 40, 15]);
+    assert.deepEqual([...o.type], ['에스퍼']);
+    for (let s = 1; s <= 10; s++) {
+      const p = evolve(+id, 8, s * 977777 + +id);
+      assert.deepEqual([...p.evolutionHistory].map(h => h.to), [to]);
+    }
+    seed = +id;
+    const save = engine.starterState(); engine.setState(save);
+    assert.equal(engine.ensureAbility(engine.makePlayer(engine.toSpec(o, 8), save.clubs[0], 5)).ability, '먹보');
+    assert.match(engine.pokemonSprite({ dex: +id, name }), /sprites\/10164\.webp/);
+    assert.equal(W[+id], 36);
+  }
+  const A = engine.learnsetForDex(11024), B = engine.learnsetForDex(11131);
+  assert.deepEqual(B.lv.map(x => x.join(':')).sort(), A.lv.map(x => x.join(':')).sort());
+  assert.deepEqual([...B.tm].sort(), [...A.tm].sort());
+  // 기존 저장: 야도킹으로 정해진 진화 전 가라르 야돈은 11131 로 옮긴다
+  seed = 31;
+  const save = engine.starterState(); engine.setState(save);
+  const club = save.clubs.find(c => +c.generation === 8);
+  const mk = to => { const p = engine.makePlayer(engine.toSpec(engine.DEX.get(11024), 8), club, 5); p.name = '야돈 (가라르폼)'; const k = engine.DEX.get(to); p.evoLine = [[k.id, k.name, [...k.type], 24, 1.25]]; club.players.push(p); return p; };
+  const king = mk(11032), bro = mk(11025);
+  engine.fixRosters();
+  assert.equal(king.dex, 11131); assert.equal(king.name, '야돈 (가라르폼·야도킹 진화)');
+  assert.equal(bro.dex, 11024); assert.equal(bro.name, '야돈 (가라르폼·야도란 진화)');
+});
