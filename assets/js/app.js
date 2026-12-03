@@ -4353,7 +4353,7 @@ const ROLE_SETS={
  227:[
   {id:"press_wall",name:"물리 견제·바디프레스형",needs:["바디프레스","철벽"],
    /* 순풍 담당이어도 넷째 칸에 순풍을 넣을 수 있으므로 감점하지 않는다. 물리 공격이 많은 리그일수록 우대. */
-   score:x=>50+(x.physical===null?0:(x.physical-.5)*100)+(x.mateSpeedControl?14:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
+   score:x=>58+(x.physical===null?0:(x.physical-.5)*58)+(x.mateSpeedControl?8:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
    moves:x=>{
     /* 넷째 칸: 팀에 스피드 조절이 없으면 순풍, 격투를 반감하는 상대(페어리·비행·에스퍼·독·벌레·고스트)가 많으면 아이언헤드, 아니면 방어 */
     const flex=x.wantsTailwind?"순풍":(x.share(q=>typeMultiplier("격투",q.type||[])<1)>=.35||x.share(q=>(q.type||[]).includes("페어리"))>=.2)?"아이언헤드":"방어";
@@ -4362,7 +4362,7 @@ const ROLE_SETS={
    items:()=>({primary:"울퉁불퉁멧",alt:"자뭉열매",third:"오랭열매",why:"철벽·바디프레스로 물리 공격을 받아내며 접촉 공격에 반동"}),
    match:mv=>mv.includes("바디프레스")&&mv.includes("철벽")},
   {id:"tailwind_support",name:"서포트·기점 마련형",needs:["순풍","도발"],
-   score:x=>50+(x.assigned==="순풍"?28:0)+(x.wantsTailwind&&x.assigned!=="순풍"?16:0)-(x.mateSpeedControl?70:0)+Math.min(14,x.foeSetup*1.2)+(x.bias("순풍")+x.bias("도발"))*.5,
+   score:x=>58+(x.assigned==="순풍"?18:0)+(x.wantsTailwind?Math.max(0,(x.mateSpeedRatio-.9)*30):0)-(x.mateSpeedControl?70:0)+Math.min(14,x.foeSetup*1.2)+(x.bias("순풍")+x.bias("도발"))*.5,
    moves:x=>{
     /* 동료가 트릭룸·순풍을 이미 가졌다면(바디프레스형이 성립하지 않아 이 세트로 온 경우) 순풍은 겹치거나 상쇄되므로 뺀다. */
     /* 공격 한 칸: 반동 없는 아이언헤드가 기본. 리그 상대에게 브레이브버드가 확실히 더 잘 들어갈 때만 바꾼다. */
@@ -4450,7 +4450,7 @@ const ROLE_SETS={
  405:[
   {id:"intimidate_support",name:"위협 서포터형",needs:["와일드볼트","바크아웃"],canAttackOnly:true,
    /* 기본 세트. 트릭룸 팀이면(느린 렌트라의 객기 화력이 더 살아나므로) 근성형에 양보하고, 수비적인 코치일수록 우대. */
-   score:x=>58-x.coachAggro*10-(x.trickRoom?28:0)+(x.physical===null?0:Math.abs(x.physical-.5)*16),
+   score:x=>64-x.coachAggro*8-(x.trickRoom?28:0)+(x.physical===null?0:Math.abs(x.physical-.5)*12),
    moves:x=>{
     /* 견제기: 와일드볼트(땅 무효·풀·드래곤·전기 반감)가 약한 상대를 메우는 쪽. 리그 상대마다 와일드볼트보다 더 들어가는 몫만 더한다.
        얼음엄니 — 땅·드래곤·비행·풀 / 깨물어부수기 — 고스트·에스퍼. 둘 다 이득이 없으면 위력이 높은 깨물어부수기. */
@@ -4469,7 +4469,7 @@ const ROLE_SETS={
    match:mv=>mv.includes("와일드볼트")&&mv.includes("바크아웃")},
   {id:"guts_orb",name:"근성 물리 어태커형",needs:["객기","와일드볼트","방어"],
    /* 트릭룸 팀(느린 렌트라가 먼저 때림)·순풍 동료가 있을 때, 공격적인 코치일수록 우대. */
-   score:x=>44+x.coachAggro*10+(x.trickRoom?34:x.mateSpeedControl?8:-22),
+   score:x=>34+x.coachAggro*6+(x.trickRoom?42:x.mateSpeedControl?8:-28),
    moves:x=>{
     /* 견제기: 객기(화상 시 140, 바위·강철 반감·고스트 무효)와 와일드볼트(땅 무효)가 모두 약한 상대를 메우는 쪽.
        얼음엄니 — 땅·드래곤·비행·풀 / 엄청난힘 — 바위·강철·악·얼음·노말(위력 120, 사용 후 공격·방어 하락 감안). */
@@ -4492,7 +4492,7 @@ const ROLE_SETS={
  823:[
   {id:"bulk_tailwind",name:"벌크업·순풍 하이브리드형",needs:["벌크업","날개쉬기"],
    /* 기본 세트. 순풍이 필요한 팀·물리 위주 리그(벌크업 방어 상승이 그대로 이득)일수록, 트릭룸 팀이면(순풍과 상쇄) 양보. */
-   score:x=>54+(x.wantsTailwind?8:0)+(x.assigned==="순풍"?6:0)-(x.trickRoom?22:0)+(x.physical===null?0:(x.physical-.5)*30)+x.coachAggro*6+x.bias("벌크업")*.5,
+   score:x=>54+(x.wantsTailwind?8:0)+(x.assigned==="순풍"?6:0)-(x.trickRoom?22:0)+(x.physical===null?0:(x.physical-.5)*12)+x.coachAggro*2+x.bias("벌크업")*.5,
    moves:x=>{
     const hit=corvHit(x);
     /* 스피드 칸: 동료가 이미 순풍·트릭룸을 들고 있으면 겹치거나 상쇄되므로 방어(상대 설치·랭크업이 많으면 도발). */
@@ -4505,7 +4505,7 @@ const ROLE_SETS={
    match:mv=>mv.includes("벌크업")&&!mv.includes("철벽")},
   {id:"press_fortress",name:"철벽·바디프레스 요새형",needs:["철벽","바디프레스","날개쉬기"],
    /* 물리 위주 리그일수록, 수비적인 코치·트릭룸 팀(느린 스피드가 이득이고 순풍이 필요 없음)일수록 우대. */
-   score:x=>46+(x.physical===null?0:(x.physical-.5)*80)-x.coachAggro*12+(x.trickRoom?18:0)-(x.assigned==="순풍"?10:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
+   score:x=>48+(x.physical===null?0:(x.physical-.5)*110)-x.coachAggro*6+(x.trickRoom?22:0)-(x.assigned==="순풍"?10:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
    moves:x=>{
     /* 넷째 칸: 리그 상대 30% 이상이 랭크업·트릭룸·설치기를 쓰면 도발, 아니면 2타 집중을 피하는 방어.
        팀이 아머까오에게 순풍을 맡겼으면(다른 스피드 조절 담당이 없음) 넷째 칸은 순풍. */
@@ -4519,7 +4519,7 @@ const ROLE_SETS={
    match:mv=>mv.includes("철벽")&&mv.includes("바디프레스")},
   {id:"eject_pivot",name:"유턴·탈출버튼 쿠션형",needs:["유턴","순풍"],
    /* 팀 순풍 담당이고 순풍의 덕을 볼 느린 에이스가 있을수록, 공격적인 코치일수록 우대. 동료가 이미 스피드를 조절하면 성립하지 않는다. */
-   score:x=>40+(x.assigned==="순풍"?10:0)+(x.wantsTailwind?6:0)-(x.mateSpeedControl?60:0)+x.coachAggro*10+Math.min(12,corvAces(x).length*5),
+   score:x=>44+(x.assigned==="순풍"?10:0)+(x.wantsTailwind?8:0)-(x.mateSpeedControl?60:0)+x.coachAggro*8+Math.min(16,corvAces(x).length*6),
    moves:x=>{
     const hit=corvHit(x),taunt=x.ok("도발")&&corvSetupShare(x)>=.2,aces=corvAces(x);
     return{list:["유턴","순풍",hit,taunt?"도발":"방어"],fallback:["방어","도발","아이언헤드","브레이브버드","날개쉬기"],
@@ -4580,7 +4580,7 @@ function fgFlexWhy(n,x){
 }
 /* 0.67.167: 실전에서 순풍 담당으로 쓰는 서포터 종 — 팀 순풍 담당을 고를 때 가산(빠른 어태커가 순풍 칸을 쓰지 않게).
    아머까오는 미러아머로 위협·능력 하락을 받지 않고 내구가 높아 순풍을 안정적으로 깐다. */
-const TW_SETTER_PREF={823:20};
+const TW_SETTER_PREF={823:35};
 /* 0.67.167: 아머까오 세트 보조 함수 */
 const CORV_POWDER=new Set(["버섯포자","수면가루","저리가루","독가루","분노가루","솜포자","여우비"]);
 const CORV_SETUP=new Set(["트릭룸","용의춤","칼춤","나쁜음모","명상","껍질깨기","벌크업","나비춤","배북","철벽","코스믹파워","스텔스록","독압정","압정뿌리기","끈적끈적네트","순풍","하품","길동무"]);
@@ -4642,7 +4642,7 @@ function roleSetContext(p,mates,legal,team){
  const badWeather=others.some(q=>["잔비","모래날림","눈퍼뜨리기"].includes(q.ability));
  /* 코치 성향: 공격적(+)·수비적(-) — 상대 정보가 부족할 때 공격형/막이형 세트를 가르는 기본 신호 */
  let coachAggro=0;try{coachAggro=team.club?(acxCoachCtx(team.club).a||0):0}catch(e){}
- return{p,ok,others,foes,share,bias,assigned,mateSpeedControl,wantsTailwind,trickRoom,badWeather,coachAggro,attackOnly:!!team.attackOnly,
+ return{p,ok,others,foes,share,bias,assigned,mateSpeedControl,wantsTailwind,mateSpeedRatio:mateSpeed/Math.max(1,lgAvg),trickRoom,badWeather,coachAggro,attackOnly:!!team.attackOnly,
   mateHazard:others.some(q=>(q.moves||[]).some(n=>MV[n]&&String(MV[n].fx||"").split(",")[0]==="hazard")),
   physical:attackers>=3?phys/Math.max(1e-9,phys+spec):null,foeSetup:foes.length?setup/foes.length*4:0};
 }
@@ -4752,7 +4752,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
     담당으로 삼고, 담당이 자리를 못 얻으면 다음 선수가 받는다. 어그로 담당과 사용 불가능한 변화기는 담당에서 제외한다.
     아이템을 함께 재배정할 때는 현재 아이템을 교체할 수 있다. 시그니처 수면기는 이 상한과 별개다. */
  const _sleepRows=ps.map(q=>{const sl=poolOf(q).filter(m=>fx(m)==="slp"&&assignmentAllowed(q,m));if(!sl.length)return null;const m=[...sl].sort((a,b)=>((b.q||0)-(a.q||0))||((b.p||0)-(a.p||0)))[0],qSig=sigFor(q).some(n=>sl.some(x=>x.n===n)),bias=coachAssignSup(c,q,m),dn=doubleAssignments[q.id],red=!!(dn&&MV[dn]&&fx(MV[dn])==="fm");return{id:q.id,bias,v:(m.q||0)*.5+S(q,"spe")*.12+(qSig?60:0)+bias*1.5-(red?200:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v),
-  sleepCap=_sleepRows.some(r=>r.bias>=12)?2:1,sleepOwners=new Set(_sleepRows.filter(r=>r.v>-100).slice(0,sleepCap).map(r=>r.id)),teamSleep={n:0};
+  sleepCap=_sleepRows.some(r=>r.bias>=12)?2:1,sleepOwners=new Set([..._sleepRows.filter(r=>r.sleepExempt&&r.v>-100).map(r=>r.id),..._sleepRows.filter(r=>!r.sleepExempt&&r.v>-100).slice(0,sleepCap).map(r=>r.id)]),teamSleep={n:0};
  const _order=[...ps].sort(()=>Math.random()-.5).sort((a,b)=>(sleepOwners.has(b.id)?1:0)-(sleepOwners.has(a.id)?1:0)).sort((a,b)=>coachOrder(a)-coachOrder(b));
  _order.forEach(p=>{
   /* 수동 고정은 전체 배치를 유지한다. 사용하지 않을 새 기술을 가르치지 않고 실제로 쓸 수 있는 역할만 집계한다. */
@@ -4849,7 +4849,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
   const hasRestWake=(()=>{const hasRain=ps.some(q=>WSET[ensureAbility(q).ability]==="rain"||moveCanUseOption(q,"비바라기",true));return ab==="탈피"||ab==="일찍기상"||(ab==="촉촉바디"&&hasRain)||p.item==="리샘열매"})();
   const hasPassiveSustain=candidates.some(x=>["heal","seed","strengthsap"].includes(fx(x)));
   /* 코치 지원 역할: 날따름·분노가루를 배정받은 어그로 담당, 그리고 탱커(wall) 역할 선수. 이 선수들은 수면기 강제 확보보다 회복·방어 틀을 우선한다. */
-  const isRedirector=!!(!isAeg&&!isPranksterKlefki&&doubleAssignments[p.id]&&MV[doubleAssignments[p.id]]&&fx(MV[doubleAssignments[p.id]])==="fm"),supportRole=isRedirector||roleTypes[p.id]==="wall",sleepOk=()=>!isRedirector&&teamSleep.n<sleepCap;
+  const isRedirector=!!(!isAeg&&!isPranksterKlefki&&doubleAssignments[p.id]&&MV[doubleAssignments[p.id]]&&fx(MV[doubleAssignments[p.id]])==="fm"),supportRole=isRedirector||roleTypes[p.id]==="wall",sleepOk=()=>!isRedirector&&(sleepOwners.has(p.id)||teamSleep.n<sleepCap);
   const supScore=m=>{
    const f=fx(m),b=bulk(p),sp=S(p,"spe"),n=m.n;let v=0;if(["hh","fm","wg","tw","tr"].includes(f)&&doubleAssignments[p.id]!==n)return 0;
    if(f==="heal")v+=Math.min(48,18+b*.075);
