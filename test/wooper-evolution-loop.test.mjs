@@ -71,7 +71,7 @@ for (const [gen, dex, to, name] of [[2, 194, 195, '누오'], [9, 11074, 11109, '
     assert.equal(+p.dex, to);
     assert.equal(p.evolutionHistory.length, 1);
     const target = E.DEX.get(to).b;
-    const expected = { hp: target[0] + 55, atk: target[1] + 35, def: target[2] + 35, spa: target[3] + 35, spd: target[4] + 35, spe: target[5] + 35 };
+    const expected = { hp: target[0], atk: target[1], def: target[2], spa: target[3], spd: target[4], spe: target[5] };
     for (const [stat, value] of Object.entries(expected)) {
       assert.equal(p.baseStats[stat], value, `${name}의 ${stat} 종족값이 실제 종족 데이터와 다르다`);
     }
