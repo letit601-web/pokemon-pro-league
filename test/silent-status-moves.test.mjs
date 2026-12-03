@@ -157,3 +157,28 @@ test('효과 문구: 블록·트집·아쿠아링 사용 시 결과가 로그에
     assert.ok(seen >= 1, mv + '를 한 번은 써야 검증된다');
   }
 });
+
+test('타르샷: 스피드 하락과 함께 타르 문구가 남고, 타르 상태의 상대가 받는 불꽃 피해가 2배가 된다', () => {
+  let checked = 0, fireChecked = 0;
+  for (const s of [3, 7, 11, 19]) {
+    const log = battle(s,
+      [player('h1', '시험자', ['타르샷', '몸통박치기'], { stats: [220, 60, 110, 60, 110, 150] }), player('h2', '파트너', ['화염방사'], { stats: [220, 90, 110, 90, 110, 20] })],
+      [player('a1', '상대A', ['몸통박치기'], { stats: [220, 60, 110, 60, 110, 80] }), player('a2', '상대B', ['몸통박치기'], { stats: [220, 60, 110, 60, 110, 80] })], 3);
+    const i = log.indexOf('시험자의 타르샷!');
+    if (i < 0) continue;
+    checked++;
+    const seg = log.slice(i + 1, i + 4);
+    assert.ok(seg.some(l => l.includes('타르를 뒤집어써 불에 타기 쉬워졌다')), '타르 문구: ' + log.join(' | '));
+    const tarred = seg.find(l => l.includes('타르를 뒤집어써')).split('은(는)')[0];
+    for (let k = i + 1; k < log.length - 1; k++) {
+      if (log[k - 1] === '파트너의 화염방사!' && log[k].startsWith(tarred + '에게 ') && /에게 \d+ 피해/.test(log[k])) {
+        fireChecked++;
+        assert.ok(log[k + 1].includes('타르 때문에 불꽃 피해가 2배'), '불꽃 2배 문구: ' + log.join(' | '));
+      }
+    }
+  }
+  assert.ok(checked >= 1, '타르샷을 쓰는 시나리오가 있어야 한다');
+  assert.ok(fireChecked >= 1, '타르 상태의 상대에게 불꽃 기술이 들어가는 장면이 있어야 한다');
+  const ppx = fs.readFileSync(path.join(root, 'assets/js/ppx.js'), 'utf8');
+  assert.ok(/VOL_ALWAYS_MSG=new Set\(\["tar_shot"/.test(ppx));
+});
