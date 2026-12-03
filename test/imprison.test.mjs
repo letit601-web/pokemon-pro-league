@@ -118,6 +118,19 @@ test('겹치지 않는 기술은 봉인 뒤에도 그대로 쓸 수 있다', () 
   assert.ok(lines(result).some(line => line.includes('물기')), text);
 });
 
+test('더 빠른 포켓몬이 먼저 봉인하면 같은 턴에 선택된 순풍도 실행되지 않는다', () => {
+  const result = battle(5,
+    player('imp-fast', 178, '네이티오', ['봉인', '순풍'], [350, 80, 80, 90, 90, 200], ['에스퍼', '비행'], '싱크로'),
+    player('imp-slow', 397, '찌르버드', ['순풍'], [300, 80, 70, 50, 60, 100], ['노말', '비행'], '위협'));
+  const text = lines(result).join(' | ');
+  const sealAt = lines(result).findIndex(line => line.includes('네이티오') && line.includes('봉인으로'));
+  const blockedAt = lines(result).findIndex(line => line.includes('찌르버드') && line.includes('봉인되어') && line.includes('순풍'));
+  const tailwindAt = lines(result).findIndex(line => line.includes('순풍이 불기 시작했다!'));
+  assert.ok(sealAt >= 0, text);
+  assert.ok(blockedAt > sealAt, text);
+  assert.ok(tailwindAt < 0 || tailwindAt > blockedAt, text);
+});
+
 test('봉인 상태는 기절한 상대를 막지 않고, 필드를 떠나면(휘발성 초기화) 해제된다', () => {
   const living = { id: 'f1', name: '블래키', hpNow: 300, stats: { hp: 300 }, moves: ['사이코키네시스'], _imp: { names: ['사이코키네시스', '방어'], t: 5 } };
   assert.deepEqual([...engine.imprisonedNames({}, [living])], ['사이코키네시스', '방어']);
