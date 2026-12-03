@@ -179,11 +179,11 @@ test('수면 전술 코치는 일반 수면 담당을 두 명까지 고려한다
   assert.ok(teamsWithTwo > 0, '수면 전술 코치의 두 번째 담당을 확인하지 못했다');
 });
 
-test('팬텀 최면술은 자동 배정하지 않고 라프라스 노래하기 예외는 유지한다', () => {
+test('팬텀 최면술과 라프라스 노래하기는 자동 배정하지 않는다', () => {
   const { save, club, players } = contextualClub([3, 45, 71, 94, 131, 123], 2, '웅');
   engine.coachBrief(club, save.season);
   assert.ok(!players.find(p => +p.dex === 94).moves.includes('최면술'), '팬텀에게 최면술을 자동 배정했다');
-  assert.ok(players.find(p => +p.dex === 131).moves.includes('노래하기'), '라프라스 노래하기 예외가 사라졌다');
+  assert.ok(!players.find(p => +p.dex === 131).moves.includes('노래하기'), '라프라스에게 노래하기를 자동 배정했다');
 });
 
 test('유도 담당 픽시는 날따름과 회복·방어를 함께 갖춘다', () => {
