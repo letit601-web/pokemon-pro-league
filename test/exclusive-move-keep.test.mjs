@@ -126,3 +126,26 @@ test('팔라핀은 퀵턴을 위해 제트펀치를 버리지 않는다(소스 �
   assert.ok(app.includes('const _ex=exclusiveMoves(p);let wi=-1,wp=Infinity;'),
     'ensurePalafinPivotMoves 가 고유기를 보호하지 않는다');
 });
+
+test('창파나이트는 스타어설트, 가로막구리는 블로킹을 항상 배치한다(같은 종족의 진화형 도감번호를 한 종족으로 센다)', () => {
+  const owners = engine.moveOwners();
+  assert.equal(owners['스타어설트'], 1, '스타어설트 보유종 ' + owners['스타어설트']);
+  assert.equal(owners['블로킹'], 1, '블로킹 보유종 ' + owners['블로킹']);
+  const missing = [];
+  let n = 0;
+  for (let s = 1; s <= 6; s++) {
+    const save = freshState(800 + s * 31);
+    for (const club of save.clubs) {
+      club.players = [865, 11102, 862, 11105].map(dex => engine.makePlayer(engine.toSpec(engine.DEX.get(dex), club.generation), club, 50));
+    }
+    for (const club of save.clubs) engine.coachBrief(club, 1);
+    for (const club of save.clubs) for (const p of club.players) {
+      const need = /창파나이트/.test(p.name) ? '스타어설트' : /가로막구리/.test(p.name) ? '블로킹' : null;
+      if (!need) continue;
+      n++;
+      if (!p.moves.includes(need)) missing.push(`${p.name}: ${p.moves.join(',')}`);
+    }
+  }
+  assert.ok(n >= 20, '검사한 선수가 너무 적다: ' + n);
+  assert.equal(missing.length, 0, '전용기가 빠졌다: ' + missing.slice(0, 5).join(' | '));
+});

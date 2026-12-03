@@ -3714,7 +3714,13 @@ function sigFor(p){
  if(_SIGMAP&&_SIGMVN!==Object.keys(MV).length)_SIGMAP=null;
  if(!_SIGMAP){_SIGMVN=Object.keys(MV).length;_SIGMAP=new Map();SIGNATURE_RAW.forEach(([ids,mv])=>{const names=mv.split(",").filter(n=>MV[n]);ids.forEach(id=>_SIGMAP.set(id,names))});const owners=moveOwners();LEARN.forEach((L,id)=>{const names=new Set(_SIGMAP.get(+id)||[]);new Set([...L.lv.map(x=>x[0]),...L.tm]).forEach(n=>{if(owners[n]===1)names.add(n)});if(names.size)_SIGMAP.set(+id,[...names])})}return _SIGMAP.get(+p.dex)||_SIGMAP.get(+(p.baseDex||p.dex))||[]}
 let _MO=null;
-function moveOwners(){if(_MO)return _MO;_MO={};LEARN.forEach(L=>{new Set([...L.lv.map(x=>x[0]),...L.tm]).forEach(n=>{_MO[n]=(_MO[n]||0)+1})});return _MO};/* 0.67.145: 고유기(한 종족만 배우는 기술) 유지.
+function moveOwners(){if(_MO)return _MO;_MO={};
+ /* 0.67.183: "○○ (가라르 진화형)"처럼 같은 종족을 다른 도감번호로 한 번 더 둔 항목(창파나이트 865/11102, 가로막구리 862/11105 …)은 한 종족으로 센다.
+    종전에는 두 번 세어 스타어설트·블로킹 같은 전용기가 고유기에서 빠지고 기술 배치에서 밀려났다. */
+ const byName=new Map();DEX.forEach((o,id)=>{if(o&&o.name&&!byName.has(o.name))byName.set(o.name,+id)});
+ const speciesKey=id=>{const o=DEX.get(+id),m=o&&/^(.+?) \([^)]*진화형\)$/.exec(o.name||"");return m&&byName.has(m[1])?byName.get(m[1]):+id};
+ const own={};LEARN.forEach((L,id)=>{const k=speciesKey(id);new Set([...L.lv.map(x=>x[0]),...L.tm]).forEach(n=>{(own[n]||(own[n]=new Set())).add(k)})});
+ for(const n in own)_MO[n]=own[n].size;return _MO};/* 0.67.145: 고유기(한 종족만 배우는 기술) 유지.
    기존 sigFor() 는 "그 종족의 추천 기술 목록"이라 지진·아이언헤드 같은 범용기가 섞여 있다.
    사용자 요청의 "고유기"는 moveOwners()===1 인 142종(무한다이빔·코어퍼니셔·제트펀치·트릭플라워·화염탄…)이다.
    · exclusiveMoves: 그 포켓몬이 배울 수 있는 고유기 목록
