@@ -315,6 +315,78 @@ function tryMove(env,u,s,m,foes,x,moveRec,log){
   return true;
 }
 
+/* 0.67.182: 효과는 걸렸는데 아무 문구도 남지 않는 변화기(페어리록·아쿠아링·블록·트릭 등)에 결과 문구를 붙인다.
+   기술 모듈이나 공용 처리(랭크 변화·상태이상·회복 등)가 이미 문구를 남겼다면 덧붙이지 않는다.
+   u=사용자, t=첫 대상, ts=효과가 들어간 대상 목록. */
+const josa=(w,a,b)=>{const c=String(w||"").charCodeAt(String(w||"").length-1);if(!(c>=0xAC00&&c<=0xD7A3))return a+"("+b+")";return (c-0xAC00)%28?a:b};
+const EUN=(w)=>w+josa(w,"은","는"),EUL=(w)=>w+josa(w,"을","를"),GWA=(w)=>w+josa(w,"과","와"),IGA=(w)=>w+josa(w,"이","가");
+const names=(ts)=>ts.map(x=>x.name).join("·");
+const GUARD_MSG=(u)=>EUN(u.name)+" 방어 태세에 들어갔다!";
+const STATUS_MSG={
+  "페어리록":()=>"페어리록! 다음 턴이 끝날 때까지 모든 포켓몬이 교체하거나 도망칠 수 없다!",
+  "트릭가드":(u)=>EUN(u.name)+" 트릭가드로 우리 편을 변화 기술로부터 지켰다!",
+  "해피타임":()=>"모두가 행복한 기분에 휩싸였다!",
+  "마룻바닥세워막기":(u)=>EUN(u.name)+" 마룻바닥을 세워 공격 기술을 막으려 한다!",
+  "아쿠아링":(u)=>EUN(u.name)+" 물의 베일을 몸에 둘렀다!",
+  "뿌리박기":(u)=>EUN(u.name)+" 뿌리를 내렸다!",
+  "기충전":(u)=>EUN(u.name)+" 기합을 넣었다! 급소에 맞히기 쉬워졌다!",
+  "예민해지기":(u)=>EUN(u.name)+" 신경을 곤두세웠다! 다음 공격이 반드시 급소에 맞는다!",
+  "원념":(u)=>EUN(u.name)+" 상대에게 원념을 품었다!",
+  "매직코트":(u)=>EUN(u.name)+" 매직코트로 몸을 감쌌다!",
+  "전자부유":(u)=>EUN(u.name)+" 전자력으로 떠올랐다!",
+  "버티기":(u)=>EUN(u.name)+" 버티기 태세에 들어갔다!",
+  "충전":(u)=>EUN(u.name)+" 전기를 모았다!",
+  "작아지기":(u)=>EUN(u.name)+" 몸을 작게 만들었다!",
+  "토치카":GUARD_MSG,"화염의수호":GUARD_MSG,"블로킹":GUARD_MSG,"스레드트랩":GUARD_MSG,"니들가드":GUARD_MSG,
+  "당신먼저":(u,t)=>EUN(t.name)+" "+u.name+"의 호의를 받아들였다! 바로 다음에 행동한다!",
+  "순서미루기":(u,t)=>t.name+"의 행동이 맨 뒤로 미뤄졌다!",
+  "송전":(u,t)=>t.name+"의 이번 턴 기술이 전기 타입이 되었다!",
+  "블록":(u,t)=>EUN(t.name)+" 더 이상 도망칠 수 없다!",
+  "검은눈빛":(u,t)=>EUN(t.name)+" 더 이상 도망칠 수 없다!",
+  "문어굳히기":(u,t)=>EUN(t.name)+" 문어굳히기에 걸려 도망칠 수 없다!",
+  "록온":(u,t)=>EUN(u.name)+" "+EUL(t.name)+" 조준했다!",
+  "마음의눈":(u,t)=>EUN(u.name)+" "+EUL(t.name)+" 꿰뚫어 보았다!",
+  "분진":(u,t)=>t.name+"에게 분진이 뿌려졌다! 불꽃 기술을 쓰면 폭발한다!",
+  "트집":(u,t)=>EUN(t.name)+" 트집을 잡혔다! 같은 기술을 연속으로 쓸 수 없다!",
+  "타르샷":(u,t)=>EUN(t.name)+" 불에 타기 쉬워졌다!",
+  "드래곤옐":(u,t)=>EUN(t.name)+" 드래곤옐로 기운이 났다! 급소에 맞히기 쉬워졌다!",
+  "부식가스":(u,t,ts)=>names(ts)+"의 도구가 부식되어 쓸 수 없게 되었다!",
+  "숲의저주":(u,t)=>t.name+"에게 풀 타입이 추가되었다!",
+  "핼러윈":(u,t)=>t.name+"에게 고스트 타입이 추가되었다!",
+  "마법가루":(u,t)=>EUN(t.name)+" 에스퍼 타입이 되었다!",
+  "미러타입":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 같은 타입("+(u.type||[]).join("/")+")이 되었다!",
+  "텍스처":(u)=>u.name+"의 타입이 "+(u.type||[]).join("/")+"(으)로 바뀌었다!",
+  "텍스처2":(u)=>u.name+"의 타입이 "+(u.type||[]).join("/")+"(으)로 바뀌었다!",
+  "가드스왑":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 방어·특수방어 랭크 변화를 바꿨다!",
+  "파워스왑":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 공격·특수공격 랭크 변화를 바꿨다!",
+  "하트스왑":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 모든 랭크 변화를 바꿨다!",
+  "스피드스왑":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 스피드를 바꿨다!",
+  "가드셰어":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 방어·특수방어를 나눠 가졌다!",
+  "파워셰어":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 공격·특수공격을 나눠 가졌다!",
+  "자기암시":(u,t)=>EUN(u.name)+" "+t.name+"의 랭크 변화를 그대로 따라 했다!",
+  "뒤집어엎기":(u,t)=>t.name+"의 랭크 변화가 뒤집혔다!",
+  "흑안개":()=>"모든 포켓몬의 랭크 변화가 원래대로 돌아왔다!",
+  "다과회":()=>"모두 함께 다과회를 즐겼다!",
+  "멸망의노래":()=>"멸망의노래를 들은 포켓몬은 3턴 뒤에 쓰러진다!",
+  "트릭":(u,t)=>EUN(u.name)+" "+GWA(t.name)+" 도구를 바꿨다!"+(u.item?" "+EUN(u.name)+" "+EUL(u.item)+" 받았다!":"")+(t.item?" "+EUN(t.name)+" "+EUL(t.item)+" 받았다!":""),
+  "손에손잡기":(u,t)=>GWA(u.name)+" "+EUN(t.name)+" 손을 잡았다!",
+  "고민씨":(u,t)=>t.name+"의 특성이 불면이 되었다!",
+  "심플빔":(u,t)=>t.name+"의 특성이 단순이 되었다!",
+  "동료만들기":(u,t)=>t.name+"의 특성이 "+IGA(t.ability||"?")+" 되었다!",
+  "역할":(u,t)=>EUN(u.name)+" "+t.name+"의 특성 "+EUL(u.ability||"?")+" 따라 했다!",
+  "사슬묶기":(u,t)=>t.name+"의 "+IGA(t.disabledMove||"기술")+" 봉쇄되었다!",
+  "지휘":(u,t)=>EUN(t.name)+" "+u.name+"의 지휘를 따랐다!",
+  "코트체인지":()=>"양쪽 진영의 효과가 서로 바뀌었다!",
+  "원한":(u,t)=>t.name+"의 "+(t.lastMove?t.lastMove+" ":"")+"PP가 줄었다!",
+  "아로마테라피":()=>"향기로운 냄새가 퍼져 우리 편의 상태이상이 나았다!",
+  "치료방울":()=>"방울 소리가 울려 퍼져 우리 편의 상태이상이 나았다!",
+  "흉내내기":(u,t)=>EUN(u.name)+" "+t.name+"의 기술을 흉내 내어 배웠다!",
+};
+function statusMsg(u,mv,ts){
+  const f=STATUS_MSG[mv.name];const t=ts[0]||u;
+  try{if(f)return f(u,t,ts)}catch(e){}
+  return mv.name+"의 효과가 나타났다!";
+}
 /* 변화기 실행(fx:"pplx") */
 function status(env,u,s,m,foes,ally,log,moveRec){
   begin(env,log);const E=env._px;const mv=E.flow&&E.flow.mv&&E.flow.mv.name===m.n?E.flow.mv:viewMove(m.n);const md=mv._module;E.curMove=mv;
@@ -324,11 +396,14 @@ function status(env,u,s,m,foes,ally,log,moveRec){
   const tr=resolveTargets(u,mv,m,foes,ally);let targets=tr.list;
   if(flow.redirect)targets=[flow.redirect];
   if(!targets.length){moveFail(u,moveRec);return}
-  let anyHit=false,anyApplied=false;const logStart=LOG.length;
-  for(const d of targets){if(d.hpNow<=0&&tr.kind!=="self")continue;const r=hitTargetStatus(env,u,d,mv,md,tr,m,log);if(r.hit)anyHit=true;if(r.applied)anyApplied=true}
-  if(!anyHit&&!anyApplied&&!(mv.target==="adjacentAlly"&&md&&md.hooks&&md.hooks.onTryMove&&!md.hooks.onHit&&!flow.failed&&targets.length)){u._curFail=true;if(moveRec)moveRec.misses++;if(LOG.length===logStart)msg("하지만 실패했다!")}
-  else if(!anyApplied&&!(mv.target==="adjacentAlly"&&md&&md.hooks&&md.hooks.onTryMove&&!md.hooks.onHit&&!flow.failed)&&(flow.failed||!(md&&md.hooks&&md.hooks.onHit))){if(LOG.length===logStart)msg("하지만 실패했다!");u._curFail=true}
-  else u._curFail=undefined;
+  let anyHit=false,anyApplied=false;const logStart=LOG.length,appliedTo=[];
+  for(const d of targets){if(d.hpNow<=0&&tr.kind!=="self")continue;const r=hitTargetStatus(env,u,d,mv,md,tr,m,log);if(r.hit)anyHit=true;if(r.applied){anyApplied=true;appliedTo.push(d)}}
+  /* 0.67.182: 손에손잡기처럼 효과 자체가 없는 아군 대상 기술만 성공으로 본다. 드래곤옐처럼 걸 상태가 있는 기술이 막히면 실패 문구를 낸다. */
+  const _noEffectAlly=mv.target==="adjacentAlly"&&md&&md.hooks&&md.hooks.onTryMove&&!md.hooks.onHit&&!md.hooks.onTryHit&&!mv.volatileStatus;
+  if(_noEffectAlly&&!anyApplied&&!flow.failed&&targets.length&&LOG.length===logStart)msg(statusMsg(u,mv,targets));
+  if(!anyHit&&!anyApplied&&!(_noEffectAlly&&!flow.failed&&targets.length)){u._curFail=true;if(moveRec)moveRec.misses++;if(LOG.length===logStart)msg("하지만 실패했다!")}
+  else if(!anyApplied&&!(_noEffectAlly&&!flow.failed)&&(flow.failed||!(md&&md.hooks&&md.hooks.onHit))){if(LOG.length===logStart)msg("하지만 실패했다!");u._curFail=true}
+  else{u._curFail=undefined;if(anyApplied&&LOG.length===logStart)msg(statusMsg(u,mv,appliedTo.length?appliedTo:targets))}
   if(anyHit&&mv.self&&!mv.self.chance)applySelf(u,mv.self);
   if(md&&md.hooks&&typeof md.hooks.onAfterMove==="function")call(md.hooks.onAfterMove,u,{move:mv,target:targets[0]},{},"move:"+m.n);
   if(u.hpNow>0)fire("onAfterMove",u,{move:mv,target:targets[0]});
@@ -784,7 +859,56 @@ function canTry(env,u,m,foes){
     return !failed;
   }catch(e){return true}
 }
-return {install,begin,has,tryMove,status,canTry,variant,fixed,hits,acc:accHook,hitGuard,blocked,capDmg,sleepOk,trapped,statusGuard,hit,afterMove,ignoresAbility,beforeMove,prio,weatherDamageMult,prepare,endTurn,clearUnit,onEnter:onEnterFull,battleStart,noteMove,statMul,incAcc,dmgMul,critMod,tie,faint:faintHook,
+/* 0.67.182: AI 사전 점검 2 — 이 변화기를 써도 '확실히 아무 일도 없는' 대상을 걸러 낸다.
+   이미 걸린 휘발성·진영·필드 효과, 같은 날씨/필드, 이미 걸린 상태이상, 가득 찬 HP, ±6 랭크, 모듈 onTryHit 실패.
+   반환: null(판단 불가/DB 기술 아님) 또는 효과가 남아 있는 대상 배열(빈 배열 = 써도 소용없음). */
+function viable(env,u,m,foes){
+  try{
+    if(!has(m.n))return null;
+    const mv=viewMove(m.n),md=mv&&mv._module;if(!mv)return null;
+    begin(env);const E=env._px;
+    const ally=act2(u.s).find(a=>a!==u&&a.hpNow>0)||null;
+    const t=mv.target||"normal";
+    const live=(foes||[]).filter(d=>d&&d.hpNow>0);
+    let cands;
+    if(t==="self"||t==="allySide")cands=[u];
+    else if(t==="adjacentAlly")cands=ally?[ally]:[];
+    else if(t==="adjacentAllyOrSelf")cands=ally?[ally,u]:[u];
+    else if(t==="allies")cands=[u].concat(ally?[ally]:[]);
+    else if(t==="foeSide")cands=live.slice(0,1);
+    else if(t==="all")cands=[u].concat(ally?[ally]:[],live);
+    else if(t==="allAdjacent")cands=live.concat(ally?[ally]:[]);
+    else cands=live;
+    const volOn=(b,key)=>{const def=condDef(key);if(def&&def.onRestart)return false;return Q.hasVolatile(b,key)};
+    const fieldDead=()=>{let n=0,d=0;
+      if(mv.pseudoWeather){n++;if(E.pseudo[mv.pseudoWeather])d++}
+      if(mv.sideCondition){n++;const side=t==="foeSide"?1-u.s:u.s;const nat=SIDE_COND_NATIVE[mv.sideCondition];if(E.side[side].cond[mv.sideCondition]||(nat&&env.side[side]&&env.side[side][nat[0]]>0))d++}
+      if(mv.weather){n++;const id=EN_WEATHER[mv.weather]||mv.weather;if(WEATHER&&WEATHER.id===id)d++}
+      if(mv.terrain){n++;if(env.terrain===mv.terrain)d++}
+      return {n,d}};
+    const fd=fieldDead();
+    const noop=(d)=>{
+      let n=fd.n,dead=fd.d;const self=t==="self"||t==="allySide";const tg=self?u:d;
+      if(!self&&md&&md.hooks&&typeof md.hooks.onTryHit==="function"){
+        const sFlow=E.flow,sCur=E.curMove,sLen=LOG.length;let r;
+        try{E.curMove=mv;E.flow={failed:false,redirect:null,mv};r=call(md.hooks.onTryHit,d,{source:u,move:mv},{},"move:"+m.n)}
+        finally{E.flow=sFlow;E.curMove=sCur;if(LOG.length>sLen)LOG.length=sLen}
+        if(r===false)return true;
+      }
+      if(mv.volatileStatus){n++;if(volOn(tg,mv.volatileStatus))dead++}
+      if(mv.status){n++;if(tg.ail)dead++}
+      if(mv.heal){n++;if(tg.hpNow>=tg.stats.hp)dead++}
+      if(mv.boosts){n++;const bt=mv.target==="self"?u:tg;if(Object.entries(mv.boosts).every(([k,v])=>{const c=(bt.st||{})[BOOST_MAP[k]||k]||0;return !v||(v>0?c>=6:c<=-6)}))dead++}
+      if(md&&md.hooks&&typeof md.hooks.onHit==="function")n++;
+      if(mv.forceSwitch||mv.selfSwitch)n++;
+      return n>0&&dead===n;
+    };
+    const out=cands.filter(d=>!noop(d));
+    if(mv.boosts&&t!=="self"&&out.length>1){const sum=b=>Object.entries(mv.boosts).reduce((z,[k,v])=>z+Math.sign(v)*((b.st||{})[BOOST_MAP[k]||k]||0),0);out.sort((a,b)=>sum(a)-sum(b))}
+    return out;
+  }catch(e){return null}
+}
+return {install,begin,has,tryMove,status,canTry,viable,variant,fixed,hits,acc:accHook,hitGuard,blocked,capDmg,sleepOk,trapped,statusGuard,hit,afterMove,ignoresAbility,beforeMove,prio,weatherDamageMult,prepare,endTurn,clearUnit,onEnter:onEnterFull,battleStart,noteMove,statMul,incAcc,dmgMul,critMod,tie,faint:faintHook,
   halt,critRoll,script,testSetup,takeSnap,ensureHelper,
   cfg:CFG,DB:()=>DB,Q,A,viewMove,mkCtx,call,handlers,condDef,COND,DISABLED,PRESENT:PPX_PRESENT,envPx,setVolatile,clearVolatile,
   _setLog:(l)=>{LOG=l},_setEnv:(e)=>{ENV=e}};

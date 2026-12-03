@@ -3911,7 +3911,7 @@
         source: "Bulbapedia/Showdown 일반 지식(9세대 기준, 기억 기반)",
         specVerified: false,
       },
-      hooks: { onTryMove(ctx) { return ctx.q.alliesOf(ctx.self).length > 0; }, onTryHit(ctx) { return !!ctx.target && !ctx.q.hasVolatile(ctx.target, 'focus_energy') && !ctx.q.hasVolatile(ctx.target, 'dragon_cheer'); } },
+      hooks: { onTryMove(ctx) { return ctx.q.alliesOf(ctx.self).length > 0; }, /* 0.67.182: onTryHit 의 ctx.self 가 대상이다(ctx.target 은 비어 있어 항상 실패하던 버그) */ onTryHit(ctx) { const t = ctx.target || ctx.self; return !!t && !ctx.q.hasVolatile(t, 'focus_energy') && !ctx.q.hasVolatile(t, 'dragon_cheer'); } },
       conditions: {
         dragon_cheer: { duration: 0, hooks: { modifyCritRatio(ctx) { return ctx.q.hasType(ctx.self, '드래곤') ? 2 : 1; } } },
       },
