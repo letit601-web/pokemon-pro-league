@@ -4110,7 +4110,7 @@ if(m.c==="p"&&!physical&&m.n!=="바디프레스")role-=8;if(m.c==="s"&&physical)
 function offBase(p){const hs=coachFormOf(p)?coachStatsOf(p):null;if(hs)return{atk:hs.atk,spa:hs.spa};const o=p&&p.evolutionHistory&&p.evolutionHistory.length?DEX.get(+p.dex):null;if(o&&o.b&&o.b[1]>0&&o.b[3]>0)return{atk:o.b[1]+35,spa:o.b[3]+35};return{atk:(p.baseStats&&p.baseStats.atk)||stat(p,"atk"),spa:(p.baseStats&&p.baseStats.spa)||stat(p,"spa")}}
 /* 0.67.57: 조건부 공격기는 위력만으로 고르지 않고, 팀의 실제 발동 지원을 확인한다. */
 function moveCanUseOption(q,n,potential=false){if(!q)return false;if((q.moves||[]).includes(n))return true;if(!potential)return false;if((q.learned||[]).includes(n)||(EGG.get(+q.dex)||[]).includes(n))return true;const L=learnsetForDex(+q.dex);return !!(L&&(L.tm.includes(n)||L.lv.some(x=>x[0]===n)))}
-function moveConditionFactor(p,m,potential=false){if(!p||!m)return 0;const n=m.n;if(n==="비장의무기")return 0;if(n==="트림")return /열매$/.test(String(p.item||""))? 0.45 : 0;const c=state.clubs.find(x=>x.id===p.clubId),team=[...(c?.players||[]).filter(q=>q&&q!==p),p];if(n==="아이언롤러"){const canSet=team.some(q=>{const ab=ensureAbility(q).ability||q.ability||"";return !!TSET[ab]||["일렉트릭필드","그래스필드","미스트필드","사이코필드"].some(x=>moveCanUseOption(q,x,potential))});return canSet ? 0.52 : 0}if(n==="힘껏펀치"){const setup=moveCanUseOption(p,"대타출동",potential)||team.some(q=>q!==p&&["날따름","분노가루"].some(x=>moveCanUseOption(q,x,potential)));return setup ? 0.38 : 0}return 1}
+function moveConditionFactor(p,m,potential=false){if(!p||!m)return 0;const n=m.n;if(n==="비장의무기")return 0;if(n==="트림")return /열매$/.test(String(p.item||""))||(potential&&[...(p.moves||[]),...(p.learned||[]),...(EGG.get(+p.dex)||[])].includes("볼가득넣기"))? 0.45 : 0;/* 0.67.177: 볼가득넣기를 배울 수 있으면 코칭 후보로는 트림을 남긴다(세트가 열매를 key 도구로 받는다). */const c=state.clubs.find(x=>x.id===p.clubId),team=[...(c?.players||[]).filter(q=>q&&q!==p),p];if(n==="아이언롤러"){const canSet=team.some(q=>{const ab=ensureAbility(q).ability||q.ability||"";return !!TSET[ab]||["일렉트릭필드","그래스필드","미스트필드","사이코필드"].some(x=>moveCanUseOption(q,x,potential))});return canSet ? 0.52 : 0}if(n==="힘껏펀치"){const setup=moveCanUseOption(p,"대타출동",potential)||team.some(q=>q!==p&&["날따름","분노가루"].some(x=>moveCanUseOption(q,x,potential)));return setup ? 0.38 : 0}return 1}
 function moveBerryConsumed(p){return /열매$/.test(String(p&&p._usedItem||""))}
 function equipBest(p){
  if(+p.dex===235)return sketchMoves(p);
@@ -4325,7 +4325,38 @@ function snorlaxItemPref(p){
 /* 0.67.161: 효과 DB(PPX)로 구현된 개인 보호기. 코치·전투 AI는 방어와 같은 보호기로 다룬다(종전에는 토치카만 예외 처리돼
    니들가드는 일반 변화기로 취급되어 코치 보호 칸·전투 방어 판단에 전혀 쓰이지 않았다). */
 const PPX_PERSONAL_GUARDS=new Set(["토치카","니들가드"]);
+/* 0.67.177: 꼴깍몬·꿀꺽몬 유전기(녹기·클리어스모그·저주·길동무·볼가득넣기)와 7세대 가르침 아픔나누기.
+   볼가득넣기는 PPX.install 때 기술표에 들어오므로 이름만 등록하고, 사용 가능 여부는 호출 시점의 MV로 거른다. */
+[316,317].forEach(id=>{const e=EGG.get(id)||[];["녹기","클리어스모그","저주","길동무","볼가득넣기","아픔나누기"].forEach(n=>{if(!e.includes(n))e.push(n)});EGG.set(id,e)});
 const ROLE_SETS={
+ /* 0.67.177 꿀꺽몬(317) — 독 단일·HP 100/방어 83/특방 83의 느린 내구형. 코치가 도우미/앵콜/섀도볼/오물웨이브 같은 밋밋한 구성만 줘
+    비축하기·맹독·바디프레스가 한 번도 나오지 않았다. 본가 더블 샘플: ① 방어·맹독·비축하기(녹기)·바디프레스 내구형
+    ② 하품·아픔나누기 견제형(불꽃펀치·냉동빔으로 특정 상대 찌르기) ③ 볼가득넣기·트림형. */
+ 317:[
+  {id:"stockpile_press",name:"방어·맹독·비축 바디프레스 내구형",needs:["방어","맹독","바디프레스"],
+   /* 기본 세트. 비축하기(방어·특방 +1)가 기본, 리그가 물리 위주면 녹기(방어 +2)가 바디프레스 화력까지 더 키운다. */
+   score:x=>56+(x.physical===null?0:(x.physical-.5)*10),
+   moves:x=>{const acid=x.ok("녹기")&&(x.physical!==null&&x.physical>=.62||!x.ok("비축하기")),up=acid?"녹기":"비축하기";
+    return{list:["방어","맹독",up,"바디프레스"],fallback:["비축하기","녹기","오물폭탄","하품"],
+     why:"방어로 버티며 맹독으로 내구형·어태커를 소모시키고, "+(acid?"물리 위주 리그라 녹기(방어 +2)로":"비축하기(방어·특방 +1, 최대 3번)로")+" 내구를 올린 만큼 바디프레스(방어로 계산) 화력이 오른다"}},
+   items:()=>({primary:"먹다남은음식",alt:"자뭉열매",third:"검은진흙",why:"매 턴 1/16 회복으로 방어·비축하기 턴을 버틴다(다른 동료가 가져가면 자뭉열매)"}),
+   match:mv=>mv.includes("바디프레스")&&(mv.includes("비축하기")||mv.includes("녹기"))&&!mv.includes("볼가득넣기")},
+  {id:"yawn_painsplit",name:"하품·아픔나누기 견제형",needs:["하품","아픔나누기","방어"],
+   /* 상대가 랭크업·순풍·트릭룸을 많이 들수록(하품으로 교체 강요) 우대, 수비적인 코치도 선호. */
+   score:x=>44+Math.min(16,x.foeSetup*5)-Math.min(0,x.coachAggro)*8,
+   moves:x=>{const iceW=x.share(q=>(q.type||[]).some(t=>["드래곤","땅","비행","풀"].includes(t))),fireW=x.share(q=>(q.type||[]).some(t=>["풀","강철","벌레","얼음"].includes(t)));
+    const cov=fireW>iceW&&x.ok("불꽃펀치")?"불꽃펀치":x.ok("냉동빔")?"냉동빔":"불꽃펀치";
+    return{list:["하품","아픔나누기","방어",cov],fallback:["맹독","오물폭탄","냉동빔","불꽃펀치"],
+     why:"하품으로 상대 교체를 강요하고 아픔나누기로 HP를 맞바꿔 버티며, "+(cov==="냉동빔"?"드래곤·땅·비행이 많은 리그라 냉동빔":"풀·강철이 많은 리그라 불꽃펀치")+"으로 특정 상대를 찌른다"}},
+   items:()=>({primary:"먹다남은음식",alt:"자뭉열매",third:"검은진흙",why:"아픔나누기와 함께 HP를 오래 유지"}),
+   match:mv=>mv.includes("하품")&&mv.includes("아픔나누기")},
+  {id:"cheeks_belch",name:"볼가득넣기·트림형",needs:["볼가득넣기","트림","바디프레스"],
+   /* 공격적인 코치(목호·미혜·채두 등)일수록 우대 — 기본형과 반반 정도: 볼가득넣기로 자뭉열매를 먹어(회복+방어 +2) 트림(위력 120)을 열고 바디프레스로 마무리. */
+   score:x=>36+Math.max(0,x.coachAggro)*50,
+   moves:()=>({list:["볼가득넣기","트림","바디프레스","방어"],fallback:["오물폭탄","맹독"],
+     why:"볼가득넣기로 자뭉열매를 먹어 HP 회복·방어 +2를 얻고, 열매를 먹었으니 트림(독 120)이 열리며 오른 방어로 바디프레스까지 쓴다"}),
+   items:()=>({primary:"자뭉열매",alt:"오랭열매",third:"먹다남은음식",key:"자뭉열매",why:"볼가득넣기로 먹을 열매가 없으면 볼가득넣기·트림 모두 실패"}),
+   match:mv=>mv.includes("볼가득넣기")&&mv.includes("트림")}],
  /* 0.67.169 태깅구르(945) — 독 단일·스피드 110·짓궂은마음. 코치가 베껴그리기/안다리걸기/유턴/더스트슈트 같은 어중간한 공격 세트를 줘
     더블에서 할 일이 없었다. 본가 더블 표준: ① 베껴그리기 서포트(게을킹 게으름 지우기·위협 복사) ② 짓궂은마음 도발·앵콜 유틸.
     둘 다 막말내뱉기(유전기)로 상대 공격·특공을 내리고 빠진다. */
@@ -4604,7 +4635,7 @@ function lxCoverGain(x,n,base,mul=1){
   return z+Math.max(0,v-have)*need},0);
 }
 /* 0.67.161: 역할 세트 종의 실전 표준 특성. 코치 특성 선택(acxScore)에서 우대한다. */
-const ROLE_SET_ABILITY={945:{ab:"짓궂은마음",why:"도발·앵콜·막말내뱉기가 선공 +1(악 타입에는 변화기가 통하지 않음)"},652:{ab:"방탄",why:"실전 표준 특성 — 구슬·폭탄 기술 무효"},424:{ab:"테크니션",why:"속이기·더블어택 위력 1.5배"},823:{ab:"미러아머",why:"위협·능력 하락을 상대에게 되돌림"},160:{ab:"우격다짐",why:"부가효과 기술 위력 ×1.3·그 기술은 생명의구슬 반동 없음"},
+const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려는 상대가 오히려 피해를 입음(더블 사용률 1위)"},945:{ab:"짓궂은마음",why:"도발·앵콜·막말내뱉기가 선공 +1(악 타입에는 변화기가 통하지 않음)"},652:{ab:"방탄",why:"실전 표준 특성 — 구슬·폭탄 기술 무효"},424:{ab:"테크니션",why:"속이기·더블어택 위력 1.5배"},823:{ab:"미러아머",why:"위협·능력 하락을 상대에게 되돌림"},160:{ab:"우격다짐",why:"부가효과 기술 위력 ×1.3·그 기술은 생명의구슬 반동 없음"},
  /* 0.67.164: 세트마다 특성이 다른 종은 bySet으로 둔다. fit은 코치 특성 선택에서의 가산점(근성은 기본 가치가 위협보다 낮아 크게). */
  405:{bySet:{intimidate_support:{ab:"위협",fit:16,why:"등장 시 상대 둘의 공격 1랭크 하락"},guts_orb:{ab:"근성",fit:40,why:"상태이상일 때 공격 1.5배·화상 공격 반감 무시"}}}};
 /* 역할 세트 종의 표준 특성 — 세트별 특성이면 지금 기술 배치가 어느 세트인지로 고른다. */
@@ -5923,7 +5954,9 @@ function statusPick(u,foes,ally,env){
   /* 0.67.169: 짓궂은마음 변화기는 악 타입에게 통하지 않으므로 단일 대상 방해기의 후보에서 악 타입을 뺀다. */
   const foes=_prank&&(GAG_FX.has(f)&&!(f==="t"&&m.a)||m.n==="베껴그리기")?_allFoes.filter(d=>!(d.type||[]).includes("악")):_allFoes;if(!foes.length)continue;let score=0,tTarget=null,bunkerThreat=false,orbProt=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
 if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"stockpile")||null):null;_lay=+((_d&&_d.layers)||0)}catch(e){_lay=0}
-  if(m.n==="비축하기"){if(_lay>=3)continue;score+=_lay>=2?12:_lay>=1?20:(hpr>.65?38:18)}
+  if(m.n==="비축하기"){if(_lay>=3)continue;score+=_lay>=2?12:_lay>=1?20:(hpr>.65?38:18);/* 0.67.177: 비축하기의 방어 상승은 바디프레스 화력이기도 하다 — 2번째까지 바디프레스 가치를 더한다. */if(_lay<2&&hpr>.55){const bp=bodyPressSetupWeight(u,foes,env);if(bp>0)score+=bp+10}}
+  /* 0.67.177: 볼가득넣기 — 지닌 열매를 먹고 방어 +2. 열매가 없으면 실패하고, 먹은 뒤에는 트림이 열린다. */
+  else if(m.n==="볼가득넣기"){if(!/열매$/.test(String(u.item||""))||moveBerryConsumed(u)||(u.st?.def||0)>=4)continue;score+=34+bodyPressSetupWeight(u,foes,env)+((u.moves||[]).includes("트림")?14:0)+(hpr<.6?10:0)}
   else if(m.n==="꿀꺽"){if(!_lay)continue;score+=(_lay>=3?78:_lay===2?58:36)*(1+(1-hpr)*.9)}
   else if(m.n==="토해내기"){if(!_lay)continue;score+=_lay>=3?98:_lay===2?92:76}
   /* 0.67.169: 베껴그리기 — 대상의 특성을 나와 아군이 얻었을 때의 순이득(게으름 해제·천하장사 복사 등)으로 평가. 이득이 없으면 쓰지 않는다. */
@@ -5983,7 +6016,7 @@ if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"
   }
   else if(f==="wg"||f==="qg"){/* 0.67.21 상대의 방어 가능성 반영: 방금 방어했으면(연속 불가) 공격 확정=1, 직전에 공격했고 방어기가 있으면 방어로 돌릴 수 있어 0.4 */const _hp=d=>(d.moves||[]).some(x=>MV[x]&&MV[x].fx&&MV[x].fx.split(",")[0]==="prot"&&ppLeft(d,x)>0),_w=d=>{if(!d)return 1;if(d.prot2)return 1;const lm=d.lastMove&&MV[d.lastMove];return(_hp(d)&&lm&&lm.c!=="x")?.4:1},n=getFoeCh().reduce((z,c)=>(f==="wg"?c.m.a:c.m.pr>0)?z+_w(c._d):z,0);if(n<.5)continue;score+=Math.min(98,50+n*22)}
   else if(f==="rest"){const rk=(hpr<.25?102:hpr<.4?84:62)+(u.ail?14:0);score+=rk*(foes.filter(d=>d&&d.hpNow>0).length>1?.7:1)}
-  else if(f==="purify"){const al=ally&&ally.hpNow>0&&ally.ail?ally:null;if(!al&&!u.ail)continue;score+=al?52:30}else if(f==="painsplit"){const z=foes.find(d=>d.hpNow>0);if(!z||z.hpNow<u.hpNow*1.4)continue;score+=Math.min(60,30+(z.hpNow-u.hpNow)/Math.max(1,u.stats.hp)*40)}else if(f==="soak"){const z=foes.find(d=>d.hpNow>0);if(!z||(z.type||[]).join()==="물")continue;score+=([...(z.type||[])].some(t=>["불꽃","땅","바위"].includes(t))?30:12)}else if(f==="memento"){const z=foes.find(d=>d.hpNow>0);if(!z||u.hpNow>u.stats.hp*.35)continue;score+=48}else if(f==="destbond"){score+=u.hpNow<u.stats.hp*.6?58:32}else if(f==="splash"){continue}else if(f==="ctr"){const cat=a[0],top=Math.max(...getFoeCh().filter(c=>c.m.c!=="x"&&(cat==="b"||c.m.c===cat)&&(c.t===u||c.m.a)&&(c.v||0)<u.hpNow*.9).map(c=>c.v||0));score+=Math.min(95,34+(top/Math.max(1,u.hpNow))*80)}
+  else if(f==="purify"){const al=ally&&ally.hpNow>0&&ally.ail?ally:null;if(!al&&!u.ail)continue;score+=al?52:30}else if(f==="painsplit"){/* 0.67.177: 아픔나누기 — 첫 번째 상대만 보던 것을, 내가 얻는 HP(최대 HP 대비)와 상대가 잃는 HP가 가장 큰 상대로 고른다(방어·대타는 제외). */let pz=null,pv=0;for(const d of foes){if(!d||d.hpNow<=0||d.prot||d.subHP>0)continue;const avg=Math.floor((u.hpNow+d.hpNow)/2),gain=Math.min(u.stats.hp,avg)-u.hpNow,loss=d.hpNow-Math.min(d.stats.hp,avg);if(gain<u.stats.hp*.2)continue;const v=gain/Math.max(1,u.stats.hp)*70+loss/Math.max(1,d.stats.hp)*30;if(v>pv){pv=v;pz=d}}if(!pz)continue;score+=Math.min(75,22+pv);tTarget=pz}else if(f==="soak"){const z=foes.find(d=>d.hpNow>0);if(!z||(z.type||[]).join()==="물")continue;score+=([...(z.type||[])].some(t=>["불꽃","땅","바위"].includes(t))?30:12)}else if(f==="memento"){const z=foes.find(d=>d.hpNow>0);if(!z||u.hpNow>u.stats.hp*.35)continue;score+=48}else if(f==="destbond"){score+=u.hpNow<u.stats.hp*.6?58:32}else if(f==="splash"){continue}else if(f==="ctr"){const cat=a[0],top=Math.max(...getFoeCh().filter(c=>c.m.c!=="x"&&(cat==="b"||c.m.c===cat)&&(c.t===u||c.m.a)&&(c.v||0)<u.hpNow*.9).map(c=>c.v||0));score+=Math.min(95,34+(top/Math.max(1,u.hpNow))*80)}
   else if(f==="baton"){const ps0=["atk","spa","spe","def","spd"].reduce((z,k)=>z+Math.max(0,u.st[k]||0),0);score+=Math.min(95,26+ps0*16)}
   else if(f==="av"){if(!weatherIs("snow",env)||sd.av)continue;score+=72}else if(f==="sg"){if(sd.sg||!foes.some(d=>d.moves.some(x=>MV[x]&&MV[x].c==="x"&&/par|brn|slp|psn|frz|cnf/.test(MV[x].fx||""))))continue;score+=34}else if(f==="mist"){continue}else if(f==="refresh"){if(!["par","brn","psn"].includes(u.ail))continue;score+=56}else if(f==="grav"){if(env.grav>0||!foes.some(d=>!isGrounded(d)))continue;score+=34}else if(f==="mroom"){const fi=foes.filter(d=>d.item).length,oi=[u,ally].filter(x=>x&&x.item).length;if(env.mroom>0||fi<=oi)continue;score+=30}else if(f==="wroom"){const ph=foes.filter(d=>bstat(d,"atk")>=bstat(d,"spa")).length>foes.length/2;if(env.wroom>0||!(ph?bstat(u,"spd")>bstat(u,"def")*1.25:bstat(u,"def")>bstat(u,"spd")*1.25))continue;score+=30}else if(f==="switcheroo"){if(!/^구애/.test(u.item||"")||env.mroom>0)continue;score+=60}else if(f==="roar"){const h=env.hazards[1-u.s],pos=foes.some(d=>Object.values(d.st||{}).reduce((a,b)=>a+Math.max(0,b),0)>=2);if(!(pos||h.rock||h.spikes))continue;score+=pos?56:40}else if(f==="skillswap"){score+=12}else if(f==="allyswap"){/* 0.67.136: 아군이 집중 공격으로 쓰러질 위기면 자리를 바꿔 피해를 대신 받는다(기존에는 무조건 스킵해 100시즌 미사용) */if(!ally||ally.hpNow<=0)continue;const _ah=ally.hpNow/Math.max(1,ally.stats.hp);if(_ah>.55)continue;const _hits=getFoeCh().filter(c=>c.t===ally&&c.m&&c.m.c!=="x"&&(c.v||0)>=ally.hpNow*.55);if(!_hits.length)continue;score+=Math.min(92,45+(0.55-_ah)*60+_hits.length*8)}else if(f==="wish"){const lo=Math.min(...[u,ally].filter(Boolean).map(x=>x.hpNow/x.stats.hp));score+=Math.min(95,40+(1-lo)*75)}
   else if(f==="sketch"){const val=d=>{if(!sketchOk(u,d))return 0;const lm=MV[d.lastMove];return lm.c==="x"?50:Math.min(80,44+lm.p*.25)},vs=foes.map(val),mxv=Math.max(0,...vs);if(mxv>0){score+=mxv;tTarget=foes[vs.indexOf(mxv)]}}
@@ -6099,7 +6132,7 @@ if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"
   if(liveTactic==="defensive_shell"&&(f==="rf"||f==="ls"))score+=34;
   if(liveTactic==="break_setup"&&(["par","brn","slp","frz","cnf"].includes(f)||f==="t"))score+=34;
   if(liveTactic==="hazard_pressure"&&f==="hazard")score+=30;
-  if(score>0&&(!best||score>best.score))best={m,score,target:f==="pplx"?tTarget:(f==="t"||f==="taunt"||f==="encore"||f==="sketch"||f==="yawn"||f==="attract")?tTarget:f==="seed"?tTarget:(f==="par"||f==="brn"||f==="slp"||f==="psn"||f==="frz"||f==="cnf")?statusCandidates(f,m).sort((a,b)=>ailWeight(f,b)-ailWeight(f,a))[0]:null};
+  if(score>0&&(!best||score>best.score))best={m,score,target:f==="pplx"?tTarget:(f==="t"||f==="taunt"||f==="encore"||f==="sketch"||f==="yawn"||f==="attract"||f==="painsplit")?tTarget:f==="seed"?tTarget:(f==="par"||f==="brn"||f==="slp"||f==="psn"||f==="frz"||f==="cnf")?statusCandidates(f,m).sort((a,b)=>ailWeight(f,b)-ailWeight(f,a))[0]:null};
  }
  if(best&&best.score>=42){const bf=best.m.fx.split(",")[0];if(bf==="wx"||bf==="tn"){env._envMark=env._envMark||{};env._envMark[u.s+bf]=env.turn}}
  if(best&&best.score>=42){
