@@ -1074,7 +1074,8 @@ globalThis.PPL_POKEMON_WEIGHT_KG = Object.freeze({
   11105: 46,
   11106: 66.6,
   11109: 223,
-  11112: 110
+  11112: 110,
+  11113: 25
 });
 
 /* Forme weights when the game switches forms during a battle (all other modeled formes share their base species' weight). */

@@ -732,8 +732,11 @@ function install(){
     if(!LEARN_ORIG.has(id))LEARN_ORIG.set(id,{lv:new Set(L.lv.map(x=>x[0])),tm:new Set(L.tm)});
     return L;
   };
-  for(const [mv,[lvs,tms]] of Object.entries(PPX_LEARN)){
+  /* 0.67.185: 같은 도감번호를 공유하는 별도 폼 개체(루가루암 한밤중의 모습 11113 ← 745)도 본가 습득 데이터를 함께 받는다. */
+  const PPX_FORM_MIRROR={745:[11113]};
+  for(const [mv,[lvs0,tms0]] of Object.entries(PPX_LEARN)){
     if(!MV[mv]||REMOVED_MOVES.has(mv))continue;
+    const lvs=lvs0.flatMap(([id,lv])=>[[id,lv],...(PPX_FORM_MIRROR[id]||[]).map(f=>[f,lv])]),tms=tms0.flatMap(id=>[id,...(PPX_FORM_MIRROR[id]||[])]);
     for(const [id,lv] of lvs){
       const L=ensureLearn(id);
       if(!L.lv.some(x=>x[0]===mv)){L.lv.push([mv,lv]);learnAdded++;}
