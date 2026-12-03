@@ -63,7 +63,7 @@ function lock(p, names) {
   p.learned = [...new Set([...(p.learned || []), ...names])];
   p.moves = [...names]; p.lockedMoves = [...names];
 }
-const noStatusItems = ['돌격조끼', '구애머리띠', '구애안경', '구애머플러'];
+const noStatusItems = ['돌격조끼', '구애머리띠', '구애안경', '구애스카프'];
 function assertAttackSet(p) {
   assert.equal(p.moves.length, 4, `${p.name}: ${p.moves.join('/')}`);
   assert.equal(new Set(p.moves).size, p.moves.length);

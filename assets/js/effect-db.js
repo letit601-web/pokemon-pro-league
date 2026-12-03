@@ -818,7 +818,7 @@
       census: {
         presence: "present",
         implState: "implemented",
-        evidence: "0.67.114: PPX.install() 자동 등록 + PPX_LEARN(왕큰부리)로 실사용. 가열(onPrepare·beak_blast)·접촉 화상·방탄 피해 무효·보호패드 면제까지 게임 엔진에서 검증.",
+        evidence: "0.67.114: PPX.install() 자동 등록 + PPX_LEARN(왕큰부리)로 실사용. 가열(onPrepare·beak_blast)·접촉 화상·방탄 피해 무효·방호패드 면제까지 게임 엔진에서 검증.",
       },
       data: {
         type: "비행",
@@ -835,7 +835,7 @@
         effect: "위력 120의 비행 물리 기술(우선도 -3). 실행되기 전까지 사용자가 접촉 기술에 맞으면 공격자를 화상 상태로 만든다.",
         exceptions: [
           "9세대(Pokémon Champions): 위력 120, PP 5, 명중 100, 우선도 -3, 비접촉.",
-          "접촉 기술(contact 플래그)에만 반응한다. 보호패드를 낀 공격자는 화상을 입지 않는다.",
+          "접촉 기술(contact 플래그)에만 반응한다. 방호패드를 낀 공격자는 화상을 입지 않는다.",
           "화상은 확률이 아니라 확정이다(불꽃 타입·이미 상태이상·대타에 맞은 경우 불발).",
           "방탄(Bulletproof)은 피해만 무효화하고, 가열 중 접촉 화상은 그대로 들어간다.",
           "기술이 실행되면 부리가 식어 이후에는 반응하지 않는다.",
@@ -847,7 +847,7 @@
           { with: "기술:힘껏펀치/트랩셸", note: "같은 \"준비형\" 기술(onPrepare)." },
           { with: "특성:철가시/거친피부", note: "접촉 반응 특성과 별개로 중복 발동한다." },
           { with: "특성:방탄", note: "피해만 막고, 가열 중 접촉 공격자의 화상은 그대로 들어간다." },
-          { with: "도구:보호패드", note: "공격자가 보호패드를 끼면 접촉으로 취급되지 않아 화상을 입지 않는다." },
+          { with: "도구:방호패드", note: "공격자가 방호패드를 끼면 접촉으로 취급되지 않아 화상을 입지 않는다." },
           { with: "타입:불꽃", note: "불꽃 타입은 화상에 걸리지 않는다." },
         ],
         source: "Bulbapedia Beak Blast — 9세대 Pokémon Champions(위력 120·PP 5·우선도 -3·비접촉·bullet)",
@@ -865,7 +865,7 @@
               const m = ctx.move, src = ctx.source;
               if (!m || !m.flags || !m.flags.contact || !src) return;
               /* 가열 중 접촉 화상은 방탄으로 막히지 않는다(방탄은 피해만 무효). */
-              if (src.item === '보호패드') return;
+              if (src.item === '방호패드') return;
               if ((src.types || []).includes('불꽃')) return;
               if (ctx.q.status(src)) return;
               ctx.a.setStatus(src, 'brn', { source: ctx.self, move: m });
@@ -912,10 +912,10 @@
           run(t) { const b = t.battle({ rng: 'low', p0: { moves: ['부리캐논'], stats: { spe: 10 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 200 }, ability: '방탄' } }); const hp0 = b.p1.hp; b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.hp, hp0); t.eq(b.p1.status, 'brn'); },
         },
         {
-          name: "보호패드를 낀 공격자는 가열 중 접촉해도 화상을 입지 않는다",
+          name: "방호패드를 낀 공격자는 가열 중 접촉해도 화상을 입지 않는다",
           kind: "negative",
           level: "scenario",
-          run(t) { const b = t.battle({ p0: { moves: ['부리캐논'], stats: { spe: 10 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 200 }, item: '보호패드' } }); b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.status, null); },
+          run(t) { const b = t.battle({ p0: { moves: ['부리캐논'], stats: { spe: 10 } }, p1: { moves: ['__노말_phys_60_contact'], stats: { spe: 200 }, item: '방호패드' } }); b.turn({ p0: 'move:부리캐논', p1: 'move:__노말_phys_60_contact' }); t.eq(b.p1.status, null); },
         },
         {
           name: "불꽃 타입 공격자는 접촉해도 화상을 입지 않는다",
@@ -4182,7 +4182,7 @@
         ],
         interactions: [
           { with: "상태이상:마비", note: "실효 속도가 줄어 위력이 낮아진다." },
-          { with: "도구:구애머플러", note: "실효 속도가 올라 위력이 높아진다." },
+          { with: "도구:구애스카프", note: "실효 속도가 올라 위력이 높아진다." },
           { with: "기술:스피드스왑", note: "속도 실수치가 바뀐다." },
         ],
         source: "Bulbapedia/Showdown 일반 지식(9세대 기준, 기억 기반)",
@@ -5623,7 +5623,7 @@
       },
       hooks: {
         onTryMove(ctx) { const u = ctx.self, q = ctx.q; const it = q.item(u); if (!it) return false; if (q.ability(u) === '서투름') return false; if (q.hasVolatile(u, 'embargo') || q.hasPseudoWeather('magicroom')) return false; if (/(나이트[XY]?|Z)$/.test(it)) return false; return true; },
-        basePower(ctx) { const TABLE = {"검은쇳덩이":130,"딱딱한돌":100,"돌격조끼":80,"통굽부츠":80,"독바늘":70,"용의이빨":70,"예리한부리":50,"생명의구슬":30,"검은띠":30,"검은안경":30,"메탈코트":30,"휘어진스푼":30,"저주의부적":30,"메트로놈":30,"탈출버튼":30,"화염구슬":30,"맹독구슬":30,"전기구슬":30,"왕의징표석":30,"날카로운이빨":30,"가벼운돌":30,"구애머리띠":10,"구애안경":10,"구애머플러":10,"먹다남은음식":10,"큰뿌리":10,"풍선":10,"기합의띠":10,"달인의띠":10,"부드러운모래":10,"은빛가루":10,"요정의깃털":10,"레드카드":10,"멘탈허브":10,"하양허브":10}; const it = ctx.q.item(ctx.self); if (!it) return 0; return TABLE[it] !== undefined ? TABLE[it] : 30; },
+        basePower(ctx) { const TABLE = {"검은쇳덩이":130,"딱딱한돌":100,"돌격조끼":80,"통굽부츠":80,"독바늘":70,"용의이빨":70,"예리한부리":50,"생명의구슬":30,"검은띠":30,"검은안경":30,"메탈코트":30,"휘어진스푼":30,"저주의부적":30,"메트로놈":30,"탈출버튼":30,"화염구슬":30,"맹독구슬":30,"전기구슬":30,"왕의징표석":30,"날카로운이빨":30,"가벼운돌":30,"구애머리띠":10,"구애안경":10,"구애스카프":10,"먹다남은음식":10,"큰뿌리":10,"풍선":10,"기합의띠":10,"달인의띠":10,"부드러운모래":10,"은빛가루":10,"요정의깃털":10,"레드카드":10,"멘탈허브":10,"하양허브":10}; const it = ctx.q.item(ctx.self); if (!it) return 0; return TABLE[it] !== undefined ? TABLE[it] : 30; },
         onHit(ctx) { const u = ctx.self, t = ctx.target, q = ctx.q; const it = q.item(u); if (!it) return; const FX = {"화염구슬":{"status":"brn"},"맹독구슬":{"status":"tox"},"전기구슬":{"status":"par"},"독바늘":{"status":"psn"},"왕의징표석":{"flinch":true},"날카로운이빨":{"flinch":true}}; ctx.a.takeItem(u); const fx = FX[it]; if (!fx || q.hasVolatile(t, 'substitute') || q.isFainted(t)) return; if (fx.status) ctx.a.setStatus(t, fx.status, { source: u }); if (fx.flinch) ctx.a.setVolatile(t, 'flinch', { source: u }); },
       },
       needs: { engine: ["item take (ctx.a.takeItem)", "item-based base power table"] },

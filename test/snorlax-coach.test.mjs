@@ -97,7 +97,7 @@ function addOpponents(save, moves, types = ['노말'], count = 4) {
   return opponent;
 }
 
-const blockedItems = new Set(['구애머리띠', '구애안경', '구애머플러', '돌격조끼']);
+const blockedItems = new Set(['구애머리띠', '구애안경', '구애스카프', '돌격조끼']);
 const assertUniqueItems = club => {
   const items = club.players.map(p => p.item).filter(Boolean);
   assert.equal(new Set(items).size, items.length, items.join('/'));
