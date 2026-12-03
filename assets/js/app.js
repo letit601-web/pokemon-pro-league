@@ -3656,7 +3656,7 @@ const SIGNATURE_RAW=[
  [[92,93,94],"섀도볼,오물폭탄,도깨비불"],
  [[123],"유턴,시저크로스,칼춤,인파이트"],
  [[129,130],"용의춤,폭포오르기,역린,지진"],
- [[131],"냉동빔,하이드로펌프,눈보라,노래하기"],
+ [[131],"냉동빔,하이드로펌프,눈보라"],
  [[134],"파도타기,냉동빔,소원"],
  [[135],"10만볼트,볼트체인지,섀도볼,신속"],
  [[136],"화염방사,소원,하품"],
@@ -4671,7 +4671,7 @@ function coachClub(c,tmOn,canReitem=false){const MF=freshCtx();MF.N=0;MF.lg={};s
     돌격조끼의 변화기 금지와 구애 도구에 대한 현행 전투 AI의 공격기 선택 방침을 따른다. */
  const blocksAutoStatus=p=>!canReitem&&NOSTAT.has(p.item),usableInPlan=(p,m)=>!!m&&(!blocksAutoStatus(p)||m.c!=="x");
  const lockedForPlan=p=>moveLockBlocked(p)?[]:[...new Set(Array.isArray(p.lockedMoves)?p.lockedMoves:[])].filter(n=>MV[n]&&!REMOVED_MOVES.has(n)&&(p.learned||[]).includes(n)).slice(0,4);
- const assignmentAllowed=(p,m)=>{const locked=lockedForPlan(p);return usableInPlan(p,m)&&(!locked.length||locked.includes(m.n))};
+ const assignmentAllowed=(p,m)=>{const locked=lockedForPlan(p);return !(+p.dex===131&&m.n==="노래하기")&&usableInPlan(p,m)&&(!locked.length||locked.includes(m.n))};
  const role=(ks,sorter)=>{return;const cand=ps.filter(p=>!(roles[p.id]||[]).length&&has(p,...ks).length).sort(sorter)[0];if(!cand)return;/* 0.58.99 100% 상태이상 부가효과 공격기(볼부비부비 등)는 같은 상태이상 변화기보다 우선 */const m=(()=>{try{const pf=L(cand).find(x=>x.c!=="x"&&x.q>=90&&SEC[x.n]&&SEC[x.n].a&&SEC[x.n].c>=100&&x.n!=="질투의불꽃"&&ks.includes(SEC[x.n].a));if(pf)return pf}catch(e){}return has(cand,...ks)[0]})();roles[cand.id]=[m.n];used.push(fxOf(m)||(SEC[m.n]&&SEC[m.n].a)||"")};
  const avgSpe=ps.reduce((s,p)=>s+S(p,"spe"),0)/ps.length,hasTR=ps.some(p=>has(p,"tr").length),hasTW=ps.some(p=>has(p,"tw").length);
  const lgAll=state.clubs.flatMap(x=>x.players||[]),lgAvg=lgAll.length?lgAll.reduce((z,q)=>z+((q.stats&&q.stats.spe)||50),0)/lgAll.length:100,slowN=ps.filter(q=>S(q,"spe")<lgAvg).length,trOK=avgSpe<lgAvg||slowN>=Math.ceil(ps.length/2);/* 트릭룸 보정: 리그 평균보다 느린 팀만 */
@@ -4751,7 +4751,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  /* 팀 수면 상한: 수면기를 '1칸 확보'받는 선수는 팀당 1명(수면 전술 코치는 2명)이다. 명중·스피드·시그니처 적합도가 높은 후보를 먼저 처리해
     담당으로 삼고, 담당이 자리를 못 얻으면 다음 선수가 받는다. 어그로 담당과 사용 불가능한 변화기는 담당에서 제외한다.
     아이템을 함께 재배정할 때는 현재 아이템을 교체할 수 있다. 시그니처 수면기는 이 상한과 별개다. */
- const _sleepRows=ps.map(q=>{const sl=poolOf(q).filter(m=>fx(m)==="slp"&&assignmentAllowed(q,m));if(!sl.length)return null;const m=[...sl].sort((a,b)=>((b.q||0)-(a.q||0))||((b.p||0)-(a.p||0)))[0],qSig=sigFor(q).some(n=>sl.some(x=>x.n===n)),sleepExempt=(+q.dex===131&&sl.some(x=>x.n==="노래하기")),bias=coachAssignSup(c,q,m),dn=doubleAssignments[q.id],red=!!(dn&&MV[dn]&&fx(MV[dn])==="fm");return{id:q.id,bias,sleepExempt,v:(m.q||0)*.5+S(q,"spe")*.12+(qSig?60:0)+bias*1.5-(red?200:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v),
+ const _sleepRows=ps.map(q=>{const sl=poolOf(q).filter(m=>fx(m)==="slp"&&assignmentAllowed(q,m));if(!sl.length)return null;const m=[...sl].sort((a,b)=>((b.q||0)-(a.q||0))||((b.p||0)-(a.p||0)))[0],qSig=sigFor(q).some(n=>sl.some(x=>x.n===n)),sleepExempt=false,bias=coachAssignSup(c,q,m),dn=doubleAssignments[q.id],red=!!(dn&&MV[dn]&&fx(MV[dn])==="fm");return{id:q.id,bias,sleepExempt,v:(m.q||0)*.5+S(q,"spe")*.12+(qSig?60:0)+bias*1.5-(red?200:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v),
   sleepCap=_sleepRows.some(r=>r.bias>=12)?2:1,sleepOwners=new Set([..._sleepRows.filter(r=>r.sleepExempt&&r.v>-100).map(r=>r.id),..._sleepRows.filter(r=>!r.sleepExempt&&r.v>-100).slice(0,sleepCap).map(r=>r.id)]),teamSleep={n:0};
  const _order=[...ps].sort(()=>Math.random()-.5).sort((a,b)=>(sleepOwners.has(b.id)?1:0)-(sleepOwners.has(a.id)?1:0)).sort((a,b)=>coachOrder(a)-coachOrder(b));
  _order.forEach(p=>{
