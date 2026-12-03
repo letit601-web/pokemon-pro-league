@@ -4611,7 +4611,9 @@ function fgFlexWhy(n,x){
 }
 /* 0.67.167: 실전에서 순풍 담당으로 쓰는 서포터 종 — 팀 순풍 담당을 고를 때 가산(빠른 어태커가 순풍 칸을 쓰지 않게).
    아머까오는 미러아머로 위협·능력 하락을 받지 않고 내구가 높아 순풍을 안정적으로 깐다. */
-const TW_SETTER_PREF={823:35};
+/* 0.67.178: 무장조 — 종족값 보정 제거 뒤 망나뇽과 순풍 담당 점수가 소수점 차이로 맞붙어 늘 망나뇽이 가져갔다(무장조 서포트형 0/30).
+   전용 서포터 쪽이 근소한 동점을 가져가도록 작은 가산만 둔다(스피드·내구가 확실히 높은 동료가 있으면 여전히 그쪽). */
+const TW_SETTER_PREF={823:35,227:2};
 /* 0.67.167: 아머까오 세트 보조 함수 */
 const CORV_POWDER=new Set(["버섯포자","수면가루","저리가루","독가루","분노가루","솜포자","여우비"]);
 const CORV_SETUP=new Set(["트릭룸","용의춤","칼춤","나쁜음모","명상","껍질깨기","벌크업","나비춤","배북","철벽","코스믹파워","스텔스록","독압정","압정뿌리기","끈적끈적네트","순풍","하품","길동무"]);
@@ -4624,7 +4626,8 @@ function corvHit(x){
 /* 순풍·탈출버튼의 덕을 볼 동료: 아머까오보다 화력이 확실히 높고, 리그 상대 평균(정보가 없으면 우리 팀 평균)보다 느리거나 비슷한 선수. */
 function corvAces(x){
  const st=q=>q.stats||{},own=Math.max(st(x.p).atk||0,st(x.p).spa||0,1),ref=x.foes.length?x.foes:[x.p,...x.others],refSpe=ref.reduce((z,q)=>z+(st(q).spe||0),0)/Math.max(1,ref.length);
- return x.others.filter(q=>Math.max(st(q).atk||0,st(q).spa||0)>=own*1.25&&(st(q).spe||0)<=refSpe*1.05).sort((a,b)=>Math.max(st(b).atk||0,st(b).spa||0)-Math.max(st(a).atk||0,st(a).spa||0));
+ /* 0.67.178: 종족값 보정 제거 뒤 같은 1.25배라도 문턱이 낮아져(실능 107 기준 134) 화력이 조금 높은 동료까지 에이스로 세었다. 보정 시절과 같은 문턱이 되도록 +9를 더한다. */
+ return x.others.filter(q=>Math.max(st(q).atk||0,st(q).spa||0)>=own*1.25+9&&(st(q).spe||0)<=refSpe*1.05).sort((a,b)=>Math.max(st(b).atk||0,st(b).spa||0)-Math.max(st(a).atk||0,st(a).spa||0));
 }
 /* 0.67.164: 견제기 후보 n이 이미 가진 공격기(base: [기술, 실효 위력])보다 리그 상대에게 더 들어가는 몫의 합.
    우리 팀 자속기가 모두 반감 이하인 상대는 가중치를 더 준다. mul은 반동·능력 하락 같은 부담 보정. */
@@ -4751,7 +4754,9 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  const chooseTeamMove=(names,scoreFn)=>ps.filter(p=>!sampleSetFor(p)&&!(+p.dex===830&&names.includes("도우미")&&!ps.some(q=>q!==p&&!(q.inj>0)))).flatMap(p=>poolOf(p).filter(m=>names.includes(m.n)&&assignmentAllowed(p,m)).map(m=>({p,m,score:scoreFn(p,m)})))
   .filter(x=>!doubleAssignments[x.p.id]).sort((a,b)=>b.score-a.score)[0]||null;
  // 0.61.0 팀 구성에 따라 순풍/트릭룸 중 하나를 선택하고(동시 채용 금지), 보조 전술기는 실전 채용률 목표(부족분)에 따라 팀당 최대 2개까지 배정한다.
- const lgSlow=lgAvg*.88,slowShare=ps.filter(q=>S(q,"spe")<lgSlow).length/Math.max(1,ps.length);
+ /* 0.67.178: 종족값 보정(+35) 제거 뒤 lgAvg*.88은 기준과의 간격이 좁아져(평균 103이면 12) 스피드 80대 중반(망나뇽 등)까지 느린 쪽으로 분류돼
+    트릭룸이 순풍을 이기는 일이 잦았다. 보정 시절과 같은 간격(약 16)을 고정값으로 둔다. */
+ const lgSlow=lgAvg-16,slowShare=ps.filter(q=>S(q,"spe")<lgSlow).length/Math.max(1,ps.length);
  const trPick=hasTR?chooseTeamMove(["트릭룸"],p=>120+(110-S(p,"spe"))*.35+teamBulk(p)*.025):null,
   twPick=hasTW?chooseTeamMove(["순풍"],p=>105+S(p,"spe")*.22+teamBulk(p)*.018+(TW_SETTER_PREF[+p.dex]||0)):null;
  const trScore=trPick?34+slowShare*95+(lgAvg-avgTeamSpeed)*.7+metaNeed("트릭룸",MF)*22:-99,
@@ -5024,7 +5029,9 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
     const _prob=_cClamp(.62+.9*metaNeed("봉인",MF)-_want*1.4,.05,.92);
     if(hashStr(p.id+"|imp|"+(state.season||0))%1000/1000<_prob){
      if(supN()<Math.max(1,supSlots)||chosen.length<3)addSup(impM);
-     else{const idx=chosen.findIndex(m=>m.c==="x"&&!["방어","판별","킹실드"].includes(m.n)&&!sig.includes(m.n));
+     else{/* 0.67.178: 팀 전술 담당 기술(날따름·도우미 등)과 지원 역할의 회복기는 봉인으로 밀어내지 않는다.
+        이전에는 맨 앞의 날따름이 빠져 유도 담당이 통째로 사라졌다(수면기 교체의 _keep 규칙과 맞춘다). */
+      const idx=chosen.findIndex(m=>m.c==="x"&&!["방어","판별","킹실드"].includes(m.n)&&!sig.includes(m.n)&&m.n!==doubleAssignments[p.id]&&!(supportRole&&fx(m)==="heal"));
       if(idx>=0){chosen.splice(idx,1);addSup(impM)}}
     }
    }}
@@ -7487,7 +7494,7 @@ const abxDmgMul=abxSafe(function(u,m,d,env,eff){
  }
  return v},1);
 /* 급소: 대운(+1단계), 무도한행동(독 상태 상대에게 반드시 급소), 스나이퍼는 calcDmg에서 2.25배 */
-/* 0.67.143: 크리티컬 단계별 확률은 1/24 · 1/8 · 1/2 · 1/2이 최대다(3단계에서도 50%를 넘지 않는다). 이전 판은 4번째 값이 1(100%)이었다. */
+/* 크리티컬 단계별 확률은 1/24 · 1/8 · 1/2 · 1(3단계 이상은 확정 급소, 6세대 이후 본가 규칙). 0.67.143에서 50%로 낮췄던 것을 0.67.176에서 되돌렸다. */
 /* 0.67.144: 초점렌즈(급소율 +1단계) — 도구 함수에만 있고 전투 계산에 반영되지 않았다. */
 const abxCritRate=(u,m)=>[1/24,1/8,1/2,1][Math.min(3,Math.max(0,(HIGH_CRIT_MOVES.has(m.n)?1:0)+(hasAbility(u,"대운")?1:0)+((u.item==="초점렌즈")?1:0)+PPX.critMod(u,m,null)))];
 /* 0.67.176: 급소 랭크 3단계는 본가 규칙대로 확정 급소(100%). */
