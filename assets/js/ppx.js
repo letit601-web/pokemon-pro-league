@@ -348,7 +348,7 @@ const STATUS_MSG={
   "마음의눈":(u,t)=>EUN(u.name)+" "+EUL(t.name)+" 꿰뚫어 보았다!",
   "분진":(u,t)=>t.name+"에게 분진이 뿌려졌다! 불꽃 기술을 쓰면 폭발한다!",
   "트집":(u,t)=>EUN(t.name)+" 트집을 잡혔다! 같은 기술을 연속으로 쓸 수 없다!",
-  "타르샷":(u,t)=>EUN(t.name)+" 불에 타기 쉬워졌다!",
+  "타르샷":(u,t)=>EUN(t.name)+" 타르를 뒤집어써 불에 타기 쉬워졌다! (받는 불꽃 기술 피해 2배)",
   "드래곤옐":(u,t)=>EUN(t.name)+" 드래곤옐로 기운이 났다! 급소에 맞히기 쉬워졌다!",
   "부식가스":(u,t,ts)=>names(ts)+"의 도구가 부식되어 쓸 수 없게 되었다!",
   "숲의저주":(u,t)=>t.name+"에게 풀 타입이 추가되었다!",
@@ -382,6 +382,7 @@ const STATUS_MSG={
   "치료방울":()=>"방울 소리가 울려 퍼져 우리 편의 상태이상이 나았다!",
   "흉내내기":(u,t)=>EUN(u.name)+" "+t.name+"의 기술을 흉내 내어 배웠다!",
 };
+const VOL_ALWAYS_MSG=new Set(["tar_shot","charge","minimize"]);
 function statusMsg(u,mv,ts){
   const f=STATUS_MSG[mv.name];const t=ts[0]||u;
   try{if(f)return f(u,t,ts)}catch(e){}
@@ -396,14 +397,16 @@ function status(env,u,s,m,foes,ally,log,moveRec){
   const tr=resolveTargets(u,mv,m,foes,ally);let targets=tr.list;
   if(flow.redirect)targets=[flow.redirect];
   if(!targets.length){moveFail(u,moveRec);return}
-  let anyHit=false,anyApplied=false;const logStart=LOG.length,appliedTo=[];
-  for(const d of targets){if(d.hpNow<=0&&tr.kind!=="self")continue;const r=hitTargetStatus(env,u,d,mv,md,tr,m,log);if(r.hit)anyHit=true;if(r.applied){anyApplied=true;appliedTo.push(d)}}
+  let anyHit=false,anyApplied=false;const logStart=LOG.length,appliedTo=[],volTo=[];
+  for(const d of targets){if(d.hpNow<=0&&tr.kind!=="self")continue;const r=hitTargetStatus(env,u,d,mv,md,tr,m,log);if(r.hit)anyHit=true;if(r.applied){anyApplied=true;appliedTo.push(d)}if(r.vol)volTo.push(tr.kind==="self"?u:d)}
   /* 0.67.182: 손에손잡기처럼 효과 자체가 없는 아군 대상 기술만 성공으로 본다. 드래곤옐처럼 걸 상태가 있는 기술이 막히면 실패 문구를 낸다. */
   const _noEffectAlly=mv.target==="adjacentAlly"&&md&&md.hooks&&md.hooks.onTryMove&&!md.hooks.onHit&&!md.hooks.onTryHit&&!mv.volatileStatus;
   if(_noEffectAlly&&!anyApplied&&!flow.failed&&targets.length&&LOG.length===logStart)msg(statusMsg(u,mv,targets));
   if(!anyHit&&!anyApplied&&!(_noEffectAlly&&!flow.failed&&targets.length)){u._curFail=true;if(moveRec)moveRec.misses++;if(LOG.length===logStart)msg("하지만 실패했다!")}
   else if(!anyApplied&&!(_noEffectAlly&&!flow.failed)&&(flow.failed||!(md&&md.hooks&&md.hooks.onHit))){if(LOG.length===logStart)msg("하지만 실패했다!");u._curFail=true}
-  else{u._curFail=undefined;if(anyApplied&&LOG.length===logStart)msg(statusMsg(u,mv,appliedTo.length?appliedTo:targets))}
+  else{u._curFail=undefined;if(anyApplied&&LOG.length===logStart)msg(statusMsg(u,mv,appliedTo.length?appliedTo:targets));
+    /* 0.67.183: 랭크 변화와 휘발성을 함께 거는 기술(타르샷·충전·작아지기)은 랭크 문구만 남아 핵심 효과가 안 보였다 — 휘발성이 새로 걸렸으면 그 문구도 남긴다. */
+    else if(volTo.length&&VOL_ALWAYS_MSG.has(mv.volatileStatus))msg(statusMsg(u,mv,volTo))}
   if(anyHit&&mv.self&&!mv.self.chance)applySelf(u,mv.self);
   if(md&&md.hooks&&typeof md.hooks.onAfterMove==="function")call(md.hooks.onAfterMove,u,{move:mv,target:targets[0]},{},"move:"+m.n);
   if(u.hpNow>0)fire("onAfterMove",u,{move:mv,target:targets[0]});
@@ -441,7 +444,7 @@ function hitTargetStatus(env,u,d,mv,md,tr,m,log){
   const src=u;
   if(mv.boosts){const t=(mv.target==="self"||tr.kind==="self")?u:d;const r=A.boost(t,mv.boosts,{source:u,self:t===u});if(Object.keys(r).length)res.applied=true}
   if(mv.status){if(A.setStatus(d,mv.status,{source:u,move:mv}))res.applied=true}
-  if(mv.volatileStatus){if(setVolatile(tr.kind==="self"?u:d,mv.volatileStatus,{source:u}))res.applied=true}
+  if(mv.volatileStatus){if(setVolatile(tr.kind==="self"?u:d,mv.volatileStatus,{source:u})){res.applied=true;res.vol=true}}
   if(mv.heal){const t=tr.kind==="self"?u:d;if(A.heal(t,Math.max(1,Math.floor(t.stats.hp*mv.heal[0]/mv.heal[1])),{cause:"move",source:u})>0)res.applied=true}
   if(mv.sideCondition){const side=tr.kind==="foeSide"?1-u.s:u.s;if(setSideCond(side,mv.sideCondition,{source:u}))res.applied=true}
   if(mv.weather){if(A.setWeather(mv.weather,5,{source:u}))res.applied=true}
