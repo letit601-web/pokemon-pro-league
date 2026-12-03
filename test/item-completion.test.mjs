@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-/* 0.67.144: 배틀 아이템 미구현 정리 — 상태이상 구슬 3종 · 가메노키 · 넓은알 · 렌즈
+/* 0.67.144: 배틀 아이템 미구현 정리 — 상태이상 구슬 3종 · 넓은알 · 렌즈 (+ 0.67.165 눈덩이)
  *
  * 엔진은 오래전부터 특성 판정(근성·독폭주·열폭주·속보·포이즌힐)에서 "독구슬"·"화염구슬"을
  * 참조했지만, 아이템 목록(ITEM_BASE)과 배분 카탈로그(ITM)에 없어서 아무도 들 수 없었다.
- * 가메노키는 itemMoveEffect/무게 계산에만 있고, 넓은알·렌즈는 어떤 전투 계산에도 없었다.
+ * 넓은알·렌즈는 어떤 전투 계산에도 없었다. (가메노키는 0.67.165에서 본가 도구 눈덩이로 교체)
  */
 
 const root = process.cwd();
@@ -121,16 +121,39 @@ test('전기구슬: 착용자는 마비 상태가 된다', () => {
   assert.ok(lines(result).some(l => l.includes('마비 상태가 되었다')), lines(result).slice(0, 10).join(' | '));
 });
 
-test('가메노키: 얼음 기술을 완전히 막는다', () => {
-  const result = battle(17, [
-    player('home-a', 149, '망나뇽', ['역린'], [999, 134, 95, 100, 100, 80], ['드래곤', '비행'], '멀티스케일', '가메노키'),
-  ], [
-    player('foe-a', 131, '라프라스', ['냉동빔'], [999, 85, 80, 85, 95, 60], ['물', '얼음'], '저수'),
-  ]);
+/* 0.67.165: 가메노키는 본가에 없는 도구라 삭제하고, 본가 도구 눈덩이로 바꿨다. */
+const MAMO = item => player('home-a', 473, '맘모꾸리', ['지진'], [999, 130, 80, 70, 60, 80], ['얼음', '땅'], '둔감', item);
+const LAPRAS = player('foe-a', 131, '라프라스', ['냉동빔'], [999, 85, 80, 85, 95, 60], ['물', '얼음'], '저수');
+const atkAfterSnowball = r => r.log.find(l => l.includes('📊') && l.includes('맘모꾸리'));
+
+test('눈덩이: 얼음 기술에 맞으면 공격이 1랭크 오르고 사라진다', () => {
+  const result = battle(17, [MAMO('눈덩이')], [LAPRAS]);
   const all = lines(result);
-  assert.ok(all.some(l => l.includes('가메노키') && l.includes('효과가 없었다')), all.slice(0, 10).join(' | '));
-  assert.equal(all.some(l => l.includes('망나뇽에게') && l.includes('피해')), false,
-    '얼음 기술이 피해를 남기면 안 된다: ' + all.slice(0, 10).join(' | '));
+  const hit = all.findIndex(l => l.includes('라프라스의 냉동빔'));
+  const snow = all.findIndex(l => l.includes('맘모꾸리의 눈덩이! 공격이 올라갔다'));
+  assert.ok(hit >= 0 && snow > hit, all.slice(0, 12).join(' | '));
+  assert.equal(all.filter(l => l.includes('의 눈덩이!')).length, 1, '눈덩이는 한 번만 발동한다');
+  assert.ok(all.some(l => l.includes('맘모꾸리에게') && l.includes('피해')), '눈덩이는 피해를 막지 않는다');
+  assert.match(atkAfterSnowball(result) || '', /공격↑1/);
+});
+
+test('눈덩이: 얼음이 아닌 기술에는 발동하지 않는다', () => {
+  const all = lines(battle(17, [MAMO('눈덩이')], [SNORLAX]));
+  assert.equal(all.some(l => l.includes('눈덩이')), false, all.slice(0, 12).join(' | '));
+});
+
+test('가메노키는 삭제됐다: 얼음 기술을 무효화하지 않고, 저장 데이터의 가메노키는 플카열매로 바뀐다', () => {
+  assert.equal(app.includes('d.item==="가메노키"'), false);
+  const all = lines(battle(17, [player('home-a', 149, '망나뇽', ['역린'], [999, 134, 95, 100, 100, 80], ['드래곤', '비행'], '멀티스케일', '가메노키')], [LAPRAS]));
+  assert.ok(all.some(l => l.includes('망나뇽에게') && l.includes('피해')), all.slice(0, 10).join(' | '));
+  const save = engine.starterState();
+  engine.setState(save);
+  const club = save.clubs[0];
+  club.players = [player('home-a', 149, '망나뇽', ['역린'], [166, 134, 95, 100, 100, 80], ['드래곤', '비행'], '멀티스케일', '가메노키')];
+  club.items = ['가메노키', '자뭉열매'];
+  engine.fixRosters();
+  assert.equal(club.players[0].item, '플카열매');
+  assert.equal(club.items.join(','), '플카열매,자뭉열매');
 });
 
 test('넓은알은 명중률 계산에 반영된다(소스 계약)', () => {
@@ -144,12 +167,12 @@ test('렌즈는 급소 단계에 반영된다(소스 계약)', () => {
 
 test('새 아이템은 배분 목록과 카탈로그에 모두 등록되어 있다', () => {
   const catalog = new Set(engine.ITM.CATALOG.map(d => d.id));
-  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '가메노키', '넓은알', '렌즈']) {
+  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '눈덩이', '넓은알', '렌즈']) {
     assert.ok(catalog.has(n), `카탈로그에 ${n} 이(가) 없다`);
   }
   const base = app.slice(app.indexOf('const ITEM_BASE=['));
   const baseNames = base.slice(0, base.indexOf('];'));
-  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '가메노키', '넓은알', '렌즈']) {
+  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '눈덩이', '넓은알', '렌즈']) {
     assert.ok(baseNames.includes(n), `ITEM_BASE 에 ${n} 이(가) 없다`);
   }
 });
