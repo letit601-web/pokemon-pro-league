@@ -7,7 +7,7 @@ import vm from 'node:vm';
 /* 0.67.163: 우파 진화 무한 반복으로 시즌 1 종료 처리에서 화면이 멈추던 버그.
  * 성도 구단의 우파(194)·팔데아 구단의 팔데아 우파(11074)는 진화 후에도 baseDex가 우파로 남는다. 지역별 진화 경로
  * 고정 코드가 매번 "우파 → 누오/토오" 경로를 처음부터(evoIndex 0) 다시 잡아, Lv.20 이상이면 이미 누오/토오인데도
- * 같은 종으로 계속 "진화"했다. while(evolvePlayer(p,sn)){} 루프가 끝나지 않고(종족값 ×1.25 누적, 진화 기록 무한 증가)
+ * 같은 종으로 계속 "진화"했다. while(evolvePlayer(p,sn)){} 루프가 끝나지 않고(진화 배율 누적, 진화 기록 무한 증가)
  * 시즌 경험치 지급 단계에서 브라우저가 멈췄다. 메모리가 적은 모바일에서 특히 빨리 멈춘다. */
 const root = process.cwd();
 let seed = 7;
@@ -67,11 +67,14 @@ function evolveAll(p, cap = 10) {
 for (const [gen, dex, to, name] of [[2, 194, 195, '누오'], [9, 11074, 11109, '토오']]) {
   test(`${gen}세대 구단의 우파(${dex})는 Lv.20 이상에서 ${name}(으)로 딱 한 번만 진화한다`, () => {
     const { p } = wooper(gen, dex, 50);
-    const base = { ...p.baseStats };
     assert.equal(evolveAll(p), 1);
     assert.equal(+p.dex, to);
     assert.equal(p.evolutionHistory.length, 1);
-    assert.ok(p.baseStats.hp <= Math.floor(base.hp * 1.25), `종족값이 누적 증가했다: ${base.hp} → ${p.baseStats.hp}`);
+    const target = E.DEX.get(to).b;
+    const expected = { hp: target[0] + 55, atk: target[1] + 35, def: target[2] + 35, spa: target[3] + 35, spd: target[4] + 35, spe: target[5] + 35 };
+    for (const [stat, value] of Object.entries(expected)) {
+      assert.equal(p.baseStats[stat], value, `${name}의 ${stat} 종족값이 실제 종족 데이터와 다르다`);
+    }
     assert.equal(E.evolvePlayer(p, 2), false, '이미 진화한 개체는 다음 시즌에도 다시 진화하지 않는다');
   });
 
