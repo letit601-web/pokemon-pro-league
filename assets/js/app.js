@@ -4353,7 +4353,7 @@ const ROLE_SETS={
  227:[
   {id:"press_wall",name:"물리 견제·바디프레스형",needs:["바디프레스","철벽"],
    /* 순풍 담당이어도 넷째 칸에 순풍을 넣을 수 있으므로 감점하지 않는다. 물리 공격이 많은 리그일수록 우대. */
-   score:x=>50+(x.physical===null?0:(x.physical-.5)*80)+(x.mateSpeedControl?14:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
+   score:x=>50+(x.physical===null?0:(x.physical-.5)*100)+(x.mateSpeedControl?14:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
    moves:x=>{
     /* 넷째 칸: 팀에 스피드 조절이 없으면 순풍, 격투를 반감하는 상대(페어리·비행·에스퍼·독·벌레·고스트)가 많으면 아이언헤드, 아니면 방어 */
     const flex=x.wantsTailwind?"순풍":(x.share(q=>typeMultiplier("격투",q.type||[])<1)>=.35||x.share(q=>(q.type||[]).includes("페어리"))>=.2)?"아이언헤드":"방어";
@@ -4450,7 +4450,7 @@ const ROLE_SETS={
  405:[
   {id:"intimidate_support",name:"위협 서포터형",needs:["와일드볼트","바크아웃"],canAttackOnly:true,
    /* 기본 세트. 트릭룸 팀이면(느린 렌트라의 객기 화력이 더 살아나므로) 근성형에 양보하고, 수비적인 코치일수록 우대. */
-   score:x=>52-x.coachAggro*12-(x.trickRoom?20:0)+(x.physical===null?0:Math.abs(x.physical-.5)*16),
+   score:x=>58-x.coachAggro*10-(x.trickRoom?28:0)+(x.physical===null?0:Math.abs(x.physical-.5)*16),
    moves:x=>{
     /* 견제기: 와일드볼트(땅 무효·풀·드래곤·전기 반감)가 약한 상대를 메우는 쪽. 리그 상대마다 와일드볼트보다 더 들어가는 몫만 더한다.
        얼음엄니 — 땅·드래곤·비행·풀 / 깨물어부수기 — 고스트·에스퍼. 둘 다 이득이 없으면 위력이 높은 깨물어부수기. */
@@ -4469,7 +4469,7 @@ const ROLE_SETS={
    match:mv=>mv.includes("와일드볼트")&&mv.includes("바크아웃")},
   {id:"guts_orb",name:"근성 물리 어태커형",needs:["객기","와일드볼트","방어"],
    /* 트릭룸 팀(느린 렌트라가 먼저 때림)·순풍 동료가 있을 때, 공격적인 코치일수록 우대. */
-   score:x=>46+x.coachAggro*12+(x.trickRoom?24:x.mateSpeedControl?8:0),
+   score:x=>44+x.coachAggro*10+(x.trickRoom?34:x.mateSpeedControl?8:-22),
    moves:x=>{
     /* 견제기: 객기(화상 시 140, 바위·강철 반감·고스트 무효)와 와일드볼트(땅 무효)가 모두 약한 상대를 메우는 쪽.
        얼음엄니 — 땅·드래곤·비행·풀 / 엄청난힘 — 바위·강철·악·얼음·노말(위력 120, 사용 후 공격·방어 하락 감안). */
@@ -4580,7 +4580,7 @@ function fgFlexWhy(n,x){
 }
 /* 0.67.167: 실전에서 순풍 담당으로 쓰는 서포터 종 — 팀 순풍 담당을 고를 때 가산(빠른 어태커가 순풍 칸을 쓰지 않게).
    아머까오는 미러아머로 위협·능력 하락을 받지 않고 내구가 높아 순풍을 안정적으로 깐다. */
-const TW_SETTER_PREF={823:12};
+const TW_SETTER_PREF={823:20};
 /* 0.67.167: 아머까오 세트 보조 함수 */
 const CORV_POWDER=new Set(["버섯포자","수면가루","저리가루","독가루","분노가루","솜포자","여우비"]);
 const CORV_SETUP=new Set(["트릭룸","용의춤","칼춤","나쁜음모","명상","껍질깨기","벌크업","나비춤","배북","철벽","코스믹파워","스텔스록","독압정","압정뿌리기","끈적끈적네트","순풍","하품","길동무"]);
@@ -4650,7 +4650,7 @@ function roleSetPlan(p,mates,legalNames,team){
  const sets=roleSetsFor(p);if(!sets)return null;
  const legal=legalNames||new Set(p.learned||[]),x=roleSetContext(p,mates,legal,team);
  /* attackOnly: 바꿀 수 없는 돌격조끼·구애 도구를 들고 있으면 변화기 없는 세트만 고른다. */
- const ranked=sets.filter(s=>s.needs.every(x.ok)&&(!x.attackOnly||s.attackOnly||s.canAttackOnly)).map(s=>({s,v:s.score(x)+(hashStr(p.id+"|roleset|"+s.id)%9-4)/* 비슷한 상황에서만 개체마다 갈리도록 작은 흔들림 */})).sort((a,b)=>b.v-a.v);
+ const ranked=sets.filter(s=>s.needs.every(x.ok)&&(!x.attackOnly||s.attackOnly||s.canAttackOnly)).map(s=>({s,v:s.score(x)+(hashStr(p.id+"|"+(p.nature?.n||"")+"|roleset|"+s.id)%9-4)/* 비슷한 상황에서만 개체마다 갈리도록 작은 흔들림 */})).sort((a,b)=>b.v-a.v);
  if(!ranked.length)return null;
  const set=ranked[0].s,plan=set.moves(x),moves=[];
  for(const n of [...plan.list,...plan.fallback])if(n&&x.ok(n)&&!moves.includes(n)&&moves.length<4&&(!(set.attackOnly||x.attackOnly)||MV[n].c!=="x"))moves.push(n);
@@ -5027,7 +5027,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
    /* 0.67.150: 판정 기준은 "물리 피해를 얼마나 버티는가"다. HP와 방어를 그냥 더하면 쏘콘(HP 205·방어 195=400)처럼
       실제로는 잘 버티는 개체가 걸러진다. HP×방어로 보면 쏘콘 39,975 · 잠만보 106,875로 벌어진다. */
    const _physBulk=S(p,"hp")*S(p,"def");
-   if(boom&&!chosen.some(m=>m.n===boom.m.n)&&_physBulk>=30000&&chosen.filter(m=>m.c!=="x").length<3){
+   if(boom&&!chosen.some(m=>m.n===boom.m.n)&&_physBulk>=20000&&chosen.filter(m=>m.c!=="x").length<3){
     /* 시그니처가 아닌 지원기 중 지원 점수가 가장 낮은 칸을 내준다(쏘콘: 도우미 84 > 스텔스록 62 > 아픔나누기 54). */
     const _supSc=n=>{const x=supports.find(y=>y.m.n===n);return x?x.score:0};
     const idx=chosen.map((m,i)=>[m,i]).filter(([m])=>m.c==="x"&&![...sig].includes(m.n)).sort((a,b)=>_supSc(a[0].n)-_supSc(b[0].n)).map(([,i])=>i)[0];
