@@ -101,13 +101,17 @@ function SNOW_LAX() {
 test('화염구슬: 근성과 결합해 공격이 강화된다', () => {
   const withOrb = battle(11, [HERA('화염구슬')], [SNORLAX]);
   const without = battle(11, [HERA(null)], [SNORLAX]);
+  /* 0.67.164: 구슬은 본가처럼 턴 종료에 발동하므로, 1턴이 끝난 뒤(2턴)의 공격으로 비교한다. */
   const dmgOf = ls => {
-    const hit = ls.find(l => l.includes('잠만보에게') && l.includes('피해'));
+    const t2 = ls.findIndex(l => l.includes('— 2턴 —'));
+    const hit = ls.slice(t2).find(l => l.includes('잠만보에게') && l.includes('피해'));
     return hit ? Number((hit.match(/(\d+) 피해/) || [])[1] || 0) : 0;
   };
   const a = dmgOf(lines(withOrb));
   const b = dmgOf(lines(without));
   assert.ok(a > b, `화염구슬(화상+근성) 피해 ${a} 가 도구 없음 ${b} 보다 커야 한다`);
+  const all = lines(withOrb), burn = all.findIndex(l => l.includes('화상 상태가 되었다'));
+  assert.ok(burn > all.findIndex(l => l.includes('잠만보에게')), '화염구슬은 첫 공격 뒤 턴 종료에 발동해야 한다');
 });
 
 test('전기구슬: 착용자는 마비 상태가 된다', () => {
