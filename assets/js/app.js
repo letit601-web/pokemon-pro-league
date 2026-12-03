@@ -3810,6 +3810,7 @@ const EGGRAW=`1|리프스톰,꽃잎댄스,파워휩,매지컬리프
 728|망각술
 810|속이기,성장,암해머
 816|아쿠아제트,마지막일침,얼음뭉치
+821|날개쉬기,안개제거,불새
 829|수면가루,씨뿌리기
 885|드래곤테일
 903|더블어택,속이기,페인트,깜짝베기`
@@ -4454,8 +4455,69 @@ const ROLE_SETS={
       ({"얼음엄니":"객기·와일드볼트가 안 통하는 땅·드래곤 상대를 얼음엄니로 견제","깨물어부수기":"객기가 통하지 않는 고스트와 에스퍼 상대를 깨물어부수기로 견제"}[flex]||"객기를 반감하는 바위·강철 상대를 엄청난힘으로 견제")+(x.trickRoom?"(트릭룸 아래 느린 스피드가 오히려 이득)":"")}},
    items:()=>({primary:"화염구슬",alt:"맹독구슬",third:"생명의구슬",why:"턴 종료 시 스스로 화상을 입어 근성·객기를 발동(화염구슬이 다른 동료에게 가면 맹독구슬)"}),
    match:mv=>mv.includes("객기")&&mv.includes("방어")&&!mv.includes("바크아웃")}
+ ],
+ /* 0.67.167: 아머까오(823) — 비행/강철, HP 98·방어 105·공격 87·스피드 67. 특성 미러아머(위협·능력 하락 반사).
+    일반 코칭은 리플렉터·도발·아이언헤드·유턴이나 순풍·방어·아이언헤드·회전부리처럼 회복기도 랭크업도 없는 구성만 줬다
+    (본가 유전기 날개쉬기가 기술표에 없어 회복 수단 자체가 없었다). 실전 더블의 세 축:
+    ① 벌크업·순풍 하이브리드 — 미러아머로 위협을 받지 않고 벌크업을 쌓으며 순풍으로 아군 선공권 확보, 날개쉬기로 유지
+    ② 철벽·바디프레스 요새 — 물리 위주 리그·트릭룸 팀에서 방어 랭크를 바디프레스 화력으로 전환
+    ③ 유턴·탈출버튼 쿠션 — 순풍을 깔고 맞은 뒤 탈출버튼·유턴으로 느린 에이스를 안전하게 내보냄 */
+ 823:[
+  {id:"bulk_tailwind",name:"벌크업·순풍 하이브리드형",needs:["벌크업","날개쉬기"],
+   /* 기본 세트. 순풍이 필요한 팀·물리 위주 리그(벌크업 방어 상승이 그대로 이득)일수록, 트릭룸 팀이면(순풍과 상쇄) 양보. */
+   score:x=>54+(x.wantsTailwind?8:0)+(x.assigned==="순풍"?6:0)-(x.trickRoom?22:0)+(x.physical===null?0:(x.physical-.5)*30)+x.coachAggro*6+x.bias("벌크업")*.5,
+   moves:x=>{
+    const hit=corvHit(x);
+    /* 스피드 칸: 동료가 이미 순풍·트릭룸을 들고 있으면 겹치거나 상쇄되므로 방어(상대 설치·랭크업이 많으면 도발). */
+    const speed=x.mateSpeedControl?(corvSetupShare(x)>=.3&&x.ok("도발")?"도발":"방어"):"순풍";
+    return{list:["벌크업",speed,"날개쉬기",hit],fallback:["방어","아이언헤드","브레이브버드","바디프레스","도발"],
+     why:"미러아머로 위협·능력 하락을 되돌리며 벌크업으로 공격·방어를 함께 올리고, "+
+      (speed==="순풍"?(x.assigned==="순풍"?"팀 순풍 담당으로 ":"")+"순풍으로 아군 선공권을 잡고, ":"동료가 이미 스피드를 조절해 "+speed+"를 넣고, ")+
+      "날개쉬기로 체력을 유지하며 "+hit+"로 타점"}},
+   items:()=>({primary:"먹다남은음식",alt:"자뭉열매",third:"오랭열매",why:"벌크업·날개쉬기로 오래 버티는 동안 매 턴 회복"}),
+   match:mv=>mv.includes("벌크업")&&!mv.includes("철벽")},
+  {id:"press_fortress",name:"철벽·바디프레스 요새형",needs:["철벽","바디프레스","날개쉬기"],
+   /* 물리 위주 리그일수록, 수비적인 코치·트릭룸 팀(느린 스피드가 이득이고 순풍이 필요 없음)일수록 우대. */
+   score:x=>46+(x.physical===null?0:(x.physical-.5)*80)-x.coachAggro*12+(x.trickRoom?18:0)-(x.assigned==="순풍"?10:0)+x.bias("철벽")*.6+x.bias("바디프레스")*.2,
+   moves:x=>{
+    /* 넷째 칸: 리그 상대 30% 이상이 랭크업·트릭룸·설치기를 쓰면 도발, 아니면 2타 집중을 피하는 방어.
+       팀이 아머까오에게 순풍을 맡겼으면(다른 스피드 조절 담당이 없음) 넷째 칸은 순풍. */
+    const tw=x.assigned==="순풍"&&x.ok("순풍"),taunt=!tw&&x.ok("도발")&&corvSetupShare(x)>=.3;
+    return{list:["철벽","바디프레스","날개쉬기",tw?"순풍":taunt?"도발":"방어"],fallback:["방어","도발","아이언헤드","브레이브버드"],
+     why:"철벽으로 방어를 올려 바디프레스 위력을 키우고 날개쉬기로 버티며, "+(tw?"팀 순풍 담당이라 넷째 칸은 순풍":taunt?"랭크업·트릭룸을 쓰는 리그 상대가 많아 도발로 견제":"방어로 집중 공격을 피함")+(x.trickRoom?"(트릭룸 팀이라 순풍 대신 요새형)":"")}},
+   items:p=>{
+    /* 먹다남은음식이 다른 동료에게 가면: 리그에 가루·포자 기술이 많으면 방진고글, 아니면 추가 효과를 막는 은밀망토. */
+    const foes=roleSetFoes(p),powder=foes.length?foes.filter(q=>(q.moves||[]).some(n=>CORV_POWDER.has(n))).length/foes.length:0;
+    return{primary:"먹다남은음식",alt:powder>=.15?"방진고글":"은밀망토",third:"자뭉열매",why:"철벽·날개쉬기로 시간을 버는 동안 매 턴 회복"+(powder>=.15?"(대신 리그에 많은 가루·포자 기술을 방진고글로 차단)":"")}},
+   match:mv=>mv.includes("철벽")&&mv.includes("바디프레스")},
+  {id:"eject_pivot",name:"유턴·탈출버튼 쿠션형",needs:["유턴","순풍"],
+   /* 팀 순풍 담당이고 순풍의 덕을 볼 느린 에이스가 있을수록, 공격적인 코치일수록 우대. 동료가 이미 스피드를 조절하면 성립하지 않는다. */
+   score:x=>40+(x.assigned==="순풍"?10:0)+(x.wantsTailwind?6:0)-(x.mateSpeedControl?60:0)+x.coachAggro*10+Math.min(12,corvAces(x).length*5),
+   moves:x=>{
+    const hit=corvHit(x),taunt=x.ok("도발")&&corvSetupShare(x)>=.2,aces=corvAces(x);
+    return{list:["유턴","순풍",hit,taunt?"도발":"방어"],fallback:["방어","도발","아이언헤드","브레이브버드","날개쉬기"],
+     why:"첫 턴 순풍을 깔고 상대 공격을 받아낸 뒤 탈출버튼·유턴으로 "+(aces.length?aces.slice(0,2).map(q=>q.name).join("·")+" 같은 ":"")+"에이스를 안전하게 내보내고, "+hit+"로 타점, "+(taunt?"상대 랭크업·트릭룸은 도발로 견제":"방어로 집중 공격을 피함")}},
+   items:()=>({primary:"탈출버튼",alt:"자뭉열매",third:"레드카드",why:"공격을 받으면 바로 교체해 순풍 아래로 에이스를 내보냄"}),
+   match:mv=>mv.includes("유턴")&&mv.includes("순풍")&&!mv.includes("벌크업")&&!mv.includes("철벽")}
  ]
 };
+/* 0.67.167: 실전에서 순풍 담당으로 쓰는 서포터 종 — 팀 순풍 담당을 고를 때 가산(빠른 어태커가 순풍 칸을 쓰지 않게).
+   아머까오는 미러아머로 위협·능력 하락을 받지 않고 내구가 높아 순풍을 안정적으로 깐다. */
+const TW_SETTER_PREF={823:12};
+/* 0.67.167: 아머까오 세트 보조 함수 */
+const CORV_POWDER=new Set(["버섯포자","수면가루","저리가루","독가루","분노가루","솜포자","여우비"]);
+const CORV_SETUP=new Set(["트릭룸","용의춤","칼춤","나쁜음모","명상","껍질깨기","벌크업","나비춤","배북","철벽","코스믹파워","스텔스록","독압정","압정뿌리기","끈적끈적네트","순풍","하품","길동무"]);
+function corvSetupShare(x){return x.share(q=>(q.moves||[]).some(n=>CORV_SETUP.has(n)))}
+/* 자속 공격 칸: 반동 없는 아이언헤드가 기본(페어리·얼음·바위 견제). 리그 상대에게 브레이브버드가 확실히 더 잘 들어갈 때만 바꾼다. */
+function corvHit(x){
+ const value=n=>{const m=MV[n];if(!m||!x.ok(n))return -1;const eff=x.foes.length?x.foes.reduce((z,q)=>z+typeMultiplier(m.t,q.type||[]),0)/x.foes.length:1;return(m.p||0)*eff*(RECOIL_MOVES[n]?.75:1)*(n==="아이언헤드"?1.1:1)};
+ return value("브레이브버드")>value("아이언헤드")?"브레이브버드":"아이언헤드";
+}
+/* 순풍·탈출버튼의 덕을 볼 동료: 아머까오보다 화력이 확실히 높고, 리그 상대 평균(정보가 없으면 우리 팀 평균)보다 느리거나 비슷한 선수. */
+function corvAces(x){
+ const st=q=>q.stats||{},own=Math.max(st(x.p).atk||0,st(x.p).spa||0,1),ref=x.foes.length?x.foes:[x.p,...x.others],refSpe=ref.reduce((z,q)=>z+(st(q).spe||0),0)/Math.max(1,ref.length);
+ return x.others.filter(q=>Math.max(st(q).atk||0,st(q).spa||0)>=own*1.25&&(st(q).spe||0)<=refSpe*1.05).sort((a,b)=>Math.max(st(b).atk||0,st(b).spa||0)-Math.max(st(a).atk||0,st(a).spa||0));
+}
 /* 0.67.164: 견제기 후보 n이 이미 가진 공격기(base: [기술, 실효 위력])보다 리그 상대에게 더 들어가는 몫의 합.
    우리 팀 자속기가 모두 반감 이하인 상대는 가중치를 더 준다. mul은 반동·능력 하락 같은 부담 보정. */
 function lxCoverGain(x,n,base,mul=1){
@@ -4465,7 +4527,7 @@ function lxCoverGain(x,n,base,mul=1){
   return z+Math.max(0,v-have)*need},0);
 }
 /* 0.67.161: 역할 세트 종의 실전 표준 특성. 코치 특성 선택(acxScore)에서 우대한다. */
-const ROLE_SET_ABILITY={652:{ab:"방탄",why:"실전 표준 특성 — 구슬·폭탄 기술 무효"},424:{ab:"테크니션",why:"속이기·더블어택 위력 1.5배"},
+const ROLE_SET_ABILITY={652:{ab:"방탄",why:"실전 표준 특성 — 구슬·폭탄 기술 무효"},424:{ab:"테크니션",why:"속이기·더블어택 위력 1.5배"},823:{ab:"미러아머",why:"위협·능력 하락을 상대에게 되돌림"},
  /* 0.67.164: 세트마다 특성이 다른 종은 bySet으로 둔다. fit은 코치 특성 선택에서의 가산점(근성은 기본 가치가 위협보다 낮아 크게). */
  405:{bySet:{intimidate_support:{ab:"위협",fit:16,why:"등장 시 상대 둘의 공격 1랭크 하락"},guts_orb:{ab:"근성",fit:40,why:"상태이상일 때 공격 1.5배·화상 공격 반감 무시"}}}};
 /* 역할 세트 종의 표준 특성 — 세트별 특성이면 지금 기술 배치가 어느 세트인지로 고른다. */
@@ -4580,7 +4642,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  // 0.61.0 팀 구성에 따라 순풍/트릭룸 중 하나를 선택하고(동시 채용 금지), 보조 전술기는 실전 채용률 목표(부족분)에 따라 팀당 최대 2개까지 배정한다.
  const lgSlow=lgAvg*.88,slowShare=ps.filter(q=>S(q,"spe")<lgSlow).length/Math.max(1,ps.length);
  const trPick=hasTR?chooseTeamMove(["트릭룸"],p=>120+(110-S(p,"spe"))*.35+teamBulk(p)*.025):null,
-  twPick=hasTW?chooseTeamMove(["순풍"],p=>105+S(p,"spe")*.22+teamBulk(p)*.018):null;
+  twPick=hasTW?chooseTeamMove(["순풍"],p=>105+S(p,"spe")*.22+teamBulk(p)*.018+(TW_SETTER_PREF[+p.dex]||0)):null;
  const trScore=trPick?34+slowShare*95+(lgAvg-avgTeamSpeed)*.7+metaNeed("트릭룸",MF)*22:-99,
   twScore=twPick?46+(1-slowShare)*45+(avgTeamSpeed-lgAvg)*.5+metaNeed("순풍",MF)*22:-99;
  const speedPick=(trPick&&trScore>=twScore&&trScore>=50)?trPick:((twPick&&twScore>=50)?twPick:null);
@@ -5555,6 +5617,16 @@ function chooseMove(u,foes,env,vary){/* 0.67.140: 상대의 봉인 — 봉인한
    물러나 다음 등장 때 속이기를 다시 쓴다(실전 선봉 운영). 상대 예측(protThreat)이 다시 이 판단을 부르지 않도록 막는다. */
 if(env._pivProbe&&!u.fresh&&!(best&&best.forced)&&(u.moves||[]).some(n=>MV[n]&&MV[n].fx==="fo"))env._cmSkip=u;/* 예측 중에 건너뛴 판단은 캐시에 남기지 않는다 */
 if(!(best&&best.forced)&&!u.fresh&&!env._pivProbe&&(u.moves||[]).some(n=>MV[n]&&MV[n].fx==="fo")&&env.teams&&env.teams[u.s].slice(2).some(p=>p.hpNow>0)&&!cands.some(c=>c.ko)){/* 유턴 대상: 방어를 연속으로 못 쓰는 상대(직전 턴 방어)나 방어가 없는 상대를 우선 — 방어에 막히면 교체도 안 된다. 또 우리가 먼저 움직여야(트릭룸 고려) 맞기 전에 빠진다. */const _canProt=d=>!d.prot2&&(d.moves||[]).some(n=>MV[n]&&(String(MV[n].fx||"").split(",")[0]==="prot"||PPX_PERSONAL_GUARDS.has(n))&&ppLeft(d,n)>0);const pv=cands.filter(c=>PIVOT_MOVES.has(c.m.n)&&c.effective&&c.t&&!_canProt(c.t)).sort((a,b)=>b.v-a.v)[0];const _first=foes.filter(d=>d&&d.hpNow>0).every(d=>{const a=bstat(u,"spe")*(env.side[u.s]&&env.side[u.s].tw?2:1),b=bstat(d,"spe")*(env.side[d.s]&&env.side[d.s].tw?2:1);return env.tr?a<b:a>b});if(pv&&_first&&canPivotSwitch(u,env)){env._pivProbe=true;let th=null;try{th=protThreat(u,foes,env)}catch(e){}finally{env._pivProbe=false}/* 교체로 들어올 동료가 그 공격을 훨씬 잘 받을 때만 물러난다(약점 동료를 공격 앞에 내보내는 유턴은 손해). */if(th&&(th.ko||th.inc>=u.hpNow*.6)){env._pivProbe=true;let ok=false;try{const rep=pickReplacement(u,env);if(rep){const ws=foes.filter(d=>d&&d.hpNow>0).map(d=>{const ch=chooseMove(d,[rep],env);return(ch&&ch.m&&ch.m.c!=="x"&&ch.v)||0}).sort((a,b)=>b-a),risk=((ws[0]||0)+(ws[1]||0)*.5)/Math.max(1,rep.hpNow),own=th.inc/Math.max(1,u.hpNow);ok=risk<own*.5&&(risk<=.55||(th.ko&&risk<=.8))}}catch(e){}finally{env._pivProbe=false}if(ok)best={m:pv.m,t:pv.t,v:Math.max(best?best.v:0,pv.v)*1.01,forced:true}}}}}
+{/* 0.67.167: 순풍 세터의 유턴(아머까오 쿠션형 등) — 우리 순풍이 2턴 이상 남았고 확정 KO가 없으면, 화력이 확실히 높은(1.15배 이상)
+   후보 에이스를 순풍 아래로 내보낸다. 에이스가 이번 턴 상대 공격을 무리 없이 받을 수 있을 때만(피해 비율 0.6 이하). 방어를 연속으로
+   못 쓰는 상대(직전 턴 방어)·방어가 없는 상대를 우선 대상으로 한다. 예측 중(_pivProbe)에는 이 판단을 다시 부르지 않는다. */
+const _twPiv=(u.moves||[]).includes("순풍")&&(u.moves||[]).some(n=>PIVOT_MOVES.has(n));if(env._pivProbe&&_twPiv)env._cmSkip=u;
+if(_twPiv&&!(best&&best.forced)&&!env._pivProbe&&!env.tr&&env.side&&env.side[u.s]&&(env.side[u.s].tw||0)>=2&&env.teams&&env.teams[u.s].slice(2).some(p=>p.hpNow>0)&&!cands.some(c=>c.ko)&&canPivotSwitch(u,env)){
+ const _cp=d=>!d.prot2&&(d.moves||[]).some(n=>MV[n]&&(String(MV[n].fx||"").split(",")[0]==="prot"||PPX_PERSONAL_GUARDS.has(n))&&ppLeft(d,n)>0);
+ const pv=cands.filter(c=>PIVOT_MOVES.has(c.m.n)&&c.effective&&c.t).sort((a,b)=>(_cp(a.t)-_cp(b.t))||(b.v-a.v))[0];
+ if(pv){env._pivProbe=true;let ok=false;try{const rep=pickReplacement(u,env),off=q=>Math.max(bstat(q,"atk"),bstat(q,"spa"));if(rep&&off(rep)>=off(u)*1.15){const ws=foes.filter(d=>d&&d.hpNow>0).map(d=>{const ch=chooseMove(d,[rep],env);return(ch&&ch.m&&ch.m.c!=="x"&&ch.v)||0}).sort((a,b)=>b-a);ok=((ws[0]||0)+(ws[1]||0)*.5)/Math.max(1,rep.hpNow)<=.6}}catch(e){}finally{env._pivProbe=false}
+  if(ok)best={m:pv.m,t:pv.t,v:Math.max(best?best.v:0,pv.v)*1.01,forced:true,twPivot:true}}
+}}
 {/* 0.67.29 돌핀맨: 영웅폼 전에는 확정 KO가 없는 한 퀵턴으로 물러나 마이티체인지를 먼저 발동한다 */if(palaQuickFirst(u,env,foes)){const q=cands.filter(c=>c.m.n==="퀵턴"&&c.effective).sort((a,b)=>b.v-a.v)[0];if(q&&!cands.some(c=>c.ko&&c.m.n!=="퀵턴")){best={m:q.m,t:q.t,v:Math.max(best?best.v:0,q.v)*1.01,forced:true}}}}const hasKO=cands.some(c=>c.ko);if(useCache&&best&&env._cmSkip!==u)env._cmCache.set(ck,{best,cands,hasKO});if(env._cmSkip===u)env._cmSkip=null;if(best&&vary&&!best.forced&&cands.length>1&&!hasKO){const pool=cands.filter(c=>c.v>=best.v*.8);if(pool.length>1){const ws=pool.map(c=>Math.pow(c.v/best.v,4));let r=Math.random()*ws.reduce((a,b)=>a+b,0),sel=pool[0];for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0){sel=pool[i];break}}best={m:sel.m,t:sel.t,v:sel.v}}}if(!best){const _al=u.moves||[],_lk=u.lock&&(CHOICE.has(u.item)||hasAbility(u,"무아지경",env))?u.lock:null,_tg=foes.find(d=>!d.semiInvuln)||foes[0];
 /* 0.59.43: 발버둥은 쓸 수 있는 기술이 전부 PP 0일 때(고정 기술이면 그 기술이 PP 0일 때)만. 그 외엔 익힌 기술 중에서 대체 선택(익히지 않은 몸통박치기 금지) */
 const _ok=n=>MV[n]&&ppLeft(u,n)>0&&!(u.disabledMove===n&&(env.turn||0)<=(u.disabledUntil||0))&&!SELFDESTRUCT.has(n)&&!(NO_REPEAT_MOVES.has(n)&&u.lastMove===n)&&!(n==="비장의무기"&&lastResortLocked(u))&&!entryTurnMoveUnavailable(u,MV[n])&&!(MV[n].fx&&MV[n].fx.split(",")[0]==="b"&&MV[n].fx.split(",").slice(1).every(tok=>{const k=tok.slice(0,3),dv=Number(tok.slice(3))||0;return dv<=0||(u.st?.[k]||0)>=6}))&&!(MV[n].pr>0&&foes.every(d=>psychicTerrainBlocksPriority(u,MV[n],d,env))),_pool=(_lk?[_lk]:_al).filter(_ok),_fb=_pool.find(n=>MV[n].c!=="x")||_pool[0];
@@ -5615,6 +5687,17 @@ function allyWontAttack(u,ally,foes,env){
 /* 0.67.160: 바디프레스는 방어 능력치로 피해를 계산하므로, 바디프레스를 가진 포켓몬에게 방어 상승은 공격 상승이기도 하다.
    종전에는 방어 1단계를 9점(공격 15점)으로만 봐서 철벽(+2)이 15점에 그쳐 기준 42를 넘지 못했다(무장조 30전 0회).
    필드의 상대에게 바디프레스가 통할 때만 공격 가치를 더하고, 이미 많이 올렸으면 공격으로 넘어가도록 체감한다. */
+/* 0.67.167: 능력 상승기의 랭크당 가치. 종전에는 공격·특공 15, 방어·특방 9로 고정이라
+   ① 물리 공격기가 없어도 공격 상승(칼춤·벌크업)에 같은 가치를 줬고, ② 상대가 물리로만 때려도 방어 상승 가치가 같아
+   벌크업(공격+방어)이 42점 문턱을 한 번도 넘지 못했다(아머까오 벌크업 0회). 이제 공격·특공은 그 능력치로 싸우는 공격기가
+   있을 때만, 방어·특방은 이번 턴 상대가 고를 공격(피해 기준)이 그 분류일수록 더 높게 본다(최대 +8, 이미 +1이면 ×0.6, +2부터는 가산 없음 —
+   첫 상승이 가장 값지고 랭크를 끝없이 쌓지 않도록). */
+function setupStatWeight(u,k,foeChoices,cur=0){
+ const base={atk:15,spa:15,spe:18,def:9,spd:9}[k]||8;
+ if(k==="atk"||k==="spa"){const cat=k==="atk"?"p":"s";return(u.moves||[]).some(n=>{const m=MV[n];return m&&m.c===cat&&(m.p||0)>0&&n!=="바디프레스"&&n!=="속임수"})?base:0}
+ if(k==="def"||k==="spd"){const cat=k==="def"?"p":"s";let hit=0,all=0;(foeChoices||[]).forEach(c=>{if(!c||!c.m||c.m.c==="x")return;const v=Math.max(0,c.v||0);all+=v;if(c.m.c===cat)hit+=v});return base+(all>0?8*hit/all:0)*(cur>=2?0:cur>=1?.6:1)}
+ return base;
+}
 function bodyPressSetupWeight(u,foes,env){
  if(!(u.moves||[]).includes("바디프레스")||ppLeft(u,"바디프레스")<=0)return 0;
  const m=MV["바디프레스"];if(!m)return 0;
@@ -5862,7 +5945,7 @@ if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"
    score+=tier*(after>aft*.6?.62:1)*(hpr>.78?1:.85);if(arch==="setup")score+=10
   }
   else if(f==="b"){
-   let value=0;const boosts=a.map(tok=>({k:tok.slice(0,3),d:Number(tok.slice(3))||0})).filter(x=>x.d>0);boosts.forEach(x=>{const cur=u.st[x.k]||0,room=Math.max(0,6-cur);if(room)value+=Math.min(room,x.d)*(({atk:15,spa:15,spe:18,def:9,spd:9}[x.k]||8)+(x.k==="def"?bodyPressSetupWeight(u,foes,env):0))});if(!value)continue;const incoming=foes.reduce((z,d)=>z+(chooseMove(d,[u],env)?.v||0),0);/* 패치: 체력이 거의 없거나 턴 종료 화상/독 피해로 쓰러지거나 이번 턴 피격으로 쓰러질 상황이면 능력 상승기를 쓰지 않는다(역할·성향 보너스가 체력과 무관하게 쌓여 42점을 넘기던 문제) */if(hpr<.25||(u.ail==="brn"&&u.hpNow<=Math.max(1,Math.floor(u.stats.hp/16)))||(u.ail==="psn"&&u.hpNow<=Math.max(1,Math.floor(u.stats.hp/8)))||incoming>=u.hpNow*1.25)continue;score+=globalThis.PPL_BATTLE_AI.expectedSetupValue({boostValue:Math.min(60,value),currentHp:u.hpNow,maxHp:u.stats.hp,incomingDamage:incoming});if(arch==="setup")score+=14;if(roleMoves.includes(n))score+=8
+   let value=0;const boosts=a.map(tok=>({k:tok.slice(0,3),d:Number(tok.slice(3))||0})).filter(x=>x.d>0);const _fc=foes.map(d=>chooseMove(d,[u],env));boosts.forEach(x=>{const cur=u.st[x.k]||0,room=Math.max(0,6-cur);if(room)value+=Math.min(room,x.d)*(setupStatWeight(u,x.k,_fc,cur)+(x.k==="def"?bodyPressSetupWeight(u,foes,env):0))});if(!value)continue;const incoming=_fc.reduce((z,c)=>z+(c?.v||0),0);/* 패치: 체력이 거의 없거나 턴 종료 화상/독 피해로 쓰러지거나 이번 턴 피격으로 쓰러질 상황이면 능력 상승기를 쓰지 않는다(역할·성향 보너스가 체력과 무관하게 쌓여 42점을 넘기던 문제) */if(hpr<.25||(u.ail==="brn"&&u.hpNow<=Math.max(1,Math.floor(u.stats.hp/16)))||(u.ail==="psn"&&u.hpNow<=Math.max(1,Math.floor(u.stats.hp/8)))||incoming>=u.hpNow*1.25)continue;score+=globalThis.PPL_BATTLE_AI.expectedSetupValue({boostValue:Math.min(60,value),currentHp:u.hpNow,maxHp:u.stats.hp,incomingDamage:incoming});if(arch==="setup")score+=14;if(roleMoves.includes(n))score+=8
   }
   else if(f==="t"){
    const W={atk:16,spa:16,def:8,spd:8,spe:12,acc:6,eva:4},val=d=>a.reduce((z,tok)=>{const k=tok.slice(0,3),dv=-(Number(tok.slice(3))||0);if(dv<=0)return z;const eff=Math.min(Math.max(0,(d.st[k]||0)+6),dv),sum=bstat(d,"atk")+bstat(d,"spa")+1,rel=k==="atk"?2*bstat(d,"atk")/sum:k==="spa"?2*bstat(d,"spa")/sum:1;return z+eff*(W[k]||6)*rel},0),vals=foes.map(val),v=m.a?vals.reduce((x,y)=>x+y,0):Math.max(0,...vals),safe=hpr>.6?1:hpr>.4?.6:.25;
@@ -6052,7 +6135,7 @@ function lowerStage(target,key,amount,source,log,env){
  if(opposing&&target.item==="클리어참")return false;
  if(opposing&&grass&&env&&env.teams&&env.teams[target.s]&&env.teams[target.s].slice(0,2).some(a=>a!==target&&a.hpNow>0&&hasAbility(a,"플라워베일",env)))return false;
  if(!suppressed&&target.ability==="심술꾸러기")amount=-amount;if(!suppressed&&target.ability==="단순")amount*=2;
- if(opposing&&!suppressed&&target.ability==="미러아머"&&source&&!source._mirrorReflecting){source._mirrorReflecting=true;const reflected=lowerStage(source,key,amount,target,log,env);source._mirrorReflecting=false;return reflected}
+ if(opposing&&!suppressed&&target.ability==="미러아머"&&source&&!source._mirrorReflecting){/* 0.67.167: 반사 사실을 로그에 남긴다(종전에는 상대 능력치만 조용히 떨어져 위협 반사가 보이지 않았다). */if(log&&source.hpNow>0)log.push(target.name+"의 미러아머! "+source.name+"에게 능력 하락을 되돌려 보냈다.");source._mirrorReflecting=true;const reflected=lowerStage(source,key,amount,target,log,env);source._mirrorReflecting=false;return reflected}
  const old=target.st[key]||0;target.st[key]=Math.max(-6,Math.min(6,old+amount));
  const actual=target.st[key]-old;if(!actual)return false;if(actual<0)target._stDrop=true;if(actual<0&&env&&env.turn)globalThis.PPL_BATTLE_AI.recordStatDropThisTurn(target,env);
  if(actual<0&&opposing&&!suppressed&&target.ability==="오기")target.st.atk=Math.min(6,(target.st.atk||0)+2);
