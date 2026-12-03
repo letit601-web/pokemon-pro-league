@@ -75,7 +75,7 @@ function lock(p, moves) {
 const moves = p => [...p.moves];
 const SAMPLE = ['웨이브태클', '제트펀치', '인파이트', '퀵턴'];
 
-test('상담은 영웅폼 물리 공격수의 정석 4기술과 구애머플러를 선택한다', () => {
+test('상담은 영웅폼 물리 공격수의 정석 4기술과 구애스카프를 선택한다', () => {
   const { save, club, players: [p] } = setup();
   p.nature = { n: '노력', up: null, dn: null };
   p.stats = E.levelStats(p.baseStats, p.level, p.nature);
@@ -86,7 +86,7 @@ test('상담은 영웅폼 물리 공격수의 정석 4기술과 구애머플러�
   const oldStats = { ...p.stats }, oldNature = { ...p.nature };
   E.coachBrief(club, save.season);
   assert.deepEqual(moves(p), SAMPLE);
-  assert.equal(p.item, '구애머플러');
+  assert.equal(p.item, '구애스카프');
   assert.equal(club.coachPlan.roleTypes[p.id], 'ace');
   assert.deepEqual({ ...p.stats }, oldStats, '예상 폼은 실제 저장 능력치를 바꾸지 않는다');
   assert.deepEqual({ ...p.nature }, oldNature, '코치는 성격을 임의로 바꾸지 않는다');
@@ -145,7 +145,7 @@ test('사용자가 고정한 변화기를 보존하고 구애·돌격조끼를 �
   assert.deepEqual([...p.lockedMoves], fixed);
   assert.equal(p.item, '신비의물방울');
   const list = E.ITM.rankPlayer(p, E.ITM.planClub(club).team).list;
-  for (const id of ['구애머플러', '구애머리띠', '구애안경', '돌격조끼']) {
+  for (const id of ['구애스카프', '구애머리띠', '구애안경', '돌격조끼']) {
     assert.ok(list.find(x => x.id === id).na, id + '은 변화기와 양립할 수 없음');
   }
   assert.ok(club.counselReport.advice.some(s => s.includes('수동 고정')));
@@ -188,7 +188,7 @@ test('구단 내 아이템 중복을 지키면서 추천 도구를 경쟁 배분
   E.coachBrief(club, save.season);
   const all = club.players.map(p => p.item).filter(Boolean);
   assert.equal(new Set(all).size, all.length);
-  assert.ok([a.item, b.item].includes('구애머플러'));
+  assert.ok([a.item, b.item].includes('구애스카프'));
   assert.ok([a.item, b.item].includes('신비의물방울'));
   for (const p of [a, b]) {
     assert.ok(['웨이브태클', '제트펀치', '퀵턴'].every(n => p.moves.includes(n)));
@@ -242,14 +242,14 @@ const opening = result => {
 };
 
 test('스카프형은 확정 KO가 없으면 첫 턴 퀵턴으로 공격하고 교체한다', () => {
-  const result = playBattle([PALA('구애머플러'), ALLY, BENCH], [FOE, FOE2]);
+  const result = playBattle([PALA('구애스카프'), ALLY, BENCH], [FOE, FOE2]);
   const turn = opening(result);
   assert.ok(turn.some(s => s.includes('돌핀맨의 퀵턴')), turn.join(' | '));
   assert.ok(turn.some(s => s.includes('돌핀맨은 퀵턴 후 물러났다')), turn.join(' | '));
 });
 
 test('유리하고 안전한 교체 기회에는 영웅폼을 다시 투입하고 다른 기술을 고른다', () => {
-  const result = playBattle([PALA('구애머플러'), ALLY, BENCH], [FOE, FOE2]);
+  const result = playBattle([PALA('구애스카프'), ALLY, BENCH], [FOE, FOE2]);
   const out = result.log.findIndex(s => s.includes('돌핀맨은 퀵턴 후 물러났다'));
   const back = result.log.findIndex(s => s.includes('영웅폼 공격수 투입'));
   const hero = result.log.findIndex(s => s.includes('마이티체인지') && s.includes('영웅의 모습'));
@@ -262,17 +262,17 @@ test('영웅폼이 한 턴에 큰 피해를 받는 상황에는 공격수 투입
   const electricB = battlePlayer('electric-b', 181, '전룡', ['10만볼트'], [700, 70, 250, 380, 250, 40], ['전기'], '정전기');
   const bulkyAlly = battlePlayer('bulky-ally', 6, '리자몽', ['화염방사'], [1000, 110, 120, 140, 500, 140], ['불꽃', '비행'], '맹화');
   const bulkyBench = battlePlayer('bulky-bench', 3, '이상해꽃', ['에너지볼'], [1000, 100, 130, 140, 500, 90], ['풀', '독'], '심록');
-  const result = playBattle([PALA('구애머플러'), bulkyAlly, bulkyBench], [electricA, electricB]);
+  const result = playBattle([PALA('구애스카프'), bulkyAlly, bulkyBench], [electricA, electricB]);
   assert.ok(result.log.some(s => s.includes('돌핀맨은 퀵턴 후 물러났다')));
   assert.ok(!result.log.some(s => s.includes('영웅폼 공격수 투입')), result.log.join(' | '));
 });
 
 test('후보가 없거나 물 기술이 모두 무효면 퀵턴을 무작정 강요하지 않는다', () => {
-  const noBench = opening(playBattle([PALA('구애머플러'), ALLY], [FOE, FOE2]));
+  const noBench = opening(playBattle([PALA('구애스카프'), ALLY], [FOE, FOE2]));
   assert.ok(!noBench.some(s => s.includes('돌핀맨의 퀵턴')), noBench.join(' | '));
   const immuneA = battlePlayer('immune-a', 134, '샤미드', ['몸통박치기'], [500, 70, 250, 70, 250, 70], ['물'], '저수');
   const immuneB = battlePlayer('immune-b', 131, '라프라스', ['몸통박치기'], [500, 70, 250, 70, 250, 70], ['물'], '저수');
-  const immuneTurn = opening(playBattle([PALA('구애머플러'), ALLY, BENCH], [immuneA, immuneB]));
+  const immuneTurn = opening(playBattle([PALA('구애스카프'), ALLY, BENCH], [immuneA, immuneB]));
   assert.ok(!immuneTurn.some(s => s.includes('돌핀맨의 퀵턴')), immuneTurn.join(' | '));
   assert.ok(immuneTurn.some(s => s.includes('돌핀맨 교체') && s.includes('마이티체인지 각성')), immuneTurn.join(' | '));
 });
@@ -314,7 +314,7 @@ test('퀵턴을 고를 수 없으면 방어 생략과 퀵턴 강제를 하지 �
   u.encore = { n: '제트펀치', t: 2 };
   assert.equal(ready(), false, '앵콜');
   u.encore = null;
-  u.item = '구애머플러'; u.lock = '제트펀치';
+  u.item = '구애스카프'; u.lock = '제트펀치';
   assert.equal(ready(), false, '구애 고정');
   u.item = null; u.lock = null;
   foe.ability = '화학변화가스';
@@ -328,7 +328,7 @@ test('퀵턴을 고를 수 없으면 방어 생략과 퀵턴 강제를 하지 �
 
 test('저수 상대를 피할 수 있으면 다른 대상에게 퀵턴을 적중시킨다', () => {
   const immune = battlePlayer('immune-one', 134, '샤미드', ['몸통박치기'], [500, 70, 250, 70, 250, 70], ['물'], '저수');
-  const turn = opening(playBattle([PALA('구애머플러'), ALLY, BENCH], [immune, FOE]));
+  const turn = opening(playBattle([PALA('구애스카프'), ALLY, BENCH], [immune, FOE]));
   const i = turn.findIndex(s => s.includes('돌핀맨의 퀵턴'));
   assert.ok(i >= 0, turn.join(' | '));
   assert.ok(turn.slice(i + 1).some(s => s.includes('괴력몬에게') && s.includes('피해')), turn.join(' | '));
@@ -405,7 +405,7 @@ test('자동 배치로 되돌린 뒤 상담하면 수동 고정이 풀리고 아
   assert.equal(p.lockedMoves, undefined);
   assert.deepEqual(moves(p), SAMPLE);
   E.coachBrief(club, save.season);
-  assert.equal(p.item, '구애머플러');
+  assert.equal(p.item, '구애스카프');
   assert.deepEqual(moves(p), SAMPLE);
 });
 
@@ -413,7 +413,7 @@ test('사용할 수 없는 비바라기는 비 지원으로 세지 않는다', (
   const { players: [p, ally] } = setup([963, 279]);
   chooseAbility(ally, '젖은접시');
   ally.moves = ['비바라기'];
-  ally.item = '구애머플러';
+  ally.item = '구애스카프';
   assert.equal(E.sampleItemPref(p, [p, ally]).variant, 'scarf');
   ally.item = '돌격조끼';
   assert.equal(E.sampleItemPref(p, [p, ally]).variant, 'scarf');
@@ -423,7 +423,7 @@ test('사용할 수 없는 비바라기는 비 지원으로 세지 않는다', (
 
 test('피벗 전술 보너스가 커도 무효 대상보다 적중 가능한 퀵턴을 선택한다', () => {
   const mk = (p, s) => ({ ...p, s, stats: { ...p.stats }, moves: [...p.moves], hpNow: p.stats.hp, pp: {}, st: {}, fresh: true, ail: null, ailT: 0, entered: true, prot: false, prot2: false });
-  const u = mk(PALA('구애머플러'), 0); u.tacticBias = { pivot: 200 };
+  const u = mk(PALA('구애스카프'), 0); u.tacticBias = { pivot: 200 };
   const mate = mk(ALLY, 0), reserve = mk(BENCH, 0);
   const immune = mk(battlePlayer('immune-bias', 134, '샤미드', ['몸통박치기'], [500, 70, 250, 70, 250, 70], ['물'], '저수'), 1);
   const other = mk(FOE, 1), foes = [immune, other];

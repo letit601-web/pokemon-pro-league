@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 /* 0.67.114: 부리캐논 9세대(Pokémon Champions) 사양 검증
  * - 위력 120 / PP 5 / 명중 100 / 우선도 -3 / 비접촉 / bullet
- * - 가열 중 접촉 기술로 맞으면 공격자 화상 (보호패드 면제, 불꽃 타입·이미 상태이상 불발)
+ * - 가열 중 접촉 기술로 맞으면 공격자 화상 (방호패드 면제, 불꽃 타입·이미 상태이상 불발)
  * - 방탄: 피해만 무효, 화상은 그대로 적용
  */
 
@@ -100,8 +100,8 @@ test('비접촉 기술에는 화상 반응이 없다', () => {
   assert.equal(burned(result), false, lines(result).join(' | '));
 });
 
-test('보호패드를 낀 공격자는 접촉해도 화상을 입지 않는다', () => {
-  const result = battle(3, foe(['누르기'], '두꺼운지방', '보호패드'));
+test('방호패드를 낀 공격자는 접촉해도 화상을 입지 않는다', () => {
+  const result = battle(3, foe(['누르기'], '두꺼운지방', '방호패드'));
   assert.equal(burned(result), false, lines(result).join(' | '));
 });
 

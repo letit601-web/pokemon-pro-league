@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-/* 0.67.144: 배틀 아이템 미구현 정리 — 상태이상 구슬 3종 · 넓은알 · 렌즈 (+ 0.67.165 눈덩이)
+/* 0.67.144: 배틀 아이템 미구현 정리 — 상태이상 구슬 3종 · 광각렌즈 · 초점렌즈 (+ 0.67.165 눈덩이)
  *
  * 엔진은 오래전부터 특성 판정(근성·독폭주·열폭주·속보·포이즌힐)에서 "독구슬"·"화염구슬"을
  * 참조했지만, 아이템 목록(ITEM_BASE)과 배분 카탈로그(ITM)에 없어서 아무도 들 수 없었다.
- * 넓은알·렌즈는 어떤 전투 계산에도 없었다. (가메노키는 0.67.165에서 본가 도구 눈덩이로 교체)
+ * 광각렌즈·초점렌즈는 어떤 전투 계산에도 없었다. (가메노키는 0.67.165에서 본가 도구 눈덩이로 교체)
  */
 
 const root = process.cwd();
@@ -156,23 +156,44 @@ test('가메노키는 삭제됐다: 얼음 기술을 무효화하지 않고, 저
   assert.equal(club.items.join(','), '플카열매,자뭉열매');
 });
 
-test('넓은알은 명중률 계산에 반영된다(소스 계약)', () => {
-  assert.ok(app.includes('if(u.item==="넓은알")chance*=1.1;'));
+/* 0.67.166: 도구 이름을 정식 명칭으로 — 예전 저장 데이터의 이름은 불러올 때 바뀐다. */
+test('예전 도구 이름(보호패드·넓은알·렌즈·구애머플러)은 저장 데이터를 불러올 때 정식 명칭으로 바뀐다', () => {
+  const save = engine.starterState();
+  engine.setState(save);
+  const club = save.clubs[0];
+  const old = ['보호패드', '넓은알', '렌즈', '구애머플러'];
+  club.players = old.map((it, i) => player('home-' + i, 149, '망나뇽', ['역린'], [166, 134, 95, 100, 100, 80], ['드래곤', '비행'], '멀티스케일', it));
+  club.items = [...old, '자뭉열매'];
+  club.itemLog = ['시즌 3 · 망나뇽: 렌즈 → 구애머플러', '시즌 4 · 보호패드·넓은알 지급, 렌즈 회수'];
+  engine.fixRosters();
+  assert.equal(club.players.map(p => p.item).join(','), '방호패드,광각렌즈,초점렌즈,구애스카프');
+  assert.equal(club.items.join(','), '방호패드,광각렌즈,초점렌즈,구애스카프,자뭉열매');
+  assert.equal(club.itemLog.join(' | '), '시즌 3 · 망나뇽: 초점렌즈 → 구애스카프 | 시즌 4 · 방호패드·광각렌즈 지급, 초점렌즈 회수');
+  const ids = new Set(engine.ITM.CATALOG.map(d => d.id));
+  for (const n of old) {
+    assert.ok(!ids.has(n), `카탈로그에 예전 이름 ${n} 이(가) 남아 있다`);
+    assert.ok(!engine.ITEM_BASE.includes(n), `ITEM_BASE 에 예전 이름 ${n} 이(가) 남아 있다`);
+  }
+  for (const n of ['방호패드', '광각렌즈', '초점렌즈', '구애스카프']) assert.ok(ids.has(n) && engine.ITEM_BASE.includes(n), n);
 });
 
-test('렌즈는 급소 단계에 반영된다(소스 계약)', () => {
+test('광각렌즈는 명중률 계산에 반영된다(소스 계약)', () => {
+  assert.ok(app.includes('if(u.item==="광각렌즈")chance*=1.1;'));
+});
+
+test('초점렌즈는 급소 단계에 반영된다(소스 계약)', () => {
   const m = app.match(/const abxCritRate=\(u,m\)=>\[[^\]]*\][^\n]*/);
-  assert.ok(m && m[0].includes('렌즈'), '렌즈가 급소율 계산에 없다');
+  assert.ok(m && m[0].includes('초점렌즈'), '초점렌즈가 급소율 계산에 없다');
 });
 
 test('새 아이템은 배분 목록과 카탈로그에 모두 등록되어 있다', () => {
   const catalog = new Set(engine.ITM.CATALOG.map(d => d.id));
-  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '눈덩이', '넓은알', '렌즈']) {
+  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '눈덩이', '광각렌즈', '초점렌즈']) {
     assert.ok(catalog.has(n), `카탈로그에 ${n} 이(가) 없다`);
   }
   const base = app.slice(app.indexOf('const ITEM_BASE=['));
   const baseNames = base.slice(0, base.indexOf('];'));
-  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '눈덩이', '넓은알', '렌즈']) {
+  for (const n of ['맹독구슬', '화염구슬', '전기구슬', '눈덩이', '광각렌즈', '초점렌즈']) {
     assert.ok(baseNames.includes(n), `ITEM_BASE 에 ${n} 이(가) 없다`);
   }
 });

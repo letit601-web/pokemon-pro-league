@@ -155,7 +155,7 @@ test('기술 수동 고정은 건드리지 않고 불필요한 유전기를 가�
   assert.deepEqual([...p.moves], fixed);
   assert.deepEqual([...p.lockedMoves], fixed);
   assert.ok(!p.learned.includes('수면가루') && !p.learned.includes('씨뿌리기'));
-  assert.ok(!['구애머리띠', '구애안경', '구애머플러', '돌격조끼'].includes(p.item));
+  assert.ok(!['구애머리띠', '구애안경', '구애스카프', '돌격조끼'].includes(p.item));
   assert.ok(club.counselReport.advice.some(s => s.includes('수동 고정')));
 });
 
@@ -227,7 +227,7 @@ test('수동 리프스톰 지원형도 아이템 평가 시 실제 피벗 시너
   assert.deepEqual([...p.moves], ['리프스톰', '수면가루', '광합성', '애교부리기']);
   assert.equal(p.item, '탈출팩');
   const list = E.ITM.rankPlayer(p, E.ITM.planClub(club).team).list;
-  for (const id of ['구애머리띠', '구애안경', '구애머플러', '돌격조끼']) {
+  for (const id of ['구애머리띠', '구애안경', '구애스카프', '돌격조끼']) {
     assert.ok(list.find(x => x.id === id).na, id + '은 지원형 배치에 추천하지 않음');
   }
 });
@@ -262,7 +262,7 @@ test('두 백솜모카도 구단 내 아이템을 중복하지 않는다', () =>
   assert.equal(new Set(items).size, items.length);
   assert.notEqual(a.item, b.item);
   assert.ok([a.item, b.item].includes('먹다남은음식'));
-  for (const p of [a, b]) assert.ok(!['구애머리띠', '구애안경', '구애머플러', '돌격조끼'].includes(p.item));
+  for (const p of [a, b]) assert.ok(!['구애머리띠', '구애안경', '구애스카프', '돌격조끼'].includes(p.item));
 });
 
 const ELD = player('e', 830, '백솜모카', ['코튼가드'], [240, 80, 120, 100, 140, 110], ['풀'], '재생력');
@@ -584,7 +584,7 @@ test('명시적 코치 상담에서는 아이템도 재배정하므로 지원형
   setUserExample(p); p.item = '돌격조끼';
   E.coachBrief(club, save.season);
   assert.ok(p.moves.includes('수면가루') && p.moves.includes('씨뿌리기'));
-  assert.ok(!['구애머리띠', '구애안경', '구애머플러', '돌격조끼'].includes(p.item));
+  assert.ok(!['구애머리띠', '구애안경', '구애스카프', '돌격조끼'].includes(p.item));
 });
 
 test('초식은 명중 판정보다 먼저 발동하지만 방어에는 발동하지 않는다', () => {
@@ -779,7 +779,7 @@ test('구애 도구와 돌격조끼는 서로 다른 제약을 설명한다', ()
   lock(p, ['리프스톰', '수면가루', '광합성', '애교부리기']);
   E.coachBrief(club, save.season);
   const list = E.ITM.rankPlayer(p, E.ITM.planClub(club).team).list;
-  for (const id of ['구애머리띠', '구애안경', '구애머플러']) {
+  for (const id of ['구애머리띠', '구애안경', '구애스카프']) {
     const item = list.find(x => x.id === id);
     assert.match(item.desc, /사용한 기술에 고정/);
     assert.match(item.desc, /현재 전투 AI의 일반 선택은 공격기만/);
@@ -826,7 +826,7 @@ test('동료가 자동 배치받은 수면기 역시 백솜모카 코칭 전에 
     setUserExample(p);
     E.coachBrief(club, save.season);
     assert.ok(sleeper.moves.includes('수면가루'), `seed ${s}: ${sleeper.moves.join('/')}`);
-    assert.ok(!['구애머리띠', '구애안경', '구애머플러', '돌격조끼'].includes(sleeper.item));
+    assert.ok(!['구애머리띠', '구애안경', '구애스카프', '돌격조끼'].includes(sleeper.item));
     assert.ok(p.moves.includes('광합성') && !p.moves.includes('수면가루'), `seed ${s}: ${p.moves.join('/')}`);
   }
 });
