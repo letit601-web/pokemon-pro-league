@@ -5850,7 +5850,7 @@ function fillFaintedActiveSlots(T,env,log){if(globalThis.__PPX_TEST&&globalThis.
   const rep=pickReplacement(out,env,reserved)||bench[0];if(rep){reserved.push(rep);pending.push({out,rep,s})}
  }
  pending.sort((a,b)=>bstat(b.rep,"spe",true)-bstat(a.rep,"spe",true));
- let changed=false;for(const {out,rep} of pending){if(swapIn(env,out,rep,log,out.name+"은(는) 전투불능! "+rep.name+"이(가) 빈자리에 나왔다."))changed=true}
+ let changed=false;for(const {out,rep} of pending){if(swapIn(env,out,rep,log,out.name+"은(는) 전투불능! "+rep.name+"이(가) 빈자리에 나왔다.")){changed=true;rep._fillTurn=env.turn||0}}
  return changed;
 }
 /* 미래예지·파멸의소원: 사용한 턴을 포함해 2턴 뒤 턴 종료 시 해당 자리의 상대에게 명중(방어·회피 무시, 타입상성·자속보정 적용) */
@@ -6779,7 +6779,7 @@ if(u.ail==="par"&&Math.random()<.25){if(u.chargeMove){u.chargeMove=null;u.semiIn
    u._round=false;if(m.n==="돌림노래"){if(x.roundBoost)u._round=true;for(let j=ai+1;j<acts.length;j++){const y=acts[j];if(!y.swap&&y.c&&y.c.m&&y.c.m.n==="돌림노래"&&y.u.hpNow>0){acts.splice(j,1);acts.splice(ai+1,0,y);y.roundBoost=true;break}}}
    if(m.n==="에코보이스")env.echo={mult:echoMult(env),turn:t};
    if(m.n==="불사르기"&&!(u.type||[]).includes("불꽃")){moveRec.misses++;log.push("하지만 "+u.name+"은(는) 불꽃타입이 아니어서 실패했다!");continue}
-   if(m.n==="기습"){const tz=m._target&&foes.includes(m._target)?m._target:foes[0],ty=tz&&acts.find(y=>y.u===tz&&!y.swap),ti=ty?acts.indexOf(ty):-1;if(!ty||ti<ai||tz.lastSwitchTurn===env.turn||!ty.c||!ty.c.m||ty.c.m.c==="x"){moveRec.misses++;log.push("하지만 실패했다!");continue}}
+   /* 0.67.193: 기습 대상은 실제 공격 대상(x.c.t). 턴 시작 전에 빈자리를 채운 포켓몬은 이번 턴 기술을 고르므로 '이번 턴 교체'로 보지 않는다 — 종전에는 쓰러진 자리를 채우고 나온 돌핀맨이 웨이브태클을 써도 기습이 실패했다. */if(m.n==="기습"){const tz=x.c.t&&foes.includes(x.c.t)?x.c.t:(m._target&&foes.includes(m._target)?m._target:foes[0]),ty=tz&&acts.find(y=>y.u===tz&&!y.swap),ti=ty?acts.indexOf(ty):-1;if(!ty||ti<ai||(tz.lastSwitchTurn===env.turn&&tz._fillTurn!==env.turn)||!ty.c||!ty.c.m||ty.c.m.c==="x"){moveRec.misses++;log.push("하지만 실패했다!");continue}}
    if(m.n==="앙갚음"){const ld=u.lastDmgBy;if(!ld||ld.turn!==t||!ld.src||ld.src.hpNow<=0||!foes.includes(ld.src)){moveRec.misses++;log.push("하지만 실패했다!");continue}}
    u.dbond=false;u._redCardedThisMove=false;u._redCardEncounteredThisMove=false;u._pivotBlockedThisMove=false;let moveHit=false,tg=[];foes.forEach(d=>{d._directHitThisMove=false;d._moveImmune=false;d._redCardSuppressedAbilityThisMove=false});
    if(m._allyHeal&&m.n==="꽃가루경단"){const z=m._target&&m._target.hpNow>0&&m._target.s===s&&m._target!==u?m._target:null;if(!z||!act(T[s]).includes(z)||z.hpNow>=z.stats.hp){moveRec.misses++;log.push("하지만 실패했다!");continue}if(z.prot){moveRec.misses++;log.push(z.name+"은(는) 공격을 막아냈다!");continue}if(z.semiInvuln){moveRec.misses++;log.push(z.name+"은(는) 모습을 감춰 기술을 피했다!");continue}const _hb=z.hpNow;z.hpNow=Math.min(z.stats.hp,z.hpNow+Math.floor(z.stats.hp/2));log.push(z.name+"의 HP가 "+(z.hpNow-_hb)+" 회복되었다.");moveRec.hits++;u._curFail=false;env.lastOK={turn:t,n:m.n};continue}
