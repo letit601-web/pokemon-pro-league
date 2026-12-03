@@ -732,8 +732,8 @@ function install(){
     if(!LEARN_ORIG.has(id))LEARN_ORIG.set(id,{lv:new Set(L.lv.map(x=>x[0])),tm:new Set(L.tm)});
     return L;
   };
-  /* 0.67.185: 같은 도감번호를 공유하는 별도 폼 개체(루가루암 한밤중의 모습 11113 ← 745)도 본가 습득 데이터를 함께 받는다. */
-  const PPX_FORM_MIRROR={745:[11113]};
+  /* 0.67.185: 같은 도감번호를 공유하는 별도 폼 개체(암멍이 11114·11115 ← 744, 루가루암 한밤중 11113·황혼 11116 ← 745)도 본가 습득 데이터를 함께 받는다. */
+  const PPX_FORM_MIRROR={744:[11114,11115],745:[11113,11116]};
   for(const [mv,[lvs0,tms0]] of Object.entries(PPX_LEARN)){
     if(!MV[mv]||REMOVED_MOVES.has(mv))continue;
     const lvs=lvs0.flatMap(([id,lv])=>[[id,lv],...(PPX_FORM_MIRROR[id]||[]).map(f=>[f,lv])]),tms=tms0.flatMap(id=>[id,...(PPX_FORM_MIRROR[id]||[])]);
