@@ -4751,7 +4751,7 @@ dm.forEach(m=>{if((cnt[m.t]||0)<2)add(m)});dm.forEach(m=>add(m));p.moves=p.dex==
  /* 팀 수면 상한: 수면기를 '1칸 확보'받는 선수는 팀당 1명(수면 전술 코치는 2명)이다. 명중·스피드·시그니처 적합도가 높은 후보를 먼저 처리해
     담당으로 삼고, 담당이 자리를 못 얻으면 다음 선수가 받는다. 어그로 담당과 사용 불가능한 변화기는 담당에서 제외한다.
     아이템을 함께 재배정할 때는 현재 아이템을 교체할 수 있다. 시그니처 수면기는 이 상한과 별개다. */
- const _sleepRows=ps.map(q=>{const sl=poolOf(q).filter(m=>fx(m)==="slp"&&assignmentAllowed(q,m));if(!sl.length)return null;const m=[...sl].sort((a,b)=>((b.q||0)-(a.q||0))||((b.p||0)-(a.p||0)))[0],qSig=sigFor(q).some(n=>sl.some(x=>x.n===n)),bias=coachAssignSup(c,q,m),dn=doubleAssignments[q.id],red=!!(dn&&MV[dn]&&fx(MV[dn])==="fm");return{id:q.id,bias,v:(m.q||0)*.5+S(q,"spe")*.12+(qSig?60:0)+bias*1.5-(red?200:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v),
+ const _sleepRows=ps.map(q=>{const sl=poolOf(q).filter(m=>fx(m)==="slp"&&assignmentAllowed(q,m));if(!sl.length)return null;const m=[...sl].sort((a,b)=>((b.q||0)-(a.q||0))||((b.p||0)-(a.p||0)))[0],qSig=sigFor(q).some(n=>sl.some(x=>x.n===n)),sleepExempt=(+q.dex===94&&sl.some(x=>x.n==="최면술"))||(+q.dex===131&&sl.some(x=>x.n==="노래하기")),bias=coachAssignSup(c,q,m),dn=doubleAssignments[q.id],red=!!(dn&&MV[dn]&&fx(MV[dn])==="fm");return{id:q.id,bias,sleepExempt,v:(m.q||0)*.5+S(q,"spe")*.12+(qSig?60:0)+bias*1.5-(red?200:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v),
   sleepCap=_sleepRows.some(r=>r.bias>=12)?2:1,sleepOwners=new Set([..._sleepRows.filter(r=>r.sleepExempt&&r.v>-100).map(r=>r.id),..._sleepRows.filter(r=>!r.sleepExempt&&r.v>-100).slice(0,sleepCap).map(r=>r.id)]),teamSleep={n:0};
  const _order=[...ps].sort(()=>Math.random()-.5).sort((a,b)=>(sleepOwners.has(b.id)?1:0)-(sleepOwners.has(a.id)?1:0)).sort((a,b)=>coachOrder(a)-coachOrder(b));
  _order.forEach(p=>{
