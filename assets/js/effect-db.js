@@ -14407,7 +14407,7 @@
       },
       hooks: {
         onTryHit(ctx) { const a = ctx.q.ability(ctx.self); return a !== '단순' && a !== '게으름' && !['멀티타입', '둔갑', '배틀스위치'].includes(a); },
-        onHit(ctx) { ctx.a.setAbility(ctx.target, '단순');  },
+        onHit(ctx) { ctx.a.setAbility(ctx.target, '단순'); ctx.a.message(ctx.q.name(ctx.target) + '의 특성이 단순으로 바뀌었다!'); },
       },
       needs: { engine: ["ability change (setAbility)"] },
       tests: [
