@@ -4378,6 +4378,7 @@ function chimeSlowAces(x){const fs=(x.foes||[]).map(q=>(q.stats&&q.stats.spe)||0
 function chimeHit(x){const resist=x.share(q=>(q.type||[]).some(t=>["악","강철","에스퍼"].includes(t)));return(resist>=.35&&x.ok("탁쳐서떨구기"))||!x.ok("사이코키네시스")?"탁쳐서떨구기":"사이코키네시스"}
 function grimmFakeMate(x){return x.others.some(q=>(q.moves||[]).includes("속이기"))}
 /* 0.67.179: 지그제구리·직구리 유전기 신속·심플빔(3~8세대 알기술). 심플빔은 PPX.install 때 기술표에 들어오므로 이름만 등록한다. */
+/* 0.67.202 우파·누오 유전기 HP회복(본가 4세대부터) */[194,195].forEach(id=>{const e=EGG.get(id)||[];if(MV["HP회복"]&&!e.includes("HP회복"))e.push("HP회복");EGG.set(id,e)});
 [263,264].forEach(id=>{const e=EGG.get(id)||[];["신속","심플빔"].forEach(n=>{if(!e.includes(n))e.push(n)});EGG.set(id,e)});
 /* 0.67.179: 심플빔으로 단순을 걸어 줄 가치가 있는 동료 — 자기 능력을 올리는 변화기(용의춤·칼춤·명상·껍질깨기 등)를 가진 선수.
    배북은 이미 최대치라 단순의 이득이 없고, 천하장사·순수한힘처럼 잃으면 손해가 큰 특성은 뺀다. */
@@ -4849,6 +4850,26 @@ const ROLE_SETS={
    items:()=>({primary:"용아열매",alt:"자뭉열매",third:"무화열매",key:"용아열매",why:"HP 1/4 이하에서 방어 +1 — 볼가득넣기로 바로 먹으면 방어 +3에 볼주머니 회복까지"}),
    match:mv=>mv.includes("볼가득넣기")&&mv.includes("바디프레스")&&!mv.includes("분노의앞니")}
  ],
+ 195:[
+  /* 0.67.202: 누오 더블 실전 세트. 종전 코치는 방어/앵콜/대지의힘/아쿠아브레이크 같은 공격 배치에 하품·회복이 없었고 특성은 저수뿐이었다.
+     두 세트의 기술은 같을 수 있어 특성(천진/저수)으로 갈린다 — roleSetOf가 코치가 고른 세트를 먼저 본다. */
+  {id:"unaware_yawn",name:"천진 랭크업 저지 서포트",needs:["하품","방어"],
+   /* 상대 리그가 랭크업을 많이 쓸수록(천진으로 무시) 우대. */
+   score:x=>50+Math.min(14,x.foeSetup*10),
+   moves:x=>{const a=qsAttack(x,true);
+    return{list:["하품","방어",x.ok("HP회복")?"HP회복":null,a],fallback:["HP회복","열탕","대지의힘","지진","잠자기","맹독"],
+     why:"천진으로 상대의 랭크업(공격·방어 상승)을 무시하고 버티며, 하품으로 졸음을 걸어 교체나 잠을 강요해 아군 스위퍼의 기점을 만든다. 방어로 집중 공격을 피하고 HP회복으로 오래 남는다. "+qsAttackWhy(a,x)}},
+   items:()=>({primary:"먹다남은음식",alt:"울퉁불퉁멧",third:"자뭉열매",key:"먹다남은음식",why:"방어·HP회복과 함께 매 턴 회복(울퉁불퉁멧이면 접촉 공격에 1/6 반동)"}),
+   match:mv=>mv.includes("하품")&&mv.includes("방어")},
+  {id:"absorb_check",name:"저수 물·전기 견제형",needs:["하품","방어"],
+   /* 리그 상대가 물·전기 공격을 많이 쓸수록(전기 무효 + 물 흡수) 우대. 아군이 파도타기·탁류 같은 전체 물 기술을 쓰면 더 우대. */
+   score:x=>44+Math.min(16,x.share(q=>(q.moves||[]).some(n=>MV[n]&&MV[n].c!=="x"&&(MV[n].t==="물"||MV[n].t==="전기")))*28)+(x.others.some(q=>(q.moves||[]).some(n=>["파도타기","탁류","하이드로스팀"].includes(n)))?8:0),
+   moves:x=>{const a=qsAttack(x,false);
+    return{list:[a,"하품","방어",x.ok("HP회복")?"HP회복":null],fallback:["HP회복","대지의힘","지진","열탕","잠자기"],
+     why:"땅 타입이라 전기 기술이 통하지 않고, 저수로 물 기술까지 흡수해 HP를 회복한다(아군의 파도타기·탁류도 받아낸다). 하품으로 교체를 유도하고 방어·HP회복으로 버틴다. "+qsAttackWhy(a,x)}},
+   items:()=>({primary:"먹다남은음식",alt:"자뭉열매",third:"울퉁불퉁멧",key:"먹다남은음식",why:"저수 회복과 함께 매 턴 회복해 오래 버틴다"}),
+   match:mv=>mv.includes("하품")&&mv.includes("방어")}
+ ],
  186:[
   /* 0.67.201: 왕구리 더블 실전 세트. 잔비로 비(물 기술 ×1.5)를 깔고 공격·멸망의노래·도우미 중 하나로 돕는다.
      종전 코치는 저수 특성도 주고, 하이퍼보이스/웨더볼/대지의힘 같은 배치에 냉동빔이 빠졌다. */
@@ -4962,6 +4983,10 @@ function hcIronMatch(mv){return mv.includes("드레인펀치")&&mv.includes("냉
 /* 0.67.199: 요씽리스 세트 보조 함수 — 트릭룸형 둘째 칸. 리그에 고스트가 있으면(노말·격투 기술이 안 통함) 깨물어부수기, 아니면 바디프레스. */
 /* 0.67.200 알로라 나인테일 보조: 동료가 이미 오로라베일을 드는지, 넷째 칸(스피드 제어) 선택. 트릭룸 동료가 있으면 얼어붙은바람의
    스피드 하락이 역효과라 페어리 견제(격투·악 상대가 많을 때 문포스) 또는 방어로 바꾼다. */
+/* 0.67.202 누오 공격 칸: 지진은 아군도 맞는다. 땅 약점 동료(비행·부유·풍선 제외)가 많으면 단일 대상 기술로 바꾼다(천진형은 화상 30% 열탕 우선). */
+function qsGroundRisk(x){if(!x.others.length)return 0;return x.others.filter(q=>typeMultiplier("땅",q.type||[])>1&&q.ability!=="부유"&&q.item!=="풍선").length/x.others.length}
+function qsAttack(x,unaware){const risk=qsGroundRisk(x)>=.34;if(!risk&&x.ok("지진"))return"지진";if(unaware&&x.ok("열탕"))return"열탕";return x.ok("대지의힘")?"대지의힘":x.ok("열탕")?"열탕":"지진"}
+function qsAttackWhy(a,x){return a==="지진"?"지진으로 상대 둘을 함께 친다":(qsGroundRisk(x)>=.34?"땅 약점 동료가 많아 아군까지 맞는 지진 대신 ":"")+(a==="열탕"?"열탕(화상 30%)으로 물리 스위퍼를 약하게 만든다":"대지의힘으로 한 마리를 친다")}
 /* 0.67.201 왕구리 보조: 물 기술(순서대로 배울 수 있는 첫 기술), 구애안경 넷째 칸(기합구슬·사이코키네시스 중 리그에 더 들어가는 쪽), 동료 화력. */
 function pwWater(x,order){return order.find(n=>x.ok(n))||order[0]}
 function pwCover(x,w){const base=[[w,(MV[w]?.p||90)*1.5],["냉동빔",90],["대지의힘",90]],f=x.ok("기합구슬")?lxCoverGain(x,"기합구슬",base,.7):-1,ps=x.ok("사이코키네시스")?lxCoverGain(x,"사이코키네시스",base):-1;if(f<0&&ps<0)return x.ok("방어")?"방어":null;return f>ps?"기합구슬":"사이코키네시스"}
@@ -5027,6 +5052,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  /* 0.67.164: 세트마다 특성이 다른 종은 bySet으로 둔다. fit은 코치 특성 선택에서의 가산점(근성은 기본 가치가 위협보다 낮아 크게). */
  861:{ab:"짓궂은마음",why:"벽·도발·막말내뱉기 같은 변화기가 선공 +1(악 타입 상대에게는 변화기가 통하지 않음)"},
  264:{bySet:{drum_espeed:{ab:"먹보",fit:34,why:"HP 절반 이하에서 열매 발동 — 배북 직후 바로 회복"},simple_support:{ab:"속보",fit:40,why:"상태이상(맹독구슬)일 때 스피드 1.5배 — 아군보다 먼저 심플빔"}}},
+ 195:{bySet:{unaware_yawn:{ab:"천진",fit:30,why:"상대의 능력 변화(랭크업)를 무시하고 싸운다 — 랭크업 스위퍼 저지"},absorb_check:{ab:"저수",fit:30,why:"물 기술을 받으면 HP 1/4 회복(전기는 땅 타입이라 무효)"}}},
  186:{ab:"잔비",why:"등장하면 비 — 물 기술 ×1.5, 불꽃 기술 반감(축축한바위면 8턴)"},
  11007:{ab:"눈퍼뜨리기",why:"등장하면 설원 — 오로라베일 사용 조건이고 눈보라가 필중"},
  820:{ab:"볼주머니",why:"열매를 먹으면 HP 1/3 추가 회복 — 볼가득넣기와 함께 쓰는 고유 콤보"},
@@ -5092,7 +5118,7 @@ function roleSetPlan(p,mates,legalNames,team){
  return{set:{id:set.id,name:set.name},moves,why:plan.why,alternatives:ranked.slice(1).map(r=>r.s.id)};
 }
 /* 실제로 배정된 기술이 어떤 역할 세트인지로 도구를 고른다(수동 고정 기술도 세트와 맞으면 반영). */
-function roleSetOf(p){const sets=roleSetsFor(p);if(!sets)return null;const mv=p.moves||[];return sets.find(s=>s.match(mv))||null}
+function roleSetOf(p){const sets=roleSetsFor(p);if(!sets)return null;const mv=p.moves||[];/* 0.67.202: 기술이 같은 세트(누오 천진형·저수형)는 코치가 고른 세트를 먼저 본다 */if(p.coachSet){const cs=sets.find(s=>s.id===p.coachSet.id);if(cs&&cs.match(mv))return cs}return sets.find(s=>s.match(mv))||null}
 function roleSetItemPref(p){const s=roleSetOf(p);if(!s)return null;const it=s.items(p);return{...it,set:s.id,name:s.name}}
 function coachClub(c,tmOn,canReitem=false){const MF=freshCtx();MF.N=0;MF.lg={};state.clubs.forEach(x=>{if(x===c)return;(x.players||[]).forEach(q=>{MF.N++;(q.moves||[]).forEach(n=>{MF.lg[n]=(MF.lg[n]||0)+1})})});const taught={},eggTaught={},ps=c.players,fxOf=m=>PPX_PERSONAL_GUARDS.has(m.n)?"prot":m.fx.split(",")[0];ps.forEach(p=>{if(+p.dex===964)ensureAbility(p);learnByLevel(p,true)});
  /* 새로 추가한 꼬모카·먹고자 계열 유전기는 상담에서만 가르친다. 기존 종들의 유전기 자동 배정 규칙은 유지한다. */
@@ -6688,6 +6714,9 @@ function switchPick(u,foes,team,env,turn){
   const canFinish=currentOut>=Math.max(1,...foes.map(d=>d.hpNow))*.88;
   /* 0.67.18 멸망의 카운트: 카운트 n = 앞으로 n번 행동하고 n번째 턴 종료 시 쓰러진다. 교체하면 카운트가 풀리므로 살릴 수 있다.
      카운트 1: 마무리 일격이 없으면 교체 / 2: 마무리 일격이 없으면 교체 / 3: 마무리 일격이 없고 불리하거나 HP 절반 미만이면 교체. */
+  /* 0.67.202 하품: 졸음(카운트 1)이면 이번 턴이 끝날 때 잠든다. 잠들 수 있는 상태이고, 이번 턴에 마무리할 수 없고, HP가 충분하며(낮으면 잠들어도 손해가 작음),
+     잠꼬대·수면 회복 열매가 없고, 교체 대상이 들어와서 버틸 만하면 교체해 졸음을 푼다. 종전에는 하품을 맞아도 교체를 고려하지 않았다. */
+  if(u.yawn===1&&!u.ail&&!canFinish&&hpr>=.35&&!(!abilitySuppressed(u,env)&&["불면","의기양양","스위트베일","조기기상"].includes(u.ability))&&!FIELD_UPROAR&&!(isGrounded(u)&&(env.terrain==="electric"||env.terrain==="misty"))&&!(u.moves||[]).includes("잠꼬대")&&!["라무열매","리샘열매"].includes(u.item)&&best.risk<best.to.hpNow*.85)return {...best,score:best.score+600,reason:"하품 졸음 회피"};
   {const pc=perishCount(u);if(pc>0&&!canFinish){const bail=pc<=2||(pc<=3&&(hpr<.5||currentIn>=currentOut*.8));if(bail)return {...best,score:best.score+1000,reason:"멸망 카운트 회피"}}}
   if(u._cmdBy&&hpr>=.3)return null;
   /* 0.67.169: 베껴그리기로 족쇄 특성(게으름 등)을 지운 포켓몬은 교체하면 원래 특성으로 돌아가므로 웬만하면 남는다. */
