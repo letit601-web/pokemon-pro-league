@@ -15666,7 +15666,7 @@
       },
       hooks: {
         onTryMove(ctx) { return ctx.q.isBerry(ctx.q.item(ctx.self)) && ctx.q.stage(ctx.self, 'def') < 6; },
-        onHit(ctx) { ctx.a.consumeItem(ctx.self); },
+        onHit(ctx) { if (ctx.a.eatBerry) ctx.a.eatBerry(ctx.self); else ctx.a.consumeItem(ctx.self); },
       },
       needs: { engine: ["held items (consumeItem)", "stat-stage change"] },
       tests: [

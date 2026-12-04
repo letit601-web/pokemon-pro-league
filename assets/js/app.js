@@ -4819,6 +4819,27 @@ const ROLE_SETS={
    items:()=>({primary:"펀치글러브",alt:"생명의구슬",third:"돌격조끼",key:"펀치글러브",why:"펀치 기술 ×1.1에 접촉 판정이 사라져 접촉 반응 특성·도구를 무시"}),
    match:mv=>hcIronMatch(mv)}
  ],
+ /* 0.67.199 요씽리스(820) — 노말, 종족값 120/95/95/55/75/20. 코치가 방어/카운터/누르기/엄청난힘처럼 고유기 볼가득넣기도, 열매도 없는 배치를 줬다.
+    볼주머니(열매를 먹으면 HP 1/3 추가 회복)와 볼가득넣기(지닌 열매를 바로 먹고 방어 +2)가 핵심. 더블 실전 샘플 두 가지:
+    ① 트릭룸 물리 내구형 — 볼가득넣기 / 바디프레스·깨물어부수기 / 분노의앞니 / 방어, 회복 열매(무화열매·자뭉열매)
+    ② 방어 랭크업 바디프레스형 — 볼가득넣기 / 바디프레스 / 깨물어부수기 / 방어, 용아열매(볼가득넣기로 먹으면 방어 +3) */
+ 820:[
+  {id:"tr_cheeks",name:"트릭룸 물리 내구형",needs:["볼가득넣기","분노의앞니","방어"],
+   /* 동료가 트릭룸을 맡으면(스피드 20이라 가장 먼저 움직임) 크게 우대. 리그가 고스트를 많이 쓰면 둘째 칸이 깨물어부수기. */
+   score:x=>48+(x.trickRoom?26:0)-x.coachAggro*4,
+   moves:x=>{const hit=grHit(x);
+    return{list:["볼가득넣기",hit,"분노의앞니","방어"],fallback:["바디프레스","깨물어부수기","방어","누르기","씨폭탄"],
+     why:(x.trickRoom?"동료 트릭룸 아래에서 스피드 20으로 먼저 움직이며 ":"")+"볼가득넣기로 회복 열매를 바로 먹어 방어 +2와 볼주머니 회복(HP 1/3)을 함께 얻고, 분노의앞니로 단단한 상대의 HP를 절반씩 깎는다. "+grHitWhy(hit,x)+", 방어로 집중 공격·트릭룸 턴을 번다"}},
+   items:p=>{const figy=!spicyBerryDisliked(p);return{primary:figy?"무화열매":"자뭉열매",alt:figy?"자뭉열매":"오랭열매",third:"용아열매",key:figy?"무화열매":"자뭉열매",why:figy?"볼가득넣기로 바로 먹으면 무화열매 1/3 + 볼주머니 1/3 회복":"공격이 내려가는 성격이라 무화열매(혼란) 대신 자뭉열매 — 볼가득넣기로 먹으면 1/4 + 볼주머니 1/3 회복"}},
+   match:mv=>mv.includes("볼가득넣기")&&mv.includes("분노의앞니")},
+  {id:"def_press",name:"방어 랭크업 바디프레스형",needs:["볼가득넣기","바디프레스","방어"],
+   /* 기본 세트. 리그가 물리 위주일수록(방어 랭크업이 그대로 버팀이 됨) 우대, 트릭룸 팀이면 ①에 양보. */
+   score:x=>52+(x.physical===null?0:(x.physical-.5)*30)-(x.trickRoom?14:0),
+   moves:x=>({list:["볼가득넣기","바디프레스",x.ok("깨물어부수기")?"깨물어부수기":null,"방어"],fallback:["깨물어부수기","분노의앞니","방어","누르기"],
+    why:"볼가득넣기로 용아열매를 먹어 방어를 한 번에 +3까지 올리고, 방어 능력치로 때리는 바디프레스의 위력을 키운다. 바디프레스·분노의앞니가 안 통하는 고스트는 깨물어부수기로 치고, 방어로 집중 공격을 피한다"}),
+   items:()=>({primary:"용아열매",alt:"자뭉열매",third:"무화열매",key:"용아열매",why:"HP 1/4 이하에서 방어 +1 — 볼가득넣기로 바로 먹으면 방어 +3에 볼주머니 회복까지"}),
+   match:mv=>mv.includes("볼가득넣기")&&mv.includes("바디프레스")&&!mv.includes("분노의앞니")}
+ ],
  160:[
   {id:"sf_orb_dance",name:"우격다짐 생명의구슬 에이스형",needs:["아쿠아브레이크","냉동펀치","용의춤"],
    /* 기본 세트. 공격적인 코치·날따름 동료가 있으면 우대, 트릭룸 팀이면(용의춤 스피드 상승이 역효과) 돌격형에 양보. */
@@ -4881,6 +4902,9 @@ function hcSashLast(x){
 function hcSashLastWhy(n){return n==="판별"?"판별로 턴을 번다":n==="페인트"?"페인트로 상대 방어를 뚫는다":hcGhostWhy(n)}
 function hcPrio(x){const f=x.share(q=>(q.type||[]).includes("페어리"));if(x.ok("불릿펀치")&&(f>=.12||!x.ok("마하펀치")))return "불릿펀치";return x.ok("마하펀치")?"마하펀치":x.ok("불릿펀치")?"불릿펀치":null}
 function hcIronMatch(mv){return mv.includes("드레인펀치")&&mv.includes("냉동펀치")&&(mv.includes("마하펀치")||mv.includes("불릿펀치"))&&!mv.includes("탁쳐서떨구기")}
+/* 0.67.199: 요씽리스 세트 보조 함수 — 트릭룸형 둘째 칸. 리그에 고스트가 있으면(노말·격투 기술이 안 통함) 깨물어부수기, 아니면 바디프레스. */
+function grHit(x){const g=x.share(q=>(q.type||[]).includes("고스트"));if(x.ok("깨물어부수기")&&(g>=.05||!x.ok("바디프레스")))return "깨물어부수기";return x.ok("바디프레스")?"바디프레스":x.ok("깨물어부수기")?"깨물어부수기":null}
+function grHitWhy(n,x){return n==="깨물어부수기"?"분노의앞니가 안 통하는 고스트 상대는 깨물어부수기로 견제":n==="바디프레스"?"볼가득넣기로 올린 방어를 바디프레스 화력으로 바꾼다":"견제기"}
 /* 0.67.168: 장크로다일 세트 보조 함수 */
 function fgRedirect(x){return x.others.some(q=>(q.moves||[]).some(n=>n==="날따름"||n==="분노가루"))}
 /* 견제기: 아쿠아브레이크·냉동펀치(우격다짐 ×1.3)보다 리그 상대에게 더 들어가는 몫. 우격다짐 적용 기술은 ×1.3,
@@ -4937,6 +4961,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  /* 0.67.164: 세트마다 특성이 다른 종은 bySet으로 둔다. fit은 코치 특성 선택에서의 가산점(근성은 기본 가치가 위협보다 낮아 크게). */
  861:{ab:"짓궂은마음",why:"벽·도발·막말내뱉기 같은 변화기가 선공 +1(악 타입 상대에게는 변화기가 통하지 않음)"},
  264:{bySet:{drum_espeed:{ab:"먹보",fit:34,why:"HP 절반 이하에서 열매 발동 — 배북 직후 바로 회복"},simple_support:{ab:"속보",fit:40,why:"상태이상(맹독구슬)일 때 스피드 1.5배 — 아군보다 먼저 심플빔"}}},
+ 820:{ab:"볼주머니",why:"열매를 먹으면 HP 1/3 추가 회복 — 볼가득넣기와 함께 쓰는 고유 콤보"},
  107:{bySet:{av_support:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않음"},sash_support:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않아 지원 행동을 보장"},ironfist_glove:{ab:"철주먹",fit:34,why:"펀치 기술 위력 ×1.2"}}},
  903:{bySet:{fakeout_sash:{ab:"독수",fit:30,why:"접촉 기술(속이기·페이탈클로·인파이트)이 30% 확률로 독 — 페이탈클로의 상태이상과 함께 압박"},unburden_herb:{ab:"곡예",fit:36,why:"하양허브·기합의띠가 소모되면 스피드 2배"}}},
  405:{bySet:{intimidate_support:{ab:"위협",fit:16,why:"등장 시 상대 둘의 공격 1랭크 하락"},guts_orb:{ab:"근성",fit:40,why:"상태이상일 때 공격 1.5배·화상 공격 반감 무시"}}}};
@@ -5593,6 +5618,7 @@ function itemScore(p,it){const S=k=>p.stats[k]||50,off=Math.max(S("atk"),S("spa"
   case"린드열매":return (p.type||[]).some(t=>["물","땅","바위"].includes(t))?.7:.5;
   case"슈캐열매":return (p.type||[]).some(t=>["불꽃","얼음","벌레","강철"].includes(t))?.7:.5;
   case"바코열매":return (p.type||[]).some(t=>["불꽃","얼음","비행","벌레"].includes(t))?.7:.5;
+  case"용아열매":return S("def")>=95?.6:.4;/* 0.67.199 */
   case"야타비열매":return S("spa")>=95?.7:.5;
   case"초나열매":return S("atk")>=95?.7:.5;
   case"자보열매":case"애슈열매":return bulk>=280?.6:.5;
@@ -5613,7 +5639,7 @@ const CHOICE=new Set(["구애머리띠","구애안경","구애스카프"]),NOSTA
 const TYPEITEM={실크스카프:"노말",목탄:"불꽃",신비의물방울:"물",기적의씨앗:"풀",자석:"전기",녹지않는얼음:"얼음",검은띠:"격투",독바늘:"독",부드러운모래:"땅",예리한부리:"비행",휘어진스푼:"에스퍼",은빛가루:"벌레",딱딱한돌:"바위",저주의부적:"고스트",용의이빨:"드래곤",검은안경:"악",메탈코트:"강철",요정의깃털:"페어리"};
 const RESIST_BERRIES={"카리열매":["노말",false],"오카열매":["불꽃",true],"꼬시개열매":["물",true],"초나열매":["전기",true],"린드열매":["풀",true],"플카열매":["얼음",true],"로플열매":["격투",true],"으름열매":["독",true],"슈캐열매":["땅",true],"바코열매":["비행",true],"야파열매":["에스퍼",true],"리체열매":["벌레",true],"루미열매":["바위",true],"수불열매":["고스트",true],"하반열매":["드래곤",true],"마코열매":["악",true],"바리비열매":["강철",true],"로셀열매":["페어리",true]};
 const NEW_ITEMS=["부스터에너지","진화의휘석","하양허브","멘탈허브","빛의점토","탈출팩","목스프레이"];
-const ITEM_BASE=["파이팅메모리","플라잉메모리","포이즌메모리","그라운드메모리","락메모리","버그메모리","고스트메모리","스틸메모리","파이어메모리","워터메모리","그래스메모리","일렉트릭메모리","사이킥메모리","아이스메모리","드래곤메모리","다크메모리","페어리메모리","아쿠아카세트","번개카세트","블레이즈카세트","프리즈카세트","굴레의항아리","백금옥","생명의구슬","구애머리띠","구애안경","구애스카프","기합의띠","먹다남은음식","돌격조끼","달인의띠","뜨거운바위","축축한바위","보송보송바위","차가운바위","오랭열매","자뭉열매","무화열매","리샘열매","속임수주사위","큰뿌리","약점보험","풍선","울퉁불퉁멧","방진고글","은밀망토","클리어참","펀치글러브","방호패드","힘의머리띠","박식안경","메트로놈","통굽부츠","맹독구슬","화염구슬","전기구슬","눈덩이","광각렌즈","초점렌즈","아바열매","캄라열매","린드열매","슈캐열매","바코열매","야타비열매","초나열매","자보열매","애슈열매","레드카드","탈출버튼",...Object.keys(RESIST_BERRIES).filter(n=>!["린드열매","슈캐열매","바코열매","초나열매"].includes(n)),...NEW_ITEMS];
+const ITEM_BASE=["파이팅메모리","플라잉메모리","포이즌메모리","그라운드메모리","락메모리","버그메모리","고스트메모리","스틸메모리","파이어메모리","워터메모리","그래스메모리","일렉트릭메모리","사이킥메모리","아이스메모리","드래곤메모리","다크메모리","페어리메모리","아쿠아카세트","번개카세트","블레이즈카세트","프리즈카세트","굴레의항아리","백금옥","생명의구슬","구애머리띠","구애안경","구애스카프","기합의띠","먹다남은음식","돌격조끼","달인의띠","뜨거운바위","축축한바위","보송보송바위","차가운바위","오랭열매","자뭉열매","무화열매","리샘열매","속임수주사위","큰뿌리","약점보험","풍선","울퉁불퉁멧","방진고글","은밀망토","클리어참","펀치글러브","방호패드","힘의머리띠","박식안경","메트로놈","통굽부츠","맹독구슬","화염구슬","전기구슬","눈덩이","광각렌즈","초점렌즈","아바열매","캄라열매","린드열매","슈캐열매","바코열매","야타비열매","용아열매","초나열매","자보열매","애슈열매","레드카드","탈출버튼",...Object.keys(RESIST_BERRIES).filter(n=>!["린드열매","슈캐열매","바코열매","초나열매"].includes(n)),...NEW_ITEMS];
 const ALL_COACH_ITEMS=[...ITEM_BASE,...Object.keys(TYPEITEM)];
 function imul(u,m,eff){const it=u.item;if(!it)return 1;if(it==="백금옥"&&+u.dex===487&&(m.t==="고스트"||m.t==="드래곤"))return 1.2;if(it==="생명의구슬")return 1.3;if(it==="달인의띠")return eff>1?1.2:1;if(it==="힘의머리띠"&&m.c==="p")return 1.1;if(it==="박식안경"&&m.c==="s")return 1.1;if(it==="펀치글러브"&&m.c==="p"&&/(펀치|잽)/.test(m.n))return 1.1;if(it==="메트로놈"){u._metro=u._lastMove===m.n?(u._metro||1)+1:1;u._lastMove=m.n;return Math.min(2,1+Math.max(0,u._metro-1)*.2)}return TYPEITEM[it]===m.t?1.2:1}
 const STG=v=>v>=0?(2+v)/2:2/(2-v);
@@ -5835,6 +5861,7 @@ function eatBerry(u,berry,log,_again){
  }
  else if(berry==="아바열매"){u.st.spd=Math.min(6,(u.st.spd||0)+_rp);log.push(u.name+"의 아바열매! 특수방어가 올라갔다.")}
  else if(berry==="캄라열매"){u.st.spe=Math.min(6,(u.st.spe||0)+_rp);log.push(u.name+"의 캄라열매! 스피드가 올라갔다.")}
+ else if(berry==="용아열매"){u.st.def=Math.min(6,(u.st.def||0)+_rp);log.push(u.name+"의 용아열매! 방어가 올라갔다.")}
  else if(berry==="야타비열매"){u.st.spa=Math.min(6,(u.st.spa||0)+_rp);log.push(u.name+"의 야타비열매! 특수공격이 올라갔다.")}
  else if(berry==="리샘열매"){const had=u.ail||u.conf>0;u.ail=null;u.ailT=0;u.conf=0;log.push(had?u.name+"은(는) 리샘열매의 효과로 상태이상이 회복되었다!":u.name+"은(는) 리샘열매를 먹었지만 아무 변화가 없었다.")}
  else log.push(u.name+"은(는) "+berry+"을(를) 먹었지만 아무 효과도 없었다.");
@@ -6298,7 +6325,7 @@ function statusPick(u,foes,ally,env){
  const _allFoes=foes,_prank=hasAbility(u,"짓궂은마음",env);
  for(const n of u.moves){const m=MV[n];if(!m||m.c!=="x")continue;if(ppLeft(u,n)<=0)continue;if(_shareSkip[n])continue;const[f,...a]=m.fx.split(",");
   /* 0.67.169: 짓궂은마음 변화기는 악 타입에게 통하지 않으므로 단일 대상 방해기의 후보에서 악 타입을 뺀다. */
-  const foes=_prank&&(GAG_FX.has(f)&&!(f==="t"&&m.a)||m.n==="베껴그리기"||m.n==="거짓울음"||m.n==="트집")?_allFoes.filter(d=>!(d.type||[]).includes("악")):_allFoes;if(!foes.length)continue;let score=0,tTarget=null,bunkerThreat=false,orbProt=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.182: 이미 걸린 효과·랭크 한계 등으로 써도 아무 일도 없는 PPX 변화기는 후보에서 뺀다(페어리록 연타 방지) */let _pxv=null;if(f==="pplx"&&PPX.viable){_pxv=PPX.viable(env,u,m,foes);if(_pxv&&!_pxv.length)continue}/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
+  const foes=_prank&&(GAG_FX.has(f)&&!(f==="t"&&m.a)||m.n==="베껴그리기"||m.n==="거짓울음"||m.n==="트집")?_allFoes.filter(d=>!(d.type||[]).includes("악")):_allFoes;if(!foes.length)continue;let score=0,tTarget=null,bunkerThreat=false,orbProt=false;/* 0.67.29: 쓰면 실패할 PPX 변화기(배북 HP 절반 이하·공격 +6 등)는 후보에서 제외 */if(f==="pplx"&&!PPX.canTry(env,u,m,foes))continue;/* 0.67.199: 회복 열매를 든 채 HP가 많을 때는 볼가득넣기를 아낀다(먹어도 회복이 낭비). 바디프레스가 있으면 방어 +2가 바로 화력이 되므로 예외. */if(m.n==="볼가득넣기"&&["무화열매","자뭉열매","오랭열매"].includes(u.item)&&u.hpNow>u.stats.hp*.62&&!(u.moves||[]).includes("바디프레스"))continue;/* 0.67.182: 이미 걸린 효과·랭크 한계 등으로 써도 아무 일도 없는 PPX 변화기는 후보에서 뺀다(페어리록 연타 방지) */let _pxv=null;if(f==="pplx"&&PPX.viable){_pxv=PPX.viable(env,u,m,foes);if(_pxv&&!_pxv.length)continue}/* 0.67.125 PPX 변화기(비축하기·꿀꺽·토해내기 등) AI 점수: DB 모듈 상태를 읽어 판단한다. */
 if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"stockpile")||null):null;_lay=+((_d&&_d.layers)||0)}catch(e){_lay=0}
   if(m.n==="비축하기"){if(_lay>=3)continue;score+=_lay>=2?12:_lay>=1?20:(hpr>.65?38:18);/* 0.67.177: 비축하기의 방어 상승은 바디프레스 화력이기도 하다 — 2번째까지 바디프레스 가치를 더한다. */if(_lay<2&&hpr>.55){const bp=bodyPressSetupWeight(u,foes,env);if(bp>0)score+=bp+10}}
   /* 0.67.177: 볼가득넣기 — 지닌 열매를 먹고 방어 +2. 열매가 없으면 실패하고, 먹은 뒤에는 트림이 열린다. */
@@ -6900,7 +6927,7 @@ if(d.s!==u.s&&!throughSub&&CONTACT_MOVES.has(m.n)&&!hasAbility(u,"원거리",env
    {const sc=SEC[m.n];if(sc&&total>0&&!isSheerForceBoostedMove(u,m,env)){const ch=x=>Math.random()*100<x*(hasAbility(u,"하늘의은총",env)?2:1);if(!hitSubOnly&&d.hpNow>0&&!hasAbility(d,"인분",env)&&d.item!=="은밀망토"){if(sc.a&&(m.n!=="질투의불꽃"||raisedThisTurn(d,env))&&ch(sc.c))applyAil(d,Array.isArray(sc.a)?sc.a[Math.floor(Math.random()*sc.a.length)]:sc.a,log,env.terrain,m.n==="맹독엄니");if(sc.f&&!hasAbility(d,"정신력",env)&&ch(sc.f)){d.flinch=true;if(hasAbility(d,"불굴의마음",env)){d.st.spe=Math.min(6,(d.st.spe||0)+1);log.push(d.name+"의 불굴의마음! 스피드가 올라갔다.")}}if(sc.t&&ch(sc.p)){const stPairs=[];sc.t.forEach(([k,v])=>{const o=d.st[k]||0;if(lowerStage(d,k,v,u,log,env))stPairs.push([k,(d.st[k]||0)-o])});stageChangeMsgs(d.name,stPairs).forEach(z=>log.push(z))}}if(sc.u&&u.hpNow>0&&ch(sc.p)){const upPairs=[];sc.u.forEach(([k,v])=>{const o=u.st[k]||0;lowerStage(u,k,v,u,log,env);upPairs.push([k,(u.st[k]||0)-o])});stageChangeMsgs(u.name,upPairs).forEach(z=>log.push(z))}}}if(!hitSubOnly&&hasAbility(u,"악취",env)&&total>0&&d.hpNow>0&&m.fx!=="fo"&&!(SEC[m.n]&&SEC[m.n].f)&&!isSheerForceBoostedMove(u,m,env)&&!hasAbility(d,"인분",env)&&!hasAbility(d,"정신력",env)&&d.item!=="은밀망토"&&Math.random()*100<10*(hasAbility(u,"하늘의은총",env)?2:1)){d.flinch=true;if(hasAbility(d,"불굴의마음",env)){d.st.spe=Math.min(6,(d.st.spe||0)+1);log.push(d.name+"의 불굴의마음! 스피드가 올라갔다.")}}if(!hitSubOnly&&m.fx==="fo"&&d.hpNow>0){d.flinch=true;if(hasAbility(d,"불굴의마음",env)){d.st.spe=Math.min(6,(d.st.spe||0)+1);log.push(d.name+"의 불굴의마음! 스피드가 올라갔다.")}}if(!hitSubOnly&&ITEM_MOVES.has(m.n))itemMoveEffect(u,d,m,env,log);if(!hitSubOnly&&BERRY_EAT_MOVES.has(m.n)&&u.hpNow>0&&d.item&&/열매$/.test(d.item)&&!unnerveBlocksBerry(u,env,log)){const bb=d.item;d._harvestBerry=bb;d.item=null;d.consumed=true;log.push(u.name+"은(는) "+d.name+"의 "+bb+"을(를) 빼앗아 먹었다!");eatBerry(u,bb,log)}/* 단타는 발끈이 열매 회복보다 먼저 발동하고, 다단히트는 열매 처리 뒤 최종 HP로 판정한다. */if(hitCount===1&&hasAbility(d,"발끈",env)&&hpBeforeMove>d.stats.hp/2&&d.hpNow>0&&d.hpNow<=d.stats.hp/2){d.st.spa=Math.min(6,(d.st.spa||0)+1);log.push(d.name+"의 발끈! 특수공격이 올라갔다.")}
 if(!hitSubOnly&&d.hpNow>0){
  hpBerryCheck(d,env,log);
- if((d.item==="캄라열매"||d.item==="아바열매"||d.item==="야타비열매")&&d.hpNow<=d.stats.hp*(hasAbility(d,"먹보",env)?.5:.25)&&!unnerveBlocksBerry(d,env,log)){const bb=d.item;d._harvestBerry=bb;eatBerry(d,bb,log);d.item=null;d.consumed=true}
+ if((d.item==="캄라열매"||d.item==="아바열매"||d.item==="야타비열매"||d.item==="용아열매")&&d.hpNow<=d.stats.hp*(hasAbility(d,"먹보",env)?.5:.25)&&!unnerveBlocksBerry(d,env,log)){const bb=d.item;d._harvestBerry=bb;eatBerry(d,bb,log);d.item=null;d.consumed=true}
 }
 if(!hitSubOnly&&hitCount>1&&hasAbility(d,"발끈",env)&&hpBeforeMove>d.stats.hp/2&&d.hpNow>0&&d.hpNow<=d.stats.hp/2){d.st.spa=Math.min(6,(d.st.spa||0)+1);log.push(d.name+"의 발끈! 특수공격이 올라갔다.")}
 if(!hitSubOnly&&d.hpNow<=0){if(d.s!==u.s){u.kos++;moveRec.kos++}faced.kos++;if(hasAbility(u,"자기과신",env))u.st.atk=Math.min(6,(u.st.atk||0)+1);
@@ -8611,6 +8638,12 @@ def("캄라열매","열매","HP가 1/4 이하가 되면 스피드 +1(1회)",X=>{
  if(X.F.spe>=85)return NA("이미 스피드가 매우 높음");
  return{s:24+.14*X.off+.06*X.bulk,why:["위기 때 스피드 역전 가능"],warn:["발동 시점에 이미 체력이 거의 남지 않음"]};
 });
+/* 0.67.199: 용아열매(Ganlon) — HP 1/4 이하에서 방어 +1. 바디프레스·볼가득넣기와 시너지. */
+def("용아열매","열매","HP가 1/4 이하가 되면 방어 +1(1회)",X=>{
+ const press=X.L.some(x=>x.n==="바디프레스"),cheeks=X.L.some(x=>x.n==="볼가득넣기");
+ if(!press&&X.physFrac<.5)return NA("방어 상승을 살릴 기술·구성이 아님");
+ return{s:18+.22*X.F.bulkP+.05*X.bulk+(press?14:0)+(cheeks?16:0),why:[press?"방어 +1이 바디프레스 화력으로 이어짐":"위기 때 물리 내구 보강",...(cheeks?["볼가득넣기로 바로 먹어 방어 +3"]:[])],warn:cheeks?[]:["발동 시점에 이미 체력이 거의 남지 않음"]};
+});
 def("야타비열매","열매","HP가 1/4 이하가 되면 특수공격 +1(1회)",X=>{
  if(!X.A.length)return NA("공격 기술이 없음");
  if(X.specFrac<.5)return NA("특수 기술 중심이 아님");
@@ -8878,6 +8911,7 @@ const CAL={
 "아바열매":[41,69],
 "캄라열매":[28,50],
 "야타비열매":[41,65],
+"용아열매":[38,62],
 "리샘열매":[27,49],
 "속임수주사위":[57,90],
 "큰뿌리":[49,78],

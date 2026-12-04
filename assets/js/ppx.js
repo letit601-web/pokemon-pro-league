@@ -182,6 +182,8 @@ const A={
   setItem:(b,n)=>{b.item=n||null;if(n&&b._usedItem===n)b._usedItem=null},
   takeItem:(b,o)=>{const it=b.item;if(!it)return null;b.item=null;return it},
   consumeItem:(b)=>{const it=b.item;if(!it)return null;b.item=null;b.consumed=true;b._usedItem=it;return it},
+  /* 0.67.199: 열매를 먹는다(볼가득넣기 등) — HP 조건과 상관없이 열매 효과가 발동하고 볼주머니·되새김질도 이어진다. */
+  eatBerry:(b)=>{const it=b.item;if(!it||!/열매$/.test(it))return null;b.item=null;b.consumed=true;b._usedItem=it;try{if(typeof eatBerry==="function")eatBerry(b,it,LOG)}catch(e){}return it},
   revive:(b,n=1,d=2)=>{if(b.hpNow>0)return false;b.hpNow=Math.max(1,Math.floor(b.stats.hp*n/d));b.ail=null;b.ailT=0;b.tox=0;b.fseq=null;return true},
   reducePP:(b,n,k)=>{const l=ppLeft(b,n);const d=Math.min(l,k);b.pp[n]=l-d;return d},
   setMovePP:(b,n,pp)=>{b.pp[n]=clamp(pp,0,ppMax(b,n))},
