@@ -3872,7 +3872,7 @@ EGGRAW.split("\n").forEach(line=>{const [id,names]=line.split("|");EGG_DIRECT.se
 const EGG=new Map();
 DEX.forEach(p=>{const names=new Set(EGG_DIRECT.get(p.id)||[]);let parent=p.from,guard=0;while(parent&&guard++<12){(EGG_DIRECT.get(parent)||[]).forEach(n=>names.add(n));parent=DEX.get(parent)?.from||0}const blocked=REGIONAL_MOVE_FORBID[p.id];if(blocked)blocked.forEach(n=>names.delete(n));if(names.size)EGG.set(p.id,[...names])});
 /* 소드·실드 TM29: 꼬모카와 백솜모카가 애교부리기를 배울 수 있다. */
-[829,830].forEach(id=>{const L=LEARN.get(id),O=LEARN_ORIG.get(id);if(L&&!L.tm.includes("애교부리기"))L.tm.push("애교부리기");if(O)O.tm.add("애교부리기")});
+[829,830].forEach(id=>{const L=LEARN.get(id),O=LEARN_ORIG.get(id);if(L&&!L.tm.includes("애교부리기"))L.tm.push("애교부리기");if(O)O.tm.add("애교부리기")}); /* 0.67.204: 볼비트·네오비트는 본가에서 비바라기 기술머신을 배운다(3~9세대) — 누락 보강 */ [313,314].forEach(id=>{const L=LEARN.get(id),O=LEARN_ORIG.get(id);if(L&&!L.tm.includes("비바라기"))L.tm.push("비바라기");if(O)O.tm.add("비바라기")});
 /* 0.59.26: 대타출동 기본 기술 및 TM 호환 */
 MOVES.push({n:"대타출동",t:"노말",c:"x",p:0,q:100,a:false,pr:0,fx:"substitute"});MV["대타출동"]=MOVES[MOVES.length-1];
 DEX.forEach(o=>{if(o.leg)return;const L=LEARN.get(o.id);if(L&&!L.tm.includes("대타출동"))L.tm.push("대타출동")});
@@ -4100,8 +4100,12 @@ const SPECIAL_EQUIP={202:["카운터","미러코트","길동무","앵콜","신�
 function compoundStatusMove(p){try{if(ensureAbility(p).ability!=="복안")return null;return globalThis.PPL_BATTLE_AI.compoundStatusMove(p,MV)}catch(e){return null}}
 function fixWob(){Object.keys(SPECIAL_LEARN).forEach(id=>{const L=LEARN.get(+id);if(!L)return;L.lv=SPECIAL_LEARN[id].map(x=>[x[0],x[1]]);L.tm=[]})}
 /* 배턴터치: 능력 변화·혼란·씨뿌리기를 대기 중인 포켓몬에게 넘기고 교체한다. */
+/* 0.67.204: 배턴터치 대상 — 넘기는 능력 변화가 특공 위주면 대기 중인 특수 어태커(특공 ≥ 공격×0.9) 중 특공이 가장 높은 쪽, 공격 위주면 물리 어태커. 그 밖에는 일반 교체 판단. */
+function batonSpecialBench(u,env){const team=env.teams[u.s],bench=team.slice(2).filter(p=>p.hpNow>0);return bench.filter(p=>p.stats.spa>=p.stats.atk*.9&&(p.moves||[]).some(n=>MV[n]&&MV[n].c==="s"&&(MV[n].p||0)>0)).sort((a,b)=>b.stats.spa-a.stats.spa)[0]||null}
+function batonPhysicalBench(u,env){const team=env.teams[u.s],bench=team.slice(2).filter(p=>p.hpNow>0);return bench.filter(p=>p.stats.atk>=p.stats.spa*.9&&(p.moves||[]).some(n=>MV[n]&&MV[n].c==="p"&&(MV[n].p||0)>0)).sort((a,b)=>b.stats.atk-a.stats.atk)[0]||null}
+function batonTarget(u,env){const st=u.st||{},sp=Math.max(0,st.spa||0),at=Math.max(0,st.atk||0);if(sp>=2&&at<1)return batonSpecialBench(u,env)||pickReplacement(u,env);if(at>=2&&sp<1)return batonPhysicalBench(u,env)||pickReplacement(u,env);return pickReplacement(u,env)}
 function batonPass(u,env,log){
- const rep=pickReplacement(u,env);if(!rep)return false;
+ const rep=batonTarget(u,env);if(!rep)return false;
  rep.st={...(u.st||{})};rep.conf=u.conf||0;rep.seedSource=u.seedSource||null;rep.seedSourceSide=u.seedSourceSide??null;rep.seedSourceSlot=u.seedSourceSlot??null;rep.subHP=u.subHP||0;
  return swapIn(env,u,rep,log,u.name+"의 배턴터치! "+rep.name+"이(가) 능력 변화를 이어받아 전장에 나왔다.");
 }
@@ -4425,6 +4429,9 @@ function pplxValue0(u,m,ally,foes,env,viable){
   if(foeBench===0&&ourLeft>=1&&ourLeft>foeLeft)return {score:70+tgt.length*14};
   const boost=Math.max(0,...tgt.map(d=>["atk","spa","spe","def","spd","eva"].reduce((z,k)=>z+Math.max(0,(d.st||{})[k]||0),0)));
   if(boost>=2&&ourBench>=1)return {score:34+boost*12};return null}
+ /* 0.67.204 반딧불(특공 +3): 특수 공격기가 있으면 직접 쓰고, 없으면 배턴터치로 대기 중인 특수 어태커에게 넘길 때만 가치가 있다(종전에는 늘 20점 — 넘길 곳이 없어도 썼다). */
+ if(n==="반딧불"){const spa=(u.st||{}).spa||0;if(spa>=3)return null;const own=(u.moves||[]).some(x=>{const mm=MV[x];return mm&&mm.c==="s"&&(mm.p||0)>0});if(own)return {score:spa>=1?18:30};
+  if(!(u.moves||[]).includes("배턴터치")||ppLeft(u,"배턴터치")<=0||!batonSpecialBench(u,env))return null;return {score:hpr>=.5?44:26}}
  if(n==="흑안개"){let v=0;for(const d of live)for(const k of ST)v+=Math.max(0,(d.st||{})[k]||0)*12;for(const x of mine)for(const k of ST){const c=(x.st||{})[k]||0;v+=c<0?-c*8:-c*12}return v>=24?{score:v}:null}
  const swapKeys={"하트스왑":ST,"파워스왑":["atk","spa"],"가드스왑":["def","spd"],"자기암시":ST}[n];
  if(swapKeys){let best=null;for(const d of pick1){const g=sumSt(d,swapKeys)-sumSt(u,swapKeys);if(g>=2&&(!best||g>best.g))best={g,d}}return best?{score:best.g*(n==="자기암시"?12:11),target:best.d}:null}
@@ -4850,6 +4857,33 @@ const ROLE_SETS={
    items:()=>({primary:"용아열매",alt:"자뭉열매",third:"무화열매",key:"용아열매",why:"HP 1/4 이하에서 방어 +1 — 볼가득넣기로 바로 먹으면 방어 +3에 볼주머니 회복까지"}),
    match:mv=>mv.includes("볼가득넣기")&&mv.includes("바디프레스")&&!mv.includes("분노의앞니")}
  ],
+ 313:[
+  /* 0.67.204: 볼비트 더블 실전 세트 — 짓궂은마음(변화기 선공 +1) 선턴 순풍·앵콜·날씨 서포터.
+     종전 코치는 도우미/방어/유턴/메가톤킥 @통굽부츠 같은 공격 섞인 배치를 줬다. 비바라기 기술머신(본가 3~9세대) 누락도 보강. */
+  {id:"tw_encore",name:"선턴 순풍·앵콜 서포터",needs:["순풍","앵콜"],
+   /* 기본 세트. 상대가 랭크업·트릭룸·방어를 많이 쓸수록(앵콜로 고정) 우대, 동료가 이미 스피드 제어를 맡으면 감점. */
+   score:x=>52+Math.min(10,x.foeSetup*4)-(x.trickRoom?20:x.mateSpeedControl?10:0),
+   moves:x=>{const tr=x.share(q=>(q.moves||[]).some(n=>n==="트릭룸"||n==="순풍"||n==="달의기도")),taunt=x.ok("도발")&&(tr>=.12||x.foeSetup>=1||!x.ok("전기자석파")),s3=taunt?"도발":"전기자석파",s4=x.ok("유턴")?"유턴":"배턴터치";
+    return{list:["순풍","앵콜",s3,s4],fallback:["전기자석파","도발","유턴","배턴터치","도우미","방어"],
+     why:"짓궂은마음 선공 순풍으로 스피드 주도권을 잡고, 트릭룸·순풍·방어·랭크업을 쓴 상대를 선공 앵콜로 묶어 2:1 구도를 만든다. "+(s3==="도발"?"리그에 트릭룸·순풍·랭크업이 많아 선공 도발로 끊는다":"전기자석파로 빠른 상대를 마비시킨다")+", "+(s4==="유턴"?"유턴으로 빠져 다시 짓궂은마음 선공을 노린다":"배턴터치로 교대")}},
+   items:p=>vbFakeOutShare(p)>=.1?{primary:"은밀망토",alt:"기합의띠",third:"자뭉열매",key:"은밀망토",why:"리그에 속이기가 많아 풀죽음·추가 효과를 막고 첫 턴 순풍을 보장"}:{primary:"기합의띠",alt:"은밀망토",third:"자뭉열매",key:"기합의띠",why:"내구가 약해 집중 공격을 받아도 한 번은 버티고 순풍·앵콜을 쓴다"},
+   match:mv=>mv.includes("순풍")&&mv.includes("앵콜")&&!mv.includes("반딧불")&&!mv.includes("도우미")},
+  {id:"weather_help",name:"날씨·화력 보조형",needs:["순풍","도우미"],
+   /* 동료(벤치 포함)에 물·불꽃 에이스나 쓱쓱·엽록소 같은 날씨 파츠가 많을수록 우대. */
+   score:x=>40+Math.min(26,vbWeather(x).fit*3.5)-(x.trickRoom?14:0),
+   moves:x=>{const w=vbWeather(x).w,wx=x.ok(w)?w:x.ok("비바라기")?"비바라기":x.ok("쾌청")?"쾌청":null;
+    return{list:["순풍",wx,"도우미","앵콜"],fallback:["쾌청","비바라기","앵콜","전기자석파","방어"],
+     why:"짓궂은마음 선공 "+(wx||"날씨")+"(으)로 날씨를 덮어쓰며 "+(wx==="쾌청"?"불꽃 에이스·엽록소":"물 에이스·쓱쓱")+" 동료를 돕고, 순풍과 도우미(위력 ×1.5)로 한 턴에 스피드와 화력을 함께 끌어올린다. 앵콜로 상대 변화기를 묶는다"}},
+   items:p=>({primary:"기합의띠",alt:vbResistBerry(p),third:"은밀망토",key:"기합의띠",why:"내구가 약해 기합의띠로 날씨·순풍 전개를 보장(대안: 벌레 약점 반감 열매)"}),
+   match:mv=>mv.includes("도우미")&&(mv.includes("비바라기")||mv.includes("쾌청"))},
+  {id:"glow_baton",name:"반딧불 바톤터치 연계형",needs:["반딧불","배턴터치"],
+   /* 동료에 강한 특수 어태커가 있을수록 우대(특공 +3을 넘겨받는다). 없으면 성립하지 않는다. */
+   score:x=>{const sp=vbSpecialMate(x);return sp<90?0:30+Math.min(16,(sp-100)*.3)},
+   moves:x=>({list:["반딧불","배턴터치","순풍","앵콜"],fallback:["앵콜","순풍","도우미","방어"],
+     why:"반딧불(특공 +3)을 쌓고 배턴터치로 대기 중인 특수 어태커에게 넘긴다. 집중 공격을 맞기 쉬우므로 선공 순풍·앵콜로 안전한 턴을 번 뒤 넘기는 것이 핵심"}),
+   items:()=>({primary:"기합의띠",alt:"은밀망토",third:"자뭉열매",key:"기합의띠",why:"반딧불·배턴터치까지 두 턴을 버텨야 하므로 한 번은 반드시 버틴다"}),
+   match:mv=>mv.includes("반딧불")}
+ ],
  335:[
   /* 0.67.203: 쟝고 더블 실전 세트. 독폭주(독·맹독일 때 공격 ×1.5) + 객기(상태이상이면 위력 140)의 순간 화력이 핵심인 물리 어태커.
      종전 코치는 특성 면역에 방어/인파이트/메가톤킥/스톤샤워·더스트슈트 @기합의띠·로플열매 같은 배치를 줬다. 내구가 낮아 방어·선제기가 중요하다. */
@@ -5003,6 +5037,11 @@ function hcIronMatch(mv){return mv.includes("드레인펀치")&&mv.includes("냉
 /* 0.67.199: 요씽리스 세트 보조 함수 — 트릭룸형 둘째 칸. 리그에 고스트가 있으면(노말·격투 기술이 안 통함) 깨물어부수기, 아니면 바디프레스. */
 /* 0.67.200 알로라 나인테일 보조: 동료가 이미 오로라베일을 드는지, 넷째 칸(스피드 제어) 선택. 트릭룸 동료가 있으면 얼어붙은바람의
    스피드 하락이 역효과라 페어리 견제(격투·악 상대가 많을 때 문포스) 또는 방어로 바꾼다. */
+/* 0.67.204 볼비트 보조: 동료(벤치 포함)의 비·쾌청 적합도, 가장 높은 특수 어태커 특공, 리그 상대의 속이기 비율, 벌레 약점(불꽃·비행·바위) 반감 열매. */
+function vbWeather(x){const r=x.others.reduce((z,q)=>z+weatherFit(q,"rain"),0),s=x.others.reduce((z,q)=>z+weatherFit(q,"sun"),0);return{w:s>r?"쾌청":"비바라기",fit:Math.max(r,s)}}
+function vbSpecialMate(x){return x.others.reduce((m,q)=>{const st=q.stats||{};return (st.spa||0)>=(st.atk||0)*.9&&(q.moves||[]).some(n=>MV[n]&&MV[n].c==="s"&&(MV[n].p||0)>0)?Math.max(m,st.spa||0):m},0)}
+function vbFakeOutShare(p){try{const fs=roleSetFoes(p);return fs.length?fs.filter(q=>(q.moves||[]).includes("속이기")).length/fs.length:0}catch(e){return 0}}
+function vbResistBerry(p){try{const fs=roleSetFoes(p),c=t=>fs.filter(q=>(q.moves||[]).some(n=>MV[n]&&MV[n].c!=="x"&&MV[n].t===t)).length,k=[["오카열매",c("불꽃")],["바코열매",c("비행")],["루미열매",c("바위")]].sort((a,b)=>b[1]-a[1]);return k[0][1]>0?k[0][0]:"바코열매"}catch(e){return "바코열매"}}
 /* 0.67.203 쟝고 견제 칸: 객기(독폭주 맹독 시 140 ×1.5)·인파이트가 모두 약한 상대(고스트·비행·에스퍼·페어리 등)를 메우는 기술.
    불꽃펀치(강철·풀·얼음·벌레) / 섀도클로(고스트·에스퍼) / 번개펀치(비행·물) / 냉동펀치(비행·드래곤·땅·풀). 리그 정보가 없으면 불꽃펀치. */
 function zgFlex(x,base){const c=["불꽃펀치","섀도클로","번개펀치","냉동펀치"].filter(n=>x.ok(n));if(!c.length)return null;if(!x.foes.length)return c[0];const g=c.map(n=>[n,lxCoverGain(x,n,base)]);return g.reduce((b,q)=>q[1]>b[1]*1.03&&q[1]>0?q:b,g[0])[0]}
@@ -5077,6 +5116,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  /* 0.67.164: 세트마다 특성이 다른 종은 bySet으로 둔다. fit은 코치 특성 선택에서의 가산점(근성은 기본 가치가 위협보다 낮아 크게). */
  861:{ab:"짓궂은마음",why:"벽·도발·막말내뱉기 같은 변화기가 선공 +1(악 타입 상대에게는 변화기가 통하지 않음)"},
  264:{bySet:{drum_espeed:{ab:"먹보",fit:34,why:"HP 절반 이하에서 열매 발동 — 배북 직후 바로 회복"},simple_support:{ab:"속보",fit:40,why:"상태이상(맹독구슬)일 때 스피드 1.5배 — 아군보다 먼저 심플빔"}}},
+ 313:{ab:"짓궂은마음",fit:34,why:"변화기 선공 +1 — 선턴 순풍·앵콜·날씨(악 타입에게는 변화기가 통하지 않음)"},
  335:{ab:"독폭주",fit:34,why:"독·맹독 상태일 때 공격 ×1.5 — 맹독구슬·객기와 짝"},
  195:{bySet:{unaware_yawn:{ab:"천진",fit:30,why:"상대의 능력 변화(랭크업)를 무시하고 싸운다 — 랭크업 스위퍼 저지"},absorb_check:{ab:"저수",fit:30,why:"물 기술을 받으면 HP 1/4 회복(전기는 땅 타입이라 무효)"}}},
  186:{ab:"잔비",why:"등장하면 비 — 물 기술 ×1.5, 불꽃 기술 반감(축축한바위면 8턴)"},
@@ -6224,7 +6264,7 @@ function fallbackPickMove(u,pool,foes,env){
  const live=(foes||[]).filter(d=>d&&d.hpNow>0);
  const feeds=m=>live.some(d=>HEALAB.has(d.ability)&&hasAbility(d,d.ability,env)&&m.t===(d.ability==="축전"?"전기":"물")&&d.hpNow<d.stats.hp)||(m.t==="전기"&&live.some(d=>hasAbility(d,"전기엔진",env)||hasAbility(d,"피뢰침",env)))||(m.t==="물"&&live.some(d=>hasAbility(d,"마중물",env)))||(m.t==="풀"&&live.some(d=>hasAbility(d,"초식",env)));
  const rank=n=>{const m=MV[n];if(!m)return 9;if(m.c!=="x"){if(!live.length)return 0;let eff=false;try{eff=live.some(d=>{const r=calcDmg(u,m,d,1,env);return r&&r.eff>0})}catch(e){eff=true}if(eff)return 0;return feeds(m)?4:3}
-  if(["치유소원","초승달춤","추억의선물","배북","목숨걸기","대타출동"].includes(n))return 3.5;/* 스스로 쓰러지거나 HP를 크게 깎는 변화기는 마지막 */const f=String(m.fx||"").split(",")[0];if(f==="heal"&&u.hpNow>=u.stats.hp)return 2.5;return 1};
+  if(["치유소원","초승달춤","추억의선물","배북","목숨걸기","대타출동"].includes(n))return 3.5;/* 스스로 쓰러지거나 HP를 크게 깎는 변화기는 마지막 */const f=String(m.fx||"").split(",")[0];if(f==="heal"&&u.hpNow>=u.stats.hp)return 2.5;/* 0.67.204: 써도 의미 없는 변화기는 뒤로 — 이미 분 순풍, 넘길 랭크가 없는 배턴터치, 쓸 이유가 없는 PPX 변화기(넘길 곳 없는 반딧불 등) */if(f==="tw"&&env.side&&env.side[u.s]&&env.side[u.s].tw)return 2.8;if(f==="baton"&&["atk","spa","spe","def","spd"].reduce((z,k)=>z+Math.max(0,(u.st||{})[k]||0),0)<2)return 2.6;if(f==="pplx"){let pv=1;try{pv=pplxValue0(u,m,null,live,env,null)}catch(e){}if(!pv)return 2.7}return 1};
  let best=null,bv=99;for(const n of pool){const r=rank(n);if(r<bv){bv=r;best=n}}return best||pool[0];
 }
 /* 0.59.43: 발버둥은 쓸 수 있는 기술이 전부 PP 0일 때(고정 기술이면 그 기술이 PP 0일 때)만. 그 외엔 익힌 기술 중에서 대체 선택(익히지 않은 몸통박치기 금지) */
@@ -6462,7 +6502,7 @@ if(f==="pplx"){let _lay=0;try{const _d=PPX.Q&&PPX.Q.volatile?(PPX.Q.volatile(u,"
   else if(m.n==="심플빔"){const sv=simpleBeamValue(u,ally,foes,env);if(!sv)continue;score+=sv.score;tTarget=sv.target}
   /* 0.67.182: 그 밖의 PPX 변화기 — 일괄 20점 대신 쓸 이유가 있을 때만 후보로 둔다(pplxValue). */
   else{const pv=pplxValue(u,m,ally,foes,env,_pxv);if(!pv)continue;score+=pv.score;if(pv.target)tTarget=pv.target}}if(f==="transform"){const z=foes.find(d=>d.hpNow>0&&!d.semiInvuln);if(z&&!u._imposterUsed){score=95;tTarget=z}}if(["hazard","seed","b","t","wx","tn","ctr","baton","yawn","attract","substitute"].includes(f)&&getStrongAtk()&&!(f==="b"&&setupFlipsTempo(u,m,foes,env))&&!(m.n==="막말내뱉기"&&(_prank||partingShotPivotValue(u,env)>=24)))continue;/* 0.67.140: 봉인은 상대가 아는 기술과 겹치는 기술이 없으면 실패하고, 이미 걸려 있으면 다시 걸 이유가 없으므로 후보에서 제외한다. */if(f==="imprison"){const _mine0=new Set((u.moves||[]).filter(n=>n&&n!=="봉인")),_faced0=new Set(foes.flatMap(d=>(d.moves||[])));if(u._imp||![..._mine0].some(n=>_faced0.has(n)))continue}/* 0.67.138: 도발(AI 가치 60 안팎)은 상황에 따라 강공격보다 낫다. 강공격이 있어도 상대 전개·회복을 끊는 도발은 선택지를 남긴다. */if(f==="stalk")continue;if(f==="substitute"&&(u.subHP>0||u.hpNow<=Math.floor(u.stats.hp/4)))continue;/*0.58.59 FIX-2 보조기 중복/무의미 사용 차단*/if((f==="rf"||f==="ls")&&sd[f])continue;/* 0.67.200: 오로라베일은 설원에서만 성공하고, 이미 쳐져 있으면 실패. 같은 턴 동료가 이미 고른 벽·순풍·오로라베일은 겹치지 않는다 */if(f==="av"&&(sd.av>0||!weatherIs("snow",env)))continue;if(["av","rf","ls","tw"].includes(f)&&env._sidePlan&&env._sidePlan.s===u.s&&env._sidePlan.fx.has(f))continue;if(f==="tw"&&(sd.tw||env.tr))continue;if(f==="tr"&&env.tr&&(currentEdge>=.38||env.trSide===u.s))continue;/* 0.67.181: 우리 편이 깐 트릭룸은 지금 선발 조합이 빠르더라도 스스로 해제하지 않는다(후속 느린 에이스를 위해 깐 공간) *//* 트릭룸 반복 사용 방지: 지금 켜도 우리 쪽 선공 비율이 높아(normalEdge>=.55) 득이 없으면 켜지 않는다. 팀 성향·역할 가산점만으로 켰다가 다음 턴 해제하는 왕복을 막는다. */if(f==="tr"&&!env.tr&&globalThis.PPL_BATTLE_AI.trickRoomSetupBlocked({trickRoomActive:!!env.tr,upcomingEdge,setterKoThreat:protThreat(u,foes,env).ko&&!(u.item==="기합의띠"&&u.hpNow>=u.stats.hp)/* 0.67.181: 기합의띠가 온전한(가득 찬 체력) 트릭룸 담당은 한 번은 버티므로 트릭룸(우선도 -7)을 깔 수 있다 — 이 도구를 드는 이유 */}))continue;if(f==="fm"&&(sd.fm||!ally||ally.hpNow<=0||env._swapU===ally||allyUsesProtect(u,ally,foes,env)))continue;if(f==="hh"&&(env._hhProbe||allyWontAttack(u,ally,foes,env)||(wideGuardLikely(foes)&&allyChoice&&allyChoice.m&&allyChoice.m.a&&!PROTECT_PIERCE_MOVES.has(allyChoice.m.n))))continue;if(f==="hh"&&!(ally&&ally.hpNow>0&&allyChoice&&allyChoice.v>(ownChoice&&ownChoice.v||0)&&supportActsBefore(u,m,ally,foes,env)&&allyActsAfterHit(u,ally,foes,env)))continue;if(f==="prot"||(f==="pplx"&&PPX_PERSONAL_GUARDS.has(m.n))){if(palaQuickFirst(u,env,foes))continue;/* 쓸 수 있는 퀵턴이 있으면 방어 대신 교체를 우선한다. */if(u.prot2)continue;if(u.hpNow<=residualEst(u,env))continue;/* 0.67.30 화상·독 피해로 이번 턴에 어차피 쓰러지면 방어는 무의미 */if(perishCount(u)>0)continue;/* 0.67.18 멸망 카운트 중 방어 금지 */const _pt=protThreat(u,foes,env);bunkerThreat=m.n==="토치카"&&getFoeCh().some(c=>c.m&&c.m.c!=="x"&&CONTACT_MOVES.has(c.m.n)&&(c.m.a||c.t===u)&&statusCandidates("psn").includes(c._d));/* 0.67.161: 니들가드는 접촉 공격자에게 1/8 반격이 붙는 방어. 접촉 공격이 우리에게 집중되거나(2명) 접촉 공격만으로 HP 35% 이상을 잃을 상황이면 토치카처럼 우대한다. */if(m.n==="니들가드"&&!bunkerThreat){const _cc=getFoeCh().filter(c=>c.m&&c.m.c!=="x"&&CONTACT_MOVES.has(c.m.n)&&(c.m.a||c.t===u));bunkerThreat=_cc.length>=2||_cc.reduce((z,c)=>z+(c.v||0),0)>=u.hpNow*.35}orbProt=orbProtectTurn(u,env,ownChoice);if(!_pt.ko&&!_pt.stall&&!bunkerThreat&&!orbProt)continue;/* 큰 피해가 확정 사망급이 아니고 공격으로 충분한 피해를 줄 수 있으면 방어 대신 공격한다. */if(!bunkerThreat&&!orbProt&&!_pt.stall&&_pt.inc<u.hpNow*.92&&ownChoice&&ownChoice.m&&ownChoice.v>=Math.max(16,_pt.inc*.6))continue;if(!orbProt&&TAC.protSkip(u,foes,ally,env,_pt,allyChoice,bunkerThreat))continue}if(f==="wg"&&!getFoeCh().some(c=>c.m.a))continue;if(f==="qg"&&!getFoeCh().some(c=>c.m.pr>0))continue;if(f==="rest"&&(hpr>=.5||u.ail==="slp"||FIELD_UPROAR||(!abilitySuppressed(u,env)&&STATIMM[u.ability]==="slp")||(isGrounded(u)&&(env.terrain==="electric"||env.terrain==="misty"))))continue;if(f==="taunt"&&!foes.some(d=>!(d.taunt>0)))continue;if(imprisonedNames(u,foes).has(m.n))continue;/* 0.67.140 봉인된 기술은 선택 불가(이 함수는 chooseMove 밖의 지역 함수라 직접 조회) */if((f==="wx"||f==="tn")&&env._envMark&&env._envMark[u.s+f]===env.turn)continue;if(f==="wx"&&((WEATHER&&WEATHER.id===a[0])||moveEnvGain(u,env,"w",a[0])<1.4))continue;if(f==="tn"&&(env.terrain===a[0]||moveEnvGain(u,env,"f",a[0])<1.4))continue;if(f==="ctr"){const cat=a[0],hits=getFoeCh().filter(c=>c.m.c!=="x"&&(cat==="b"||c.m.c===cat)&&(c.t===u||c.m.a)&&(c.v||0)>=u.hpNow*.12&&(c.v||0)<u.hpNow*.9);if(!hits.length)continue}
-  if(f==="baton"){const ps0=["atk","spa","spe","def","spd"].reduce((z,k)=>z+Math.max(0,u.st[k]||0),0);if(ps0<2||!pickReplacement(u,env))continue}
+  if(f==="baton"){const ps0=["atk","spa","spe","def","spd"].reduce((z,k)=>z+Math.max(0,u.st[k]||0),0);if(ps0<2||!pickReplacement(u,env))continue;/* 0.67.204: 특공 랭크만 넘기는데 받을 특수 어태커가 없으면 쓰지 않는다 */if(ps0===Math.max(0,u.st.spa||0)&&!batonSpecialBench(u,env))continue}
   if(f==="wish"&&(env.side[u.s].wish||![u,ally].filter(Boolean).some(x=>x.hpNow/x.stats.hp<.65)))continue;
   if(f==="encore"&&!foes.some(d=>!d.encore&&d.lastMove&&MV[d.lastMove]&&d.lastMove!=="앵콜"))continue;
   if(f==="sketch"&&(!foes.some(d=>sketchOk(u,d))||getStrongAtk()))continue;
@@ -6755,6 +6795,10 @@ function switchPick(u,foes,team,env,turn){
   if((u.moves||[]).includes("막말내뱉기")&&ppLeft(u,"막말내뱉기")>0&&!(u.taunt>0)&&hasAbility(u,"짓궂은마음",env)&&canPivotSwitch(u,env)&&foes.some(d=>d.hpNow>0&&!(d.type||[]).includes("악")&&!d.prot2))return null;
   /* 0.67.181: 트릭룸을 아직 안 깔았고 우리 선발이 상대보다 느리면, 기합의띠가 온전한(가득 찬 체력) 트릭룸 담당은 위험 회피로 빠지지 않고 남아서 깐다 — 한 번은 반드시 버티는 것이 이 도구를 든 이유다. */
   if(!env.tr&&(u.moves||[]).includes("트릭룸")&&ppLeft(u,"트릭룸")>0&&!(u.taunt>0)&&u.item==="기합의띠"&&u.hpNow>=u.stats.hp){const _our=active.filter(q=>q&&q.hpNow>0),_fs=foes.filter(d=>d&&d.hpNow>0),_sp=xs=>xs.reduce((z,q)=>z+bstat(q,"spe"),0)/Math.max(1,xs.length);if(_our.length&&_fs.length&&_sp(_our)<_sp(_fs)*.9)return null}
+  /* 0.67.204: 짓궂은마음 서포터(볼비트 등)는 공격기가 없어 출력이 0이라 늘 "위험 회피"로 빠졌다. HP 절반 이상이고 도발당하지 않았으면
+     ① 우리 순풍이 없을 때 선공 순풍을 깔 수 있거나 ② 반딧불 등으로 올린 랭크(+2 이상)를 배턴터치로 넘길 수 있으면 남아서 그 역할을 한다. */
+  if(hasAbility(u,"짓궂은마음",env)&&!(u.taunt>0)&&hpr>=.5){const _mv=u.moves||[];if(_mv.includes("순풍")&&ppLeft(u,"순풍")>0&&!(env.side[u.s]||{}).tw&&!env.tr)return null;
+   if(_mv.includes("배턴터치")&&ppLeft(u,"배턴터치")>0){const _ps=["atk","spa","spe","def","spd"].reduce((z,k)=>z+Math.max(0,(u.st||{})[k]||0),0);if(_ps>=2&&(_ps!==Math.max(0,(u.st||{}).spa||0)||batonSpecialBench(u,env)))return null}}
   /* 0.67.181: 치유소원을 가진 선수가 HP 35% 미만이면 맨 교체 대신 남아 치유소원으로 물러난다(statusPick이 고른다) — 빈사의 서포터를 아껴 봐야 다시 쓸 일이 거의 없고, 다음 동료가 회복된 채 안전하게 나온다. */
   if(hpr<.35&&(u.moves||[]).includes("치유소원")&&ppLeft(u,"치유소원")>0&&!(u.taunt>0)&&(team||[]).some(q=>q&&q.hpNow>0&&!active.includes(q)))return null;
  const urgent=currentIn>=u.hpNow*(.48*(coachSwitchMul(u)>1?1+(coachSwitchMul(u)-1)*.5:1))||hpr<.27/Math.max(1,coachSwitchMul(u));
