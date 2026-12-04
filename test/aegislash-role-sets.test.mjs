@@ -125,3 +125,34 @@ test('약점보험형: 실드폼으로 약점 공격을 버텨 약점보험 발�
   const iShield = log.findIndex((l, i) => i > iBlade && l === '킬가르도의 킹실드!');
   assert.ok(iShield > iBlade, log.join('\n'));
 });
+
+/* 0.67.210: 앵콜로 킹실드(변화기)에 묶이면 교체해 앵콜을 푼다. 공격기에 묶였거나, 상대에게 범위 공격이 있어 와이드가드가 여전히 동료를 지키면 남는다.
+ * 2턴 시작 시점에 앵콜 상태를 직접 심어(PPX.halt 훅) 교체 판단만 본다. */
+test('앵콜 고정: 킹실드에 묶이면 교체, 섀도볼·범위 공격 상대의 와이드가드에 묶이면 잔류', () => {
+  const lockTurn2 = (sd, lockMove, foeMove) => {
+    const aeg = player('aeg', 681, '킬가르도', ['섀도볼', '성스러운칼', '와이드가드', '킹실드'], [300, 140, 145, 140, 200, 58], ['강철', '고스트'], '배틀스위치', '먹다남은음식');
+    const mate = player('m', 464, '거대코뿌리', ['스톤에지', '지진', '방어'], [190, 160, 150, 75, 75, 45], ['땅', '바위'], '하드록');
+    const bench = player('b', 450, '하마돈', ['지진', '스톤에지', '방어'], [215, 132, 138, 88, 92, 67], ['땅'], '모래날림');
+    const f1 = player('f1', 135, '쥬피썬더', [foeMove, '섀도볼', '방어'], [140, 85, 80, 130, 115, 150], ['전기'], '축전');
+    const f2 = player('f2', 36, '픽시', ['문포스', '방어'], [170, 80, 93, 115, 110, 80], ['페어리'], '매직가드');
+    const orig = E.PPX.halt;
+    E.PPX.halt = function (t, T) {
+      if (t === 2) { const u = T[0].find(x => x.name === '킬가르도'); if (u && u.hpNow > 0) { u.encore = { n: lockMove, t: 2, _turn: 1 }; u.lastMove = lockMove; u.hpNow = u.stats.hp; } }
+      return orig.apply(this, arguments);
+    };
+    try {
+      const log = battle(sd, [aeg, mate, bench], [f1, f2]).log;
+      return log.slice(log.indexOf('— 2턴 —'), log.indexOf('— 3턴 —'));
+    } finally { E.PPX.halt = orig; }
+  };
+  for (let sd = 1; sd <= 4; sd++) {
+    const shield = lockTurn2(sd, '킹실드', '10만볼트');
+    assert.ok(shield.includes('킬가르도 교체! 하마돈이 전장에 나왔다. (앵콜 고정 회피)'), shield.join('\n'));
+    const wgNoSpread = lockTurn2(sd, '와이드가드', '10만볼트');
+    assert.ok(wgNoSpread.some(l => l.includes('(앵콜 고정 회피)')), wgNoSpread.join('\n'));
+    const wgSpread = lockTurn2(sd, '와이드가드', '방전');
+    assert.ok(!wgSpread.some(l => l.includes('킬가르도 교체!')), wgSpread.join('\n'));
+    const ball = lockTurn2(sd, '섀도볼', '10만볼트');
+    assert.ok(!ball.some(l => l.includes('킬가르도 교체!')) && ball.includes('킬가르도의 섀도볼!'), ball.join('\n'));
+  }
+});
