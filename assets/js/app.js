@@ -3873,6 +3873,8 @@ const EGG=new Map();
 DEX.forEach(p=>{const names=new Set(EGG_DIRECT.get(p.id)||[]);let parent=p.from,guard=0;while(parent&&guard++<12){(EGG_DIRECT.get(parent)||[]).forEach(n=>names.add(n));parent=DEX.get(parent)?.from||0}const blocked=REGIONAL_MOVE_FORBID[p.id];if(blocked)blocked.forEach(n=>names.delete(n));if(names.size)EGG.set(p.id,[...names])});
 /* 소드·실드 TM29: 꼬모카와 백솜모카가 애교부리기를 배울 수 있다. */
 [829,830].forEach(id=>{const L=LEARN.get(id),O=LEARN_ORIG.get(id);if(L&&!L.tm.includes("애교부리기"))L.tm.push("애교부리기");if(O)O.tm.add("애교부리기")}); /* 0.67.204: 볼비트·네오비트는 본가에서 비바라기 기술머신을 배운다(3~9세대) — 누락 보강 */ [313,314].forEach(id=>{const L=LEARN.get(id),O=LEARN_ORIG.get(id);if(L&&!L.tm.includes("비바라기"))L.tm.push("비바라기");if(O)O.tm.add("비바라기")});
+/* 0.67.207: 팔데아 우파·토오는 본가에서 저주 기술머신(9M)을 배운다 — 누락 보강 */
+[11074,980].forEach(id=>{const L=LEARN.get(id),O=LEARN_ORIG.get(id);if(L&&!L.tm.includes("저주"))L.tm.push("저주");if(O)O.tm.add("저주")});
 /* 0.59.26: 대타출동 기본 기술 및 TM 호환 */
 MOVES.push({n:"대타출동",t:"노말",c:"x",p:0,q:100,a:false,pr:0,fx:"substitute"});MV["대타출동"]=MOVES[MOVES.length-1];
 DEX.forEach(o=>{if(o.leg)return;const L=LEARN.get(o.id);if(L&&!L.tm.includes("대타출동"))L.tm.push("대타출동")});
@@ -4392,7 +4394,7 @@ function chimeSlowAces(x){const fs=(x.foes||[]).map(q=>(q.stats&&q.stats.spe)||0
 function chimeHit(x){const resist=x.share(q=>(q.type||[]).some(t=>["악","강철","에스퍼"].includes(t)));return(resist>=.35&&x.ok("탁쳐서떨구기"))||!x.ok("사이코키네시스")?"탁쳐서떨구기":"사이코키네시스"}
 function grimmFakeMate(x){return x.others.some(q=>(q.moves||[]).includes("속이기"))}
 /* 0.67.179: 지그제구리·직구리 유전기 신속·심플빔(3~8세대 알기술). 심플빔은 PPX.install 때 기술표에 들어오므로 이름만 등록한다. */
-/* 0.67.202 우파·누오 유전기 HP회복(본가 4세대부터) */[194,195].forEach(id=>{const e=EGG.get(id)||[];if(MV["HP회복"]&&!e.includes("HP회복"))e.push("HP회복");EGG.set(id,e)});
+/* 0.67.202 우파·누오 유전기 HP회복(본가 4세대부터), 0.67.207 팔데아 우파·토오(9세대 유전기) */[194,195,11074,980].forEach(id=>{const e=EGG.get(id)||[];if(MV["HP회복"]&&!e.includes("HP회복"))e.push("HP회복");EGG.set(id,e)});
 [263,264].forEach(id=>{const e=EGG.get(id)||[];["신속","심플빔"].forEach(n=>{if(!e.includes(n))e.push(n)});EGG.set(id,e)});
 /* 0.67.179: 심플빔으로 단순을 걸어 줄 가치가 있는 동료 — 자기 능력을 올리는 변화기(용의춤·칼춤·명상·껍질깨기 등)를 가진 선수.
    배북은 이미 최대치라 단순의 이득이 없고, 천하장사·순수한힘처럼 잃으면 손해가 큰 특성은 뺀다. */
@@ -4963,6 +4965,26 @@ const ROLE_SETS={
    items:()=>({primary:"먹다남은음식",alt:"자뭉열매",third:"울퉁불퉁멧",key:"먹다남은음식",why:"저수 회복과 함께 매 턴 회복해 오래 버틴다"}),
    match:mv=>mv.includes("하품")&&mv.includes("방어")}
  ],
+ /* 0.67.207 토오(980) — 독·땅, 종족값 130/75/60/45/100/20. 종전에는 전용 세트가 없어 일반 코칭을 받았다.
+    ① 천진 랭크업 억지·하품 서포트형(가장 범용): 지진(땅 무효 동료가 많을 때)/분함의발구르기, 독찌르기(페어리·풀)/맹독(내구형), 하품, HP회복(또는 방어) @먹다남은음식·리샘열매
+    ② 저수 물 카운터·저주 요새형: 분함의발구르기 / 독찌르기 / 저주 / HP회복 @검은진흙·자뭉열매 */
+ 980:[
+  {id:"unaware_yawn",name:"천진 랭크업 억지·하품 서포트",needs:["하품"],
+   /* 기본 세트. 리그 상대가 랭크업을 많이 쓸수록(천진으로 무시) 우대. */
+   score:x=>52+Math.min(14,x.foeSetup*10),
+   moves:x=>{const g=csGround(x),p=csPoison(x),r=csRecover(x);
+    return{list:[g,p,"하품",r],fallback:["HP회복","방어","지진","분함의발구르기","독찌르기","맹독"],
+     why:"천진으로 상대의 랭크업(나비춤·칼춤·용의춤 등)을 무시하고 버티며, 하품으로 교체나 잠듦을 강요해 아군 에이스의 기점을 만든다. "+csGroundWhy(g,x)+" "+csPoisonWhy(p)+" "+(r==="방어"?"상대 화력이 강해 집중 견제를 방어로 피한다":"HP회복과 먹다남은음식으로 오래 버틴다")}},
+   items:()=>({primary:"먹다남은음식",alt:"리샘열매",third:"검은진흙",key:"먹다남은음식",why:"HP회복과 함께 매 턴 회복해 장기전 유지(리샘열매면 상태이상 1회 방어)"}),
+   match:mv=>mv.includes("하품")&&!mv.includes("저주")},
+  {id:"absorb_curse",name:"저수 물 카운터·저주 요새형",needs:["저주","HP회복"],
+   /* 리그 상대가 물 공격을 많이 쓸수록(저수로 흡수), 트릭룸 동료가 있을수록(저주의 스피드 하락이 이득) 우대. 랭크업이 많은 리그면 천진형에 양보. */
+   score:x=>46+Math.min(18,x.share(q=>(q.moves||[]).some(n=>MV[n]&&MV[n].c!=="x"&&MV[n].t==="물"))*30)+(x.trickRoom?6:0)-Math.min(8,x.foeSetup*4),
+   moves:x=>({list:[x.ok("분함의발구르기")?"분함의발구르기":"지진","독찌르기","저주","HP회복"],fallback:["지진","맹독","방어"],
+    why:"저수로 물 기술을 흡수해 HP를 회복하고(전기는 땅 타입이라 무효), 저주로 약한 물리 내구와 공격을 함께 올려 후반 막이로 버틴다. 저주로 느려져 후공이 되니 빗나가거나 방어에 막힌 다음 턴 위력이 2배(150)가 되는 분함의발구르기, 땅이 안 드는 비행·부유는 독찌르기로 견제하고 HP회복으로 굳힌다"}),
+   items:()=>({primary:"검은진흙",alt:"자뭉열매",third:"먹다남은음식",key:"검은진흙",why:"독 타입 전용 — 매 턴 HP 1/16 회복(먹다남은음식과 같은 효과로 구단 내 경쟁을 피함)"}),
+   match:mv=>mv.includes("저주")}
+ ],
  186:[
   /* 0.67.201: 왕구리 더블 실전 세트. 잔비로 비(물 기술 ×1.5)를 깔고 공격·멸망의노래·도우미 중 하나로 돕는다.
      종전 코치는 저수 특성도 주고, 하이퍼보이스/웨더볼/대지의힘 같은 배치에 냉동빔이 빠졌다. */
@@ -5107,6 +5129,18 @@ function zgFlex(x,base){const c=["불꽃펀치","섀도클로","번개펀치","�
 function zgFlexWhy(n){return{"불꽃펀치":"불꽃펀치로 강철·풀·얼음·벌레 견제","섀도클로":"객기·인파이트가 통하지 않는 고스트를 섀도클로로 견제","번개펀치":"인파이트를 반감하는 비행과 물을 번개펀치로 견제","냉동펀치":"인파이트를 반감하는 비행과 드래곤·땅을 냉동펀치로 견제"}[n]||""}
 function zgSupport(x){return x.mateSpeedControl||x.others.some(q=>q.ability==="위협"||(q.moves||[]).includes("순풍"))}
 /* 0.67.202 누오 공격 칸: 지진은 아군도 맞는다. 땅 약점 동료(비행·부유·풍선 제외)가 많으면 단일 대상 기술로 바꾼다(천진형은 화상 30% 열탕 우선). */
+/* 0.67.207 토오 보조: 지진은 아군도 맞으므로 비행·부유·풍선 동료가 많고 땅 약점 동료가 적을 때만, 아니면 단일 대상 분함의발구르기 */
+function csGroundImmune(x){if(!x.others.length)return 0;return x.others.filter(q=>(q.type||[]).includes("비행")||q.ability==="부유"||q.item==="풍선").length/x.others.length}
+function csGround(x){if(!x.ok("분함의발구르기"))return x.ok("지진")?"지진":null;if(!x.ok("지진"))return "분함의발구르기";return csGroundImmune(x)>=.34&&qsGroundRisk(x)<.34?"지진":"분함의발구르기"}
+function csGroundWhy(g,x){return g==="지진"?"땅 무효(비행·부유) 동료와 함께라 지진으로 상대 둘을 친다.":"지진은 아군도 맞으니 단일 대상 분함의발구르기(빗나가거나 막힌 다음 턴 위력 2배)."}
+/* 독 칸: 페어리·풀 상대가 많으면 독찌르기, 회복기·높은 내구로 버티는 상대가 많으면 맹독(독·강철은 맹독 무효) */
+function csPoison(x){const pj=x.ok("독찌르기"),tx=x.ok("맹독");if(!pj||!tx)return pj?"독찌르기":tx?"맹독":null;
+ const hit=x.share(q=>(q.type||[]).some(t=>t==="페어리"||t==="풀"))*1.2;
+ const tox=x.share(q=>!(q.type||[]).some(t=>t==="독"||t==="강철")&&((q.moves||[]).some(n=>MV[n]&&String(MV[n].fx||"").split(",")[0]==="heal")||(((q.stats&&q.stats.hp)||0)+((q.stats&&q.stats.def)||0)+((q.stats&&q.stats.spd)||0))>=400));
+ return tox>hit?"맹독":"독찌르기"}
+function csPoisonWhy(p){return p==="맹독"?"회복기·높은 내구로 버티는 상대는 맹독으로 압박하고,":p==="독찌르기"?"페어리·풀 상대는 자속 독찌르기로 친다(독 30%),":""}
+/* 넷째 칸: HP회복이 기본, 리그 상대 35% 이상이 강한 어태커(공격·특공 150 이상)면 집중 견제를 피하는 방어 */
+function csRecover(x){if(!x.ok("HP회복"))return x.ok("방어")?"방어":null;if(!x.ok("방어"))return "HP회복";return x.share(q=>Math.max((q.stats&&q.stats.atk)||0,(q.stats&&q.stats.spa)||0)>=150)>=.35?"방어":"HP회복"}
 function qsGroundRisk(x){if(!x.others.length)return 0;return x.others.filter(q=>typeMultiplier("땅",q.type||[])>1&&q.ability!=="부유"&&q.item!=="풍선").length/x.others.length}
 function qsAttack(x,unaware){const risk=qsGroundRisk(x)>=.34;if(!risk&&x.ok("지진"))return"지진";if(unaware&&x.ok("열탕"))return"열탕";return x.ok("대지의힘")?"대지의힘":x.ok("열탕")?"열탕":"지진"}
 function qsAttackWhy(a,x){return a==="지진"?"지진으로 상대 둘을 함께 친다":(qsGroundRisk(x)>=.34?"땅 약점 동료가 많아 아군까지 맞는 지진 대신 ":"")+(a==="열탕"?"열탕(화상 30%)으로 물리 스위퍼를 약하게 만든다":"대지의힘으로 한 마리를 친다")}
@@ -5177,6 +5211,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  264:{bySet:{drum_espeed:{ab:"먹보",fit:34,why:"HP 절반 이하에서 열매 발동 — 배북 직후 바로 회복"},simple_support:{ab:"속보",fit:40,why:"상태이상(맹독구슬)일 때 스피드 1.5배 — 아군보다 먼저 심플빔"}}},
  313:{ab:"짓궂은마음",fit:34,why:"변화기 선공 +1 — 선턴 순풍·앵콜·날씨(악 타입에게는 변화기가 통하지 않음)"},
  335:{ab:"독폭주",fit:34,why:"독·맹독 상태일 때 공격 ×1.5 — 맹독구슬·객기와 짝"},
+ 980:{bySet:{unaware_yawn:{ab:"천진",fit:30,why:"상대의 능력 변화(랭크업)를 무시하고 싸운다 — 랭크업 스위퍼 억지"},absorb_curse:{ab:"저수",fit:30,why:"물 기술을 받으면 HP 1/4 회복 — 물 어태커 카운터(전기는 땅 타입이라 무효)"}}},
  195:{bySet:{unaware_yawn:{ab:"천진",fit:30,why:"상대의 능력 변화(랭크업)를 무시하고 싸운다 — 랭크업 스위퍼 저지"},absorb_check:{ab:"저수",fit:30,why:"물 기술을 받으면 HP 1/4 회복(전기는 땅 타입이라 무효)"}}},
  186:{ab:"잔비",why:"등장하면 비 — 물 기술 ×1.5, 불꽃 기술 반감(축축한바위면 8턴)"},
  11007:{ab:"눈퍼뜨리기",why:"등장하면 설원 — 오로라베일 사용 조건이고 눈보라가 필중"},
