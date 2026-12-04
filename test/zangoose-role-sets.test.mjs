@@ -108,7 +108,9 @@ test('코치는 쟝고에게 두 실전 세트 중 하나와 독폭주를 준다
       assert.ok(mv.some(n => ['불꽃펀치', '섀도클로', '번개펀치', '냉동펀치', '칼춤'].includes(n)), mv.join('/'));
     } else {
       assert.ok(mv.includes('전광석화'), mv.join('/'));
-      assert.equal(p.item, mv.includes('방어') ? '기합의띠' : '구애스카프');
+      // 0.67.205: 방어형은 기합의띠가 기본, 띠·구슬을 동료가 쓰면 맹독구슬(독폭주 객기)로 대체한다.
+      if (mv.includes('방어')) assert.ok(['기합의띠', '맹독구슬'].includes(p.item), p.item);
+      else assert.equal(p.item, '구애스카프');
     }
   }
   assert.ok(seen.toxic_facade >= 8 && seen.sash_priority >= 3, JSON.stringify(seen));
