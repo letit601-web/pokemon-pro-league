@@ -4395,6 +4395,7 @@ function chimeHit(x){const resist=x.share(q=>(q.type||[]).some(t=>["악","강철
 function grimmFakeMate(x){return x.others.some(q=>(q.moves||[]).includes("속이기"))}
 /* 0.67.179: 지그제구리·직구리 유전기 신속·심플빔(3~8세대 알기술). 심플빔은 PPX.install 때 기술표에 들어오므로 이름만 등록한다. */
 /* 0.67.202 우파·누오 유전기 HP회복(본가 4세대부터), 0.67.207 팔데아 우파·토오(9세대 유전기) */[194,195,11074,980].forEach(id=>{const e=EGG.get(id)||[];if(MV["HP회복"]&&!e.includes("HP회복"))e.push("HP회복");EGG.set(id,e)});
+/* 0.67.213: 야습은 랄토스 계열 유전기(본가 4~9세대) — 킬리아·가디안·엘레이드도 이어받는다 */[280,281,282,475].forEach(id=>{const e=EGG.get(id)||[];if(MV["야습"]&&!e.includes("야습"))e.push("야습");EGG.set(id,e)});
 [263,264].forEach(id=>{const e=EGG.get(id)||[];["신속","심플빔"].forEach(n=>{if(!e.includes(n))e.push(n)});EGG.set(id,e)});
 /* 0.67.179: 심플빔으로 단순을 걸어 줄 가치가 있는 동료 — 자기 능력을 올리는 변화기(용의춤·칼춤·명상·껍질깨기 등)를 가진 선수.
    배북은 이미 최대치라 단순의 이득이 없고, 천하장사·순수한힘처럼 잃으면 손해가 큰 특성은 뺀다. */
@@ -5050,6 +5051,36 @@ const ROLE_SETS={
    items:()=>({primary:"자뭉열매",alt:"울퉁불퉁멧",third:"먹다남은음식",key:"자뭉열매",why:"HP가 절반 이하가 되면 1/4 회복해 소원과 함께 버틴다(울퉁불퉁멧이면 접촉 공격자에게 1/6 반격)"}),
    match:mv=>mv.includes("소원")}
  ],
+ /* 0.67.213 엘레이드(475) — 에스퍼·격투, 종족값 68/125/65/65/115/80. 특성 예리함(베기 기술 위력 1.5배: 성스러운칼·사이코커터·아쿠아커터·깜짝베기·리프블레이드).
+    ① 초점렌즈 급소 어태커: 성스러운칼 / 사이코커터 / 야습 / 방어 @초점렌즈 — 사이코커터(급소 +1)+초점렌즈(+1) = 급소 2단계(50%). 급소는 벽·상대 방어 랭크업·내 공격 하락을 무시
+    ② 돌격조끼 돌파형: 성스러운칼 / 사이코커터(불꽃·바위·땅이 많으면 아쿠아커터) / 야습 / 탁쳐서떨구기 @돌격조끼 (변화기 없음)
+    ③ 가드 서포터형: 성스러운칼 / 사이코커터·아쿠아커터 / 야습 / 와이드가드(선공기가 많으면 퀵가드) @기합의띠·자뭉열매
+    야습은 랄토스 계열 유전기(본가 4~9세대). 기습·페이탈클로는 본가에서 엘레이드가 배우지 못한다. */
+ 475:[
+  {id:"scope_crit",name:"초점렌즈 급소 어태커",needs:["성스러운칼","사이코커터","방어"],keyOnly:true,
+   /* 기본 세트. 공격적인 코치일수록, 리그에 벽(리플렉터·빛의장막·오로라베일)·방어 랭크업이 많을수록(급소는 무시) 우대. */
+   score:x=>52+x.coachAggro*6+Math.min(8,x.share(q=>(q.moves||[]).some(n=>["리플렉터","빛의장막","오로라베일","철벽","코튼가드","코스믹파워","웅크리기","방어지령","단단해지기"].includes(n)))*30),
+   moves:x=>({list:["성스러운칼","사이코커터",x.ok("야습")?"야습":null,"방어"],fallback:["깜짝베기","리프블레이드","인파이트","탁쳐서떨구기"],
+    why:"예리함으로 베기 기술 위력 1.5배. 사이코커터(급소 +1)에 초점렌즈(+1)를 더해 급소 2단계(50%) — 급소는 벽·상대 방어 랭크업·위협 같은 내 공격 하락을 무시하고 1.5배. 성스러운칼은 상대 방어 랭크업을 무시하는 자속 격투, 야습(선공 +1)으로 빈사 정리와 고스트 견제, 방어로 집중 공격을 피한다"}),
+   items:()=>({primary:"초점렌즈",alt:"생명의구슬",third:"기합의띠",key:"초점렌즈",why:"사이코커터와 합쳐 급소율 2단계(50%) — 성스러운칼도 1/8로 급소"}),
+   match:mv=>mv.includes("사이코커터")&&mv.includes("성스러운칼")&&mv.includes("방어")&&!mv.includes("와이드가드")&&!mv.includes("퀵가드")},
+  {id:"av_breaker",name:"돌격조끼 돌파형",needs:["성스러운칼","탁쳐서떨구기"],attackOnly:true,keyOnly:true,
+   /* 리그에 특수 어태커가 많을수록(특방 115 + 돌격조끼로 특수 내구 보강), 공격적인 코치일수록 우대. */
+   score:x=>45+Math.min(12,umSpecialShare(x)*18)+x.coachAggro*3,
+   moves:x=>{const c=glCutter(x);
+    return{list:["성스러운칼",c,x.ok("야습")?"야습":null,"탁쳐서떨구기"],fallback:["사이코커터","아쿠아커터","깜짝베기","리프블레이드","인파이트","드레인펀치"],
+     why:"돌격조끼로 특수 내구를 보강해 오래 남아 때리는 돌파형. 예리함 성스러운칼(상대 방어 랭크업 무시)을 주력으로, "+glCutterWhy(c)+", 야습(선공 +1)으로 빈사 정리, 탁쳐서떨구기로 상대 도구를 떨어뜨려 지속 화력을 꺾는다(돌격조끼라 방어 대신 공격기)"}},
+   items:()=>({primary:"돌격조끼",alt:"생명의구슬",third:"자뭉열매",key:"돌격조끼",why:"특수방어 1.5배 — 열풍·하이드로펌프 같은 특수 광역기를 버티며 계속 공격(변화기는 쓸 수 없어 전부 공격기)"}),
+   match:mv=>mv.includes("성스러운칼")&&mv.includes("탁쳐서떨구기")&&!mv.includes("방어")&&!mv.includes("와이드가드")&&!mv.includes("퀵가드")},
+  {id:"guard_support",name:"와이드가드·퀵가드 서포터",needs:["성스러운칼"],
+   /* 리그 상대가 광역기·선공기를 많이 쓸수록, 수비적인 코치일수록 우대. 동료가 이미 와이드가드·퀵가드를 들면 양보. */
+   score:x=>42+Math.min(18,Math.max(agSpreadShare(x),glPrioShare(x))*28)-x.coachAggro*6-(x.others.some(q=>(q.moves||[]).some(n=>n==="와이드가드"||n==="퀵가드"))?30:0),
+   moves:x=>{const c=glCutter(x),g=glGuard(x);
+    return{list:["성스러운칼",c,x.ok("야습")?"야습":null,g],fallback:["사이코커터","아쿠아커터","방어","와이드가드","퀵가드","탁쳐서떨구기"],
+     why:(g==="퀵가드"?"리그에 속이기·선공기가 많아 퀵가드(우선도 +3)로 팀 전체의 선공기를 막고":"와이드가드(우선도 +3)로 골드러시·열풍·지진 같은 상대 광역기를 팀 전체에서 막고")+", 예리함 성스러운칼과 "+glCutterWhy(c)+"로 압박, 야습으로 빈사 정리. 기합의띠로 한 번은 반드시 가드를 친다"}},
+   items:()=>({primary:"기합의띠",alt:"자뭉열매",third:"먹다남은음식",key:"기합의띠",why:"한 번은 반드시 버텨 가드를 친다(자뭉열매면 HP 절반 이하에서 1/4 회복)"}),
+   match:mv=>mv.includes("성스러운칼")&&(mv.includes("와이드가드")||mv.includes("퀵가드"))}
+ ],
  186:[
   /* 0.67.201: 왕구리 더블 실전 세트. 잔비로 비(물 기술 ×1.5)를 깔고 공격·멸망의노래·도우미 중 하나로 돕는다.
      종전 코치는 저수 특성도 주고, 하이퍼보이스/웨더볼/대지의힘 같은 배치에 냉동빔이 빠졌다. */
@@ -5194,6 +5225,13 @@ function zgFlex(x,base){const c=["불꽃펀치","섀도클로","번개펀치","�
 function zgFlexWhy(n){return{"불꽃펀치":"불꽃펀치로 강철·풀·얼음·벌레 견제","섀도클로":"객기·인파이트가 통하지 않는 고스트를 섀도클로로 견제","번개펀치":"인파이트를 반감하는 비행과 물을 번개펀치로 견제","냉동펀치":"인파이트를 반감하는 비행과 드래곤·땅을 냉동펀치로 견제"}[n]||""}
 function zgSupport(x){return x.mateSpeedControl||x.others.some(q=>q.ability==="위협"||(q.moves||[]).includes("순풍"))}
 /* 0.67.202 누오 공격 칸: 지진은 아군도 맞는다. 땅 약점 동료(비행·부유·풍선 제외)가 많으면 단일 대상 기술로 바꾼다(천진형은 화상 30% 열탕 우선). */
+/* 0.67.213 엘레이드 보조 */
+/* 둘째 베기 기술: 사이코커터(자속, 급소 +1) / 아쿠아커터(리그에 불꽃·바위·땅이 많으면 — 불꽃 저격) */
+function glCutter(x){const p=x.ok("사이코커터"),a=x.ok("아쿠아커터");if(!p||!a)return p?"사이코커터":a?"아쿠아커터":null;return x.share(q=>(q.type||[]).some(t=>t==="불꽃"||t==="바위"||t==="땅"))>=.3?"아쿠아커터":"사이코커터"}
+function glCutterWhy(c){return c==="아쿠아커터"?"불꽃·바위·땅 상대가 많아 아쿠아커터(예리함 적용)로 저격":"사이코커터(자속 에스퍼, 급소 +1)로 격투·독을 친다"}
+/* 선공기(속이기 포함)를 가진 상대 비율 */
+function glPrioShare(x){return x.share(q=>(q.moves||[]).some(n=>MV[n]&&MV[n].c!=="x"&&(MV[n].pr||0)>0))}
+function glGuard(x){const w=x.ok("와이드가드"),q=x.ok("퀵가드");if(!w||!q)return w?"와이드가드":q?"퀵가드":null;return glPrioShare(x)>=.3&&glPrioShare(x)>agSpreadShare(x)*1.2?"퀵가드":"와이드가드"}
 /* 0.67.212 블래키 보조 */
 /* 이번 시즌 환경(시즌 내내 유지되는 날씨) */
 function umSeasonWeather(){try{return state.weather&&state.weather.season===state.season?state.weather.id:null}catch(e){return null}}
@@ -5302,6 +5340,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  264:{bySet:{drum_espeed:{ab:"먹보",fit:34,why:"HP 절반 이하에서 열매 발동 — 배북 직후 바로 회복"},simple_support:{ab:"속보",fit:40,why:"상태이상(맹독구슬)일 때 스피드 1.5배 — 아군보다 먼저 심플빔"}}},
  313:{ab:"짓궂은마음",fit:34,why:"변화기 선공 +1 — 선턴 순풍·앵콜·날씨(악 타입에게는 변화기가 통하지 않음)"},
  335:{ab:"독폭주",fit:34,why:"독·맹독 상태일 때 공격 ×1.5 — 맹독구슬·객기와 짝"},
+ 475:{ab:"예리함",fit:30,why:"성스러운칼·사이코커터·아쿠아커터 같은 베기 기술 위력 1.5배"},
  197:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않아 바크아웃·소원·하품 같은 지원 행동을 보장"},
  531:{ab:"치유의마음",fit:30,why:"턴이 끝날 때 30% 확률로 동료의 화상·마비·잠듦·독·얼음을 치료"},
  980:{bySet:{unaware_yawn:{ab:"천진",fit:30,why:"상대의 능력 변화(랭크업)를 무시하고 싸운다 — 랭크업 스위퍼 억지"},absorb_curse:{ab:"저수",fit:30,why:"물 기술을 받으면 HP 1/4 회복 — 물 어태커 카운터(전기는 땅 타입이라 무효)"}}},
@@ -6366,7 +6405,13 @@ function offenseDropWeight(d,k){
  if(k!=="atk"&&k!=="spa")return 0;const ms=(d.moves||[]).map(n=>MV[n]).filter(m=>m&&m.c!=="x"&&(m.p||0)>0);if(!ms.length)return 0;
  const share=ms.filter(m=>m.c===(k==="atk"?"p":"s")).length/ms.length;return share*14*(((d.st&&d.st[k])||0)<=-2?.4:1);
 }
-function moveUtility(u,m,targets,env=CUR_ENV){if(m.n==="소금절이"){let sv=0;for(const d of targets){if(d.hpNow<=0||d.saltCure||hasAbility(d,"인분",env)||hasAbility(d,"매직가드",env)||d.item==="은밀망토")continue;sv+=(d.type||[]).some(t=>t==="물"||t==="강철")?24:14}return sv}const sc=SEC[m.n];if(!sc)return 0;const chance=(n)=>Math.min(1,(n||0)*(hasAbility(u,"하늘의은총")?2:1)/100);let v=0;for(const d of targets){if(d.hpNow<=0)continue;if(sc.a&&!d.ail&&!(sc.a==="par"&&d.type.includes("전기"))&&!(sc.a==="brn"&&d.type.includes("불꽃"))&&!(sc.a==="psn"&&(d.type.includes("독")||d.type.includes("강철")))&&!(sc.a==="frz"&&d.type.includes("얼음"))&&(abilitySuppressed(d,env)||!STATIMM[d.ability]))v+=chance(sc.c)*burnJealousyFactor(m,d,env)*secAilValue(sc.a);if(sc.f&&!d.flinch&&TAC.flinchOk(u,d,m))v+=chance(sc.f)*10;if(sc.t){const useful=sc.t.reduce((z,[k,n])=>z+(n<0?(d.st[k]||0)>-6?4+offenseDropWeight(d,k):0:(d.st[k]||0)<6?4:0),0);v+=chance(sc.p)*useful}if(sc.u){const useful=sc.u.reduce((z,[k,n])=>z+(n>0?(u.st[k]||0)<6?4:0:TAC.drop(u,k,n)),0);v+=chance(sc.p)*useful}}return v}
+/* 0.67.213: 공격·특공 하락 부가효과(바크아웃·트로피컬킥 등)의 가치 = 그 상대가 그 분류 기술로 우리 쪽에 줄 수 있는 최대 피해 × 0.5
+   (1랭크 하락은 피해를 1/3 줄이고, 평균 1.5번 더 공격한다고 본다). 종전에는 상대당 최대 18점이라 블래키처럼 공격이 약한 포켓몬도
+   바크아웃(위력 55)보다 속임수를 거의 늘 골랐다(리그 108경기 속임수 193 : 바크아웃 22). 턴마다 상대·능력치별로 한 번만 계산한다. */
+function dropThreatHp(d,k,env){try{if(!env||!env.teams||d.s==null||(k!=="atk"&&k!=="spa"))return 0;const cat=k==="atk"?"p":"s";if(!env._odw||env._odwT!==env.turn){env._odw=new Map();env._odwT=env.turn}const key=d.id+"|"+k;if(env._odw.has(key))return env._odw.get(key);const mine=(env.teams[1-d.s]||[]).slice(0,2).filter(a=>a&&a.hpNow>0);let best=0;for(const n of d.moves||[]){const mv=MV[n];if(!mv||mv.c!==cat||!(mv.p>0)||ppLeft(d,n)<=0)continue;for(const a of mine){const r=calcDmg(d,mv,a,1,env),v=Math.min(a.hpNow,(r&&r.v)||0);if(v>best)best=v}}env._odw.set(key,best);return best}catch(e){return 0}}
+/* 상대 특성에 따른 능력 하락 부가효과의 득실: 클리어바디·하얀연기·메탈프로텍트(막힘) 0, 미러아머(되돌아옴) 0, 오기·승기(+2 역효과) 음수 */
+function dropAbilityMul(d,env){if(abilitySuppressed(d,env))return 1;if(["클리어바디","하얀연기","메탈프로텍트","미러아머"].includes(d.ability)||d.item==="클리어참")return 0;if(d.ability==="오기"||d.ability==="승기")return -1;return 1}
+function moveUtility(u,m,targets,env=CUR_ENV){if(m.n==="소금절이"){let sv=0;for(const d of targets){if(d.hpNow<=0||d.saltCure||hasAbility(d,"인분",env)||hasAbility(d,"매직가드",env)||d.item==="은밀망토")continue;sv+=(d.type||[]).some(t=>t==="물"||t==="강철")?24:14}return sv}const sc=SEC[m.n];if(!sc)return 0;const chance=(n)=>Math.min(1,(n||0)*(hasAbility(u,"하늘의은총")?2:1)/100);let v=0;for(const d of targets){if(d.hpNow<=0)continue;if(sc.a&&!d.ail&&!(sc.a==="par"&&d.type.includes("전기"))&&!(sc.a==="brn"&&d.type.includes("불꽃"))&&!(sc.a==="psn"&&(d.type.includes("독")||d.type.includes("강철")))&&!(sc.a==="frz"&&d.type.includes("얼음"))&&(abilitySuppressed(d,env)||!STATIMM[d.ability]))v+=chance(sc.c)*burnJealousyFactor(m,d,env)*secAilValue(sc.a);if(sc.f&&!d.flinch&&TAC.flinchOk(u,d,m))v+=chance(sc.f)*10;if(sc.t){const _dm=sc.t.some(([k,n])=>n<0)?dropAbilityMul(d,env):1,useful=sc.t.reduce((z,[k,n])=>z+(n<0?(d.st[k]||0)>-6?(_dm<0?-20:_dm*(4+offenseDropWeight(d,k)+dropThreatHp(d,k,env)*.5*(((d.st&&d.st[k])||0)<=-2?.4:1))):0:(d.st[k]||0)<6?4:0),0);v+=chance(sc.p)*useful}if(sc.u){const useful=sc.u.reduce((z,[k,n])=>z+(n>0?(u.st[k]||0)<6?4:0:TAC.drop(u,k,n)),0);v+=chance(sc.p)*useful}}return v}
 /* 0.58.91 AI 조정: 미래예지·파멸의소원은 지연 피해이므로 즉시 KO 보너스와 저체력 표적 보너스를 적용하지 않고, 기술 선택 점수도 42%로 낮춘다. 즉시 공격기가 있으면 사이코키네시스 같은 직접 공격을 우선하며, 지연 공격은 다른 공격 수단이 불리할 때의 전술 선택지로 남긴다. */
 function coordinateDoubleTarget(A,foes,env,acts,s){
  const group=acts.filter(a=>a.s===s&&!a.swap&&a.c&&a.c.m&&a.c.t&&a.c.m.c!=="x"&&!a.c.m.a&&!a.c.forced&&!a.u.lock&&!a.u.chargeMove&&!a.u.rampage);
