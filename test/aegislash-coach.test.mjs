@@ -40,7 +40,7 @@ const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const boot = 'PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept the browser bootstrap');
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},coachClub,coachBrief,makePlayer,toSpec,levelStats,ensureAbility,aegislashMoves,moveLockBlocked,LEARN,EGG,DEX,MV,battle,setBattleEnv(e){CUR_ENV=e}};'),
+  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},coachClub,coachBrief,makePlayer,toSpec,levelStats,ensureAbility,aegislashMoves,moveLockBlocked,roleSetOf,LEARN,EGG,DEX,MV,battle,setBattleEnv(e){CUR_ENV=e}};'),
 context, { filename: 'app.js' });
 const E = context.__PPL_TEST__;
 
@@ -179,11 +179,35 @@ test('수동으로 고정 가능한 다른 포켓몬의 방어·판별은 그대
 });
 
 test('와이드가드는 개인 방어와 역할이 달라 킹실드와 함께 배치할 수 있다', () => {
-  const { save, club, players: [p] } = setup([681, 143, 830, 25, 6, 9], 50, 1);
-  setUserExample(p);
-  E.coachBrief(club, save.season);
-  assertAegSet(p);
-  assert.ok(p.moves.includes('와이드가드'), p.moves.join('/'));
+  /* 0.67.208: 와이드가드는 「와이드가드 장기전 서포트」 세트(섀도볼/성스러운칼·러스터캐논/와이드가드/킹실드)로 배치된다. */
+  let wide = 0, ace = 0;
+  for (let n = 1; n <= 16; n++) {
+    const { save, club, players: [p] } = setup([681, 143, 830, 25, 6, 9], 50, n);
+    /* 짝수 시드: 상대 리그가 광역기(눈보라·스톤샤워·하이퍼보이스·파도타기) 위주 → 와이드가드형. 홀수 시드: 상대 정보 없음 → 약점보험형 */
+    if (n % 2 === 0) {
+      const foeClub = save.clubs.find(c => c !== club);
+      [131, 76, 9, 297].forEach(id => {
+        const q = E.makePlayer(E.toSpec(E.DEX.get(id), foeClub.generation), foeClub, 50);
+        q.moves = ['눈보라', '스톤샤워', '하이퍼보이스', '파도타기'];
+        foeClub.players.push(q);
+      });
+    }
+    setUserExample(p);
+    E.coachBrief(club, save.season);
+    assertAegSet(p);
+    const set = E.roleSetOf(p);
+    if (n % 2 === 0) assert.ok(p.moves.includes('와이드가드'), '광역기 리그인데 와이드가드 없음: ' + p.moves.join('/'));
+    else assert.equal(set && set.id, 'wp_ace', p.moves.join('/'));
+    if (p.moves.includes('와이드가드')) {
+      wide++;
+      assert.equal(set && set.id, 'wide_guard', p.moves.join('/'));
+      assert.ok(p.moves.includes('섀도볼'), p.moves.join('/'));
+    } else if (set && set.id === 'wp_ace') {
+      ace++;
+      assert.deepEqual([...p.moves].sort(), ['섀도볼', '러스터캐논', '야습', '킹실드'].sort());
+    }
+  }
+  assert.ok(wide > 0 && ace > 0, 'wide ' + wide + ' ace ' + ace);
 });
 
 test('다른 포켓몬은 적합한 개인 방어기를 계속 사용할 수 있다', () => {
