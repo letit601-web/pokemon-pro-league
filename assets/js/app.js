@@ -695,7 +695,7 @@ const EVOLUTION_LINES={
  906:[[907,"나로테",["풀"],16,1.25],[908,"마스카나",["풀","악"],36,1.25]],909:[[910,"악뜨거",["불꽃"],16,1.25],[911,"라우드본",["불꽃","고스트"],36,1.25]],912:[[913,"아꾸왁",["물"],16,1.25],[914,"웨이니발",["물","격투"],36,1.25]]
 };
 const STAT_KEYS=['hp','atk','def','spa','spd','spe'];
-const NATURES=[['노력'],['외로움','atk','def'],['고집','atk','spa'],['개구쟁이','atk','spd'],['용감','atk','spe'],['대담','def','atk'],['온순'],['장난꾸러기','def','spa'],['촐랑','def','spd'],['무사태평','def','spe'],['조심','spa','atk'],['의젓','spa','def'],['수줍음'],['냉정','spa','spe'],['덜렁','spa','spd'],['차분','spd','atk'],['얌전','spd','def'],['신중','spd','spa'],['건방','spd','spe'],['겁쟁이','spe','atk'],['성급','spe','def'],['명랑','spe','spa'],['천진난만','spe','spd'],['성실'],['변덕']],NATLAB={atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드'};function rollNature(){const n=NATURES[Math.floor(Math.random()*NATURES.length)];return{n:n[0],up:n[1]||null,dn:n[2]||null}}function natText(nt){return nt?nt.n+(nt.up?' ('+NATLAB[nt.up]+'↑ '+NATLAB[nt.dn]+'↓)':' (무보정)'):''}/* 0.67.205: 개체값 — 모든 포켓몬 0(종전 공식에는 6V에 해당하는 31이 고정으로 들어 있었다). 개체값 시스템은 보류. */function levelStats(base,level,nat,ivOverride){const PPL_IV=ivOverride==null?0:ivOverride;const out={},lv=Math.max(1,Math.min(100,Number(level)||1));STAT_KEYS.forEach(k=>{const b=Math.max(1,Number(base?.[k])||50),core=Math.floor(((2*b+PPL_IV)*lv)/100),nature=nat&&nat.up===k?1.1:nat&&nat.dn===k?0.9:1;out[k]=k==='hp'?(b===1?1:core+lv+10):Math.floor((core+5)*nature)});return out}
+const NATURES=[['노력'],['외로움','atk','def'],['고집','atk','spa'],['개구쟁이','atk','spd'],['용감','atk','spe'],['대담','def','atk'],['온순'],['장난꾸러기','def','spa'],['촐랑','def','spd'],['무사태평','def','spe'],['조심','spa','atk'],['의젓','spa','def'],['수줍음'],['냉정','spa','spe'],['덜렁','spa','spd'],['차분','spd','atk'],['얌전','spd','def'],['신중','spd','spa'],['건방','spd','spe'],['겁쟁이','spe','atk'],['성급','spe','def'],['명랑','spe','spa'],['천진난만','spe','spd'],['성실'],['변덕']],NATLAB={atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드'};function rollNature(){const n=NATURES[Math.floor(Math.random()*NATURES.length)];return{n:n[0],up:n[1]||null,dn:n[2]||null}}function natText(nt){return nt?nt.n+(nt.up?' ('+NATLAB[nt.up]+'↑ '+NATLAB[nt.dn]+'↓)':' (무보정)'):''}/* 개체값 — 0.67.206: 모든 포켓몬 HP만 31, 나머지 0 (0.67.205는 전부 0, 그 전에는 6V에 해당하는 31이 고정). ivOverride를 주면 모든 능력에 그 값(코치 31 기준 환산용). 개체값 시스템은 보류. */function levelStats(base,level,nat,ivOverride){const out={},lv=Math.max(1,Math.min(100,Number(level)||1));STAT_KEYS.forEach(k=>{const b=Math.max(1,Number(base?.[k])||50),core=Math.floor(((2*b+(ivOverride==null?(k==='hp'?31:0):ivOverride))*lv)/100),nature=nat&&nat.up===k?1.1:nat&&nat.dn===k?0.9:1;out[k]=k==='hp'?(b===1?1:core+lv+10):Math.floor((core+5)*nature)});return out}
 function speciesBaseStats(dex,fallback){const o=DEX.get(Number(dex));if(o&&Array.isArray(o.b)&&o.b.length===6){const base={};STAT_KEYS.forEach((k,i)=>base[k]=o.b[i]);return base}return fallback?clone(fallback):null}
 const MINIOR_FORMS={meteor:{label:"유성의 모습",stats:{hp:60,atk:60,def:100,spa:60,spd:100,spe:60}},core:{label:"핵의 모습",stats:{hp:60,atk:100,def:60,spa:100,spd:60,spe:120}}};
 function syncMiniorForm(p,log){if(!p||+p.dex!==774||!p.stats||p.hpNow<=0)return false;const key=p.hpNow>p.stats.hp/2?"meteor":"core";if(p._miniorForm===key)return false;const prev=p._miniorForm;p._miniorForm=key;const form=MINIOR_FORMS[key];p.baseStats=clone(form.stats);p.stats=levelStats(p.baseStats,p.level,p.nature);p.overall=avg(p.stats);if(prev&&log)log.push(p.name+"의 리밋실드! "+form.label+"으로 폼체인지했다!");return true}
@@ -4815,6 +4815,35 @@ const ROLE_SETS={
    items:()=>({primary:"하양허브",alt:"기합의띠",third:"생명의구슬",key:"하양허브",why:"인파이트 하락을 지우며 소모돼 곡예 발동(스피드 2배·애크러뱃 위력 2배). 하양허브가 없으면 기합의띠가 깨질 때 곡예 발동"}),
    match:mv=>mv.includes("페이탈클로")&&mv.includes("인파이트")&&mv.includes("애크러뱃")}
  ],
+ /* 0.67.206 포푸니라(461) — 악·얼음, 종족값 70/120/65/45/85/125. 속이기·트리플악셀·탁쳐서떨구기를 함께 쓰는 고속 물리 어태커 겸 서포터.
+    ① 기합의띠 선봉형(가장 범용): 속이기 / 트리플악셀(필드 제거가 필요하거나 명중 불안이 싫으면 아이스스피너) / 탁쳐서떨구기 / 방어(또는 얼음뭉치·도발), 나쁜손버릇
+    ② 돌격조끼 대면형: 속이기 / 트리플악셀 / 탁쳐서떨구기 / 얼어붙은바람(또는 안다리걸기), 프레셔
+    ③ 광각렌즈형: 속이기 / 트리플악셀 / 탁쳐서떨구기 / 방어 — 트리플악셀 명중 90 → 99, 프레셔 */
+ 461:[
+  {id:"sash_lead",name:"기합의띠 선봉 속이기 어태커",needs:["속이기","탁쳐서떨구기"],keyOnly:true,
+   /* 기본 세트. 수비적인 코치일수록(행동 보장) 우대, 기합의띠를 동료가 이미 쓰면 양보. */
+   score:x=>54-x.coachAggro*4-(x.others.some(q=>q.item==="기합의띠")?12:0),
+   moves:x=>{const ice=wvIce(x),flex=wvSashFlex(x);
+    return{list:["속이기",ice,"탁쳐서떨구기",flex],fallback:["트리플악셀","아이스스피너","방어","얼음뭉치","도발","냉동펀치","지옥찌르기"],
+     why:"내구 70/65/85가 얇아 기합의띠로 최소 2회 행동을 보장하고, 첫 턴 속이기로 기점을 잡은 뒤 "+wvIceWhy(ice)+", 탁쳐서떨구기로 상대 핵심 도구(진화의휘석·돌격조끼 등)를 제거. "+wvFlexWhy(flex)}},
+   items:()=>({primary:"기합의띠",alt:"광각렌즈",third:"생명의구슬",key:"기합의띠",why:"내구가 얇아 기합의띠로 행동 1회 보장 — 띠가 깨져 빈손이 되면 나쁜손버릇으로 접촉한 상대 도구를 빼앗는다"}),
+   match:mv=>mv.includes("속이기")&&mv.includes("탁쳐서떨구기")&&!mv.includes("얼어붙은바람")&&!mv.includes("안다리걸기")},
+  {id:"av_assault",name:"돌격조끼 대면 운영형",needs:["속이기","트리플악셀","탁쳐서떨구기"],canAttackOnly:true,
+   /* 리그 상대가 특수 위주일수록 우대(특방 85 ×1.5). 바꿀 수 없는 돌격조끼·구애 도구면 이 세트만 성립. */
+   score:x=>50+(x.physical===null?0:(.55-x.physical)*60)+(x.attackOnly?30:0)+(x.others.some(q=>q.item==="기합의띠")?6:0)+(!x.trickRoom&&!x.mateSpeedControl&&x.mateSpeedRatio<.9?4:0),
+   moves:x=>{const f=wvAvFlex(x);
+    return{list:["속이기","트리플악셀","탁쳐서떨구기",f],fallback:["얼어붙은바람","안다리걸기","아이스스피너","냉동펀치","지옥찌르기"],
+     why:"돌격조끼로 특수 공격을 버티며 속이기·트리플악셀·탁쳐서떨구기로 대면 운영, "+(f==="얼어붙은바람"?"얼어붙은바람으로 상대 둘의 스피드를 떨어뜨려 동료가 먼저 움직이게 한다":"안다리걸기로 무겁거나 악·얼음 기술이 안 드는 강철·바위 상대를 친다")}},
+   items:()=>({primary:"돌격조끼",alt:"기합의띠",third:"광각렌즈",key:"돌격조끼",why:"특방 85를 1.5배로 — 변화기 없이 공격기 4개로 대면"}),
+   match:mv=>mv.includes("속이기")&&mv.includes("트리플악셀")&&mv.includes("탁쳐서떨구기")&&(mv.includes("얼어붙은바람")||mv.includes("안다리걸기"))},
+  {id:"scope_lens",name:"광각렌즈 트리플악셀형",needs:["속이기","트리플악셀","탁쳐서떨구기","방어"],keyOnly:true,
+   /* 공격적인 코치일수록, 기합의띠를 동료가 이미 쓸수록 우대. 기술은 기합의띠형(방어)과 같아 도구로 구분한다. */
+   score:x=>47+x.coachAggro*10+(x.others.some(q=>q.item==="기합의띠")?12:0),
+   moves:()=>({list:["속이기","트리플악셀","탁쳐서떨구기","방어"],fallback:["얼음뭉치","도발","아이스스피너"],
+    why:"광각렌즈로 트리플악셀 명중을 90에서 99로 올려 세 번(20·40·60) 모두 맞히고 기합의띠·멀티스케일을 관통, 속이기·탁쳐서떨구기로 서포트하고 방어로 집중 공격을 피한다"}),
+   items:()=>({primary:"광각렌즈",alt:"기합의띠",third:"생명의구슬",key:"광각렌즈",why:"명중 ×1.1 — 트리플악셀이 세 번 모두 맞을 확률이 약 73%에서 97%로"}),
+   match:mv=>mv.includes("속이기")&&mv.includes("트리플악셀")&&mv.includes("탁쳐서떨구기")&&mv.includes("방어")}
+ ],
  /* 0.67.195 홍수몬(107) — 격투, 종족값 50/105/79/35/110/76. 코치가 속이기/방어/퀵가드/인파이트만 줘서 고스트 상대에게 때릴 기술이 없었다.
     더블 실전 샘플 세 가지로 나눈다. 모든 세트가 고스트를 칠 수단(탁쳐서떨구기·냉동펀치 등)을 갖도록 한다.
     ① 돌격조끼 서포트·대면형(정신력) — 속이기 / 드레인펀치 / 탁쳐서떨구기 / 냉동펀치·마하펀치·페인트
@@ -5008,6 +5037,26 @@ const ROLE_SETS={
 };
 /* 0.67.190: 포푸니크 기본 세트의 넷째 칸 — 리그 상대가 트릭룸·능력 상승·장판 같은 변화기를 많이 쓰면 도발,
    방어를 든 상대가 많으면 방어를 뚫는 페인트(우선도 +2), 그 밖에는 유턴으로 치고 빠지며 동료를 전개. */
+/* 0.67.206 포푸니라 세트 보조 함수 */
+const WV_TERRAIN_AB=new Set(["일렉트릭메이커","그래스메이커","사이코메이커","미스트메이커","하드론엔진"]),WV_TERRAIN_MV=["일렉트릭필드","그래스필드","사이코필드","미스트필드"];
+function wvTerrainShare(x){return x.share(q=>WV_TERRAIN_AB.has(q.ability)||(q.moves||[]).some(n=>WV_TERRAIN_MV.includes(n)))}
+function wvSashShare(x){return x.share(q=>q.item==="기합의띠"||q.ability==="멀티스케일"||q.ability==="옹골참"||q.ability==="탈")}
+/* 얼음 칸: 트리플악셀(기합의띠·멀티스케일 관통)이 기본. 리그에 필드 설치가 많거나(제거), 수비적인 코치가 명중 불안을 꺼리고 관통할 상대가 적으면 아이스스피너 */
+function wvIce(x){const ax=x.ok("트리플악셀"),sp=x.ok("아이스스피너");if(!sp)return ax?"트리플악셀":"냉동펀치";if(!ax)return "아이스스피너";
+ const t=wvTerrainShare(x),b=wvSashShare(x);return (t>=.12&&t>=b)||(x.coachAggro<=-.3&&b<.08)?"아이스스피너":"트리플악셀"}
+function wvIceWhy(n){return n==="아이스스피너"?"아이스스피너(위력 80·명중 100)로 리그에 많은 필드를 지우며 공격":n==="트리플악셀"?"트리플악셀(20·40·60 연속)로 기합의띠·멀티스케일까지 관통":n+"로 얼음 자속 공격"}
+/* 넷째 칸: 방어(기본) / 도발(상대 트릭룸·벽·랭크업) / 얼음뭉치(얼음 약점에 빠르거나 기합의띠를 든 상대 마무리) */
+function wvSashFlex(x){const c=[];const me=(x.p.stats&&x.p.stats.spe)||100;
+ if(x.ok("방어"))c.push(["방어",12]);
+ if(x.ok("도발"))c.push(["도발",x.foeSetup*7+x.share(q=>(q.moves||[]).some(n=>["트릭룸","리플렉터","빛의장막","오로라베일"].includes(n)))*45]);
+ if(x.ok("얼음뭉치"))c.push(["얼음뭉치",x.share(q=>(q.type||[]).some(t=>["드래곤","비행","풀","땅"].includes(t))&&(((q.stats&&q.stats.spe)||0)>=me||q.item==="기합의띠"))*55]);
+ if(!c.length)return null;return c.reduce((b,g)=>g[1]>b[1]?g:b)[0]}
+function wvFlexWhy(n){return({"방어":"방어로 상대 집중 견제를 피한다","도발":"리그 상대의 트릭룸·벽·랭크업을 도발로 봉쇄","얼음뭉치":"얼음뭉치(우선도 +1)로 빠른 드래곤·비행이나 기합의띠 상대를 마무리"}[n])||"견제기"}
+/* 돌격조끼형 넷째 칸: 얼어붙은바람(스피드 조절) / 안다리걸기(강철·바위·무거운 상대) */
+function wvAvFlex(x){const w=x.ok("얼어붙은바람"),k=x.ok("안다리걸기");if(!w||!k)return w?"얼어붙은바람":k?"안다리걸기":null;
+ const wind=14+(x.mateSpeedRatio<.9?8:0)-(x.trickRoom?40:0)-(x.mateSpeedControl?6:0);
+ const kick=x.share(q=>(q.type||[]).some(t=>t==="강철"||t==="바위"))*45+x.share(q=>{const d=DEX.get(+q.dex);return d&&d.weight>=100})*12;
+ return kick>wind?"안다리걸기":"얼어붙은바람"}
 function snFlex(x){
  const prot=x.share(q=>(q.moves||[]).some(n=>n==="방어"||n==="판별"||n==="킹실드"||n==="니들가드"||n==="토치카")),c=[];
  if(x.ok("도발"))c.push(["도발",x.foeSetup*9]);if(x.ok("페인트"))c.push(["페인트",prot*16]);if(x.ok("유턴"))c.push(["유턴",7]);
@@ -5134,6 +5183,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  820:{ab:"볼주머니",why:"열매를 먹으면 HP 1/3 추가 회복 — 볼가득넣기와 함께 쓰는 고유 콤보"},
  107:{bySet:{av_support:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않음"},sash_support:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않아 지원 행동을 보장"},ironfist_glove:{ab:"철주먹",fit:34,why:"펀치 기술 위력 ×1.2"}}},
  903:{bySet:{fakeout_sash:{ab:"독수",fit:30,why:"접촉 기술(속이기·페이탈클로·인파이트)이 30% 확률로 독 — 페이탈클로의 상태이상과 함께 압박"},unburden_herb:{ab:"곡예",fit:36,why:"하양허브·기합의띠가 소모되면 스피드 2배"}}},
+ 461:{bySet:{sash_lead:{ab:"나쁜손버릇",fit:26,why:"기합의띠가 깨져 빈손이 되면 접촉 기술을 맞을 때 상대 도구를 빼앗는다"},av_assault:{ab:"프레셔",fit:12,why:"돌격조끼를 계속 들고 있어 나쁜손버릇이 발동할 일이 드물다 — 상대 기술 PP 압박"},scope_lens:{ab:"프레셔",fit:12,why:"광각렌즈를 계속 들고 있어 나쁜손버릇이 발동할 일이 드물다 — 상대 기술 PP 압박"}}},
  405:{bySet:{intimidate_support:{ab:"위협",fit:16,why:"등장 시 상대 둘의 공격 1랭크 하락"},guts_orb:{ab:"근성",fit:40,why:"상태이상일 때 공격 1.5배·화상 공격 반감 무시"}}}};
 /* 0.67.179: 특성 재평가 뒤 두 번째 코칭에서 동료 기술이 바뀌어 세트가 뒤집히면(직구리 배북형↔심플빔형) 특성이 이전 세트 것으로 남았다.
    최종 세트의 표준 특성이 이 종의 특성 후보에 있으면 맞춰 준다(배북형+속보, 심플빔형+먹보 같은 어긋남 방지). */
@@ -5194,7 +5244,10 @@ function roleSetPlan(p,mates,legalNames,team){
  return{set:{id:set.id,name:set.name},moves,why:plan.why,alternatives:ranked.slice(1).map(r=>r.s.id)};
 }
 /* 실제로 배정된 기술이 어떤 역할 세트인지로 도구를 고른다(수동 고정 기술도 세트와 맞으면 반영). */
-function roleSetOf(p){const sets=roleSetsFor(p);if(!sets)return null;const mv=p.moves||[];/* 0.67.202: 기술이 같은 세트(누오 천진형·저수형)는 코치가 고른 세트를 먼저 본다 */if(p.coachSet){const cs=sets.find(s=>s.id===p.coachSet.id);if(cs&&cs.match(mv))return cs}return sets.find(s=>s.match(mv))||null}
+function roleSetOf(p){const sets=roleSetsFor(p);if(!sets)return null;const mv=p.moves||[];/* 0.67.202: 기술이 같은 세트(누오 천진형·저수형)는 코치가 고른 세트를 먼저 본다 *//* 0.67.206: 기술이 같고 핵심 도구(key)로 갈리는 세트(포푸니라 기합의띠형·광각렌즈형)는 실제로 든 도구가 다른 세트의 핵심 도구면 그 세트로 본다
+   (구단 도구 배분에서 기합의띠를 동료가 가져가 광각렌즈를 들게 되면 광각렌즈형). */
+ if(p.item){const byKey=sets.find(s=>s.match(mv)&&s.keyOnly&&(()=>{try{return s.items(p).key===p.item}catch(e){return false}})());if(byKey)return byKey}
+ if(p.coachSet){const cs=sets.find(s=>s.id===p.coachSet.id);if(cs&&cs.match(mv))return cs}return sets.find(s=>s.match(mv))||null}
 function roleSetItemPref(p){const s=roleSetOf(p);if(!s)return null;const it=s.items(p);return{...it,set:s.id,name:s.name}}
 function coachClub(c,tmOn,canReitem){return withCoachIvScale(c,()=>coachClubRaw(c,tmOn,canReitem))}
 function coachClubRaw(c,tmOn,canReitem=false){const MF=freshCtx();MF.N=0;MF.lg={};state.clubs.forEach(x=>{if(x===c)return;(x.players||[]).forEach(q=>{MF.N++;(q.moves||[]).forEach(n=>{MF.lg[n]=(MF.lg[n]||0)+1})})});const taught={},eggTaught={},ps=c.players,fxOf=m=>PPX_PERSONAL_GUARDS.has(m.n)?"prot":m.fx.split(",")[0];ps.forEach(p=>{if(+p.dex===964)ensureAbility(p);learnByLevel(p,true)});
@@ -5658,7 +5711,7 @@ function assignMoves(p){
  return p.moves
 }
 function coachBrief(c,sn){return withCoachIvScale(c,()=>coachBriefRaw(c,sn))}
-function coachBriefRaw(c,sn){const before=new Map(c.players.map(p=>[p.id,new Set(p.learned||[])])),abPre=new Map(c.players.map(p=>[p.id,p.ability])),abm0=coachAbilities(c),rep0=coachClub(c,true,true),abm1=coachAbilities(c),rep=abm1.changed?coachClub(c,true,true):rep0,_rsAb=roleSetAbilitySync(c),abm={log:acxNetLog(c,abPre)},w=state.weather&&state.weather.season===state.season?state.weather:null,adv=[coachStratText(c)?"코치 성향: "+coachStratText(c):"전략: "+rep.strategy],im=coachItems(c);
+function coachBriefRaw(c,sn){const before=new Map(c.players.map(p=>[p.id,new Set(p.learned||[])])),abPre=new Map(c.players.map(p=>[p.id,p.ability])),abm0=coachAbilities(c),rep0=coachClub(c,true,true),abm1=coachAbilities(c),rep=abm1.changed?coachClub(c,true,true):rep0,_rsAb=roleSetAbilitySync(c),abm={log:acxNetLog(c,abPre)},w=state.weather&&state.weather.season===state.season?state.weather:null,adv=[coachStratText(c)?"코치 성향: "+coachStratText(c):"전략: "+rep.strategy],im=coachItems(c),_rsAb2=roleSetAbilitySync(c)/* 0.67.206: 도구 배분 뒤 핵심 도구로 세트가 갈리면(포푸니라 광각렌즈형) 특성도 다시 맞춘다 */;
  /* 특성 재평가로 두 번 코칭했어도 첫 번째에 배운 TM·유전기의 출처를 보고한다. */
  if(rep!==rep0)for(const key of ["taught","eggTaught"])for(const [id,names] of Object.entries(rep0[key]||{}))rep[key][id]=[...new Set([...(rep[key][id]||[]),...names])];
  if(w&&w.id!=="clear"){const ty={sun:["불꽃"],rain:["물"],thunder:["전기","물"]}[w.id];if(ty){const n=c.players.reduce((s,p)=>s+(p.moves||[]).filter(m=>MV[m]&&ty.includes(MV[m].t)).length,0);adv.push("환경 「"+w.name+"」("+w.short+"): "+(n?"우리 기술 "+n+"개가 환경의 덕을 봅니다.":"환경 수혜 기술이 없으니 방어적으로 운영합니다."))}
@@ -5782,7 +5835,7 @@ function itemScore(p,it){const S=k=>p.stats[k]||50,off=Math.max(S("atk"),S("spa"
   case"전기구슬":return ["근성","속보"].includes(p.ability)?.8:0;
   /* 0.67.165: 가메노키(본가에 없는 도구) 삭제 → 눈덩이(얼음 기술을 맞으면 공격 +1). 얼음 4배 약점이면 후보에서 뺀다. */
   case"눈덩이":return ph>=sp&&typeMultiplier("얼음",p.type||[])<4?(typeMultiplier("얼음",p.type||[])<=.5?.6:.45):0;
-  case"광각렌즈":return mv.some(m=>m.c!=="x"&&m.q<90)?.7:0;
+  case"광각렌즈":return mv.some(m=>m.c!=="x"&&(m.q<90||m.n==="트리플악셀"||m.n==="트리플킥"))?.7:0;
   case"초점렌즈":return (p.ability==="대운"?0:.55);
   case"메트로놈":return dm.length>=3?.6:0;
   case"통굽부츠":return !(p.type||[]).some(t=>["비행","독","강철"].includes(t))?.65:.5;
@@ -8710,6 +8763,7 @@ function ctxOf(p,a,team){
   noSpeedCtl:!!(team&&team.speed&&team.speed.control&&team.speed.control.length===0)};
 }
 const NA=r=>({na:r});
+const PER_HIT_ACC_MOVES=new Set(["트리플악셀","트리플킥"]);
 
 /* 구애는 선택한 기술에 고정되고, 돌격조끼는 변화기를 막는다.
    현행 전투 AI의 일반 선택은 구애 도구를 들었을 때도 공격기만 고르므로 둘 다 배치에 불리하다. */
@@ -9029,7 +9083,7 @@ def("눈덩이","랭크업","얼음 타입 기술을 맞으면 공격 +1(1회 �
 });
 /* 광각렌즈: 명중률 ×1.1 — 빗나가기 쉬운 기술을 안정화한다. */
 def("광각렌즈","화력","기술 명중률 ×1.1",X=>{
- const shaky=X.L.filter(x=>x.att&&!x.fixed&&x.q&&x.q<90).length;
+ /* 0.67.206: 트리플악셀·트리플킥은 타격마다 명중 판정(명중 90이면 세 번 모두 약 73%) — 명중 90이어도 렌즈 대상 */const shaky=X.L.filter(x=>x.att&&!x.fixed&&x.q&&(x.q<90||PER_HIT_ACC_MOVES.has(x.n))).length;
  if(!shaky)return NA("명중률이 낮은 기술이 없음");
  return{s:38+8*Math.min(3,shaky),why:["명중률 90 미만 기술 "+shaky+"개를 안정화"],warn:[]};
 });
