@@ -6549,7 +6549,12 @@ function switchPick(u,foes,team,env,turn){
  const active=team.slice(0,2).filter(p=>p.hpNow>0),bench=team.filter(p=>p.hpNow>0&&!active.includes(p));
  if(!bench.length||!active.includes(u))return null;
  const attackValue=p=>{const c=chooseMove(p,foes,env);return c&&c.v||0};
- const incoming=p=>foes.reduce((z,d)=>z+(chooseMove(d,[p],env)?.v||0),0);
+ /* 0.67.196: 이미 기술을 예약한 상대(고스트다이브·공중날기·구멍파기 같은 2턴 기술의 둘째 턴, 반동으로 쉬는 턴)는 다음 행동이 정해져 있다.
+    예약 기술의 대상 자리(chargeTgt)에 있는 포켓몬과 그 자리로 들어올 교체 후보는 그 기술의 실제 피해를 받고, 다른 자리는 그 상대에게서 피해를 받지 않는다.
+    종전에는 일반 기술 선택 점수(2턴 기술은 할인)로 어림해 고스트다이브에 맞아 쓰러질 포켓몬이 버티고 남았다. */
+ const lockedHit=(d,p)=>{if(!d||d.hpNow<=0)return null;if(d.recharge>0)return 0;if(!d.chargeMove||d.chargeMove==="프리폴"||!MV[d.chargeMove])return null;if(d.chargeTgt!==u)return 0;const cm=MV[d.chargeMove];if(cm.c==="x")return 0;try{const r=calcDmg(d,cm,p,1,env);return r&&r.v>0?r.v*(hitChance(d,cm,p,env)/100):0}catch(e){return null}};
+ const incoming=p=>foes.reduce((z,d)=>{const lk=lockedHit(d,p);return z+(lk!==null?lk:(chooseMove(d,[p],env)?.v||0))},0);
+ const forcedKO=foes.some(d=>{const lk=lockedHit(d,u);return lk!==null&&lk>=u.hpNow*.92}),forcedFirst=forcedKO&&foes.some(d=>{const lk=lockedHit(d,u);if(lk===null||lk<u.hpNow*.92)return false;const fa=bstat(d,"spe"),ua=bstat(u,"spe");return env.tr>0?fa<=ua:fa>=ua});
  const currentIn=incoming(u),currentChoice=chooseMove(u,foes,env),currentOut=currentChoice?.v||0,hpr=u.hpNow/Math.max(1,u.stats.hp);
  const currentScore=globalThis.PPL_BATTLE_AI.expectedSwitchValue({outgoingDamage:currentOut,incomingDamage:currentIn,currentHp:u.hpNow,maxHp:u.stats.hp});
  const plan=u.coachPlan||{},wp=plan.weatherPlan,fp=plan.fieldPlan;
@@ -6600,7 +6605,8 @@ function switchPick(u,foes,team,env,turn){
  /* 퀵턴/유턴으로 교체할 수 있으면 맨 교체보다 항상 이득이다. 단, 맨 교체로 살아남을 수 없을 만큼
     지속 피해·선제 공격에 노출된 경우(urgent)에는 공격 턴을 쓰지 않고 즉시 빠진다. */
  if(_pivotish&&canPivotSwitch(u,env)){
-  const _willDie=hpr<.27/Math.max(1,coachSwitchMul(u));
+  /* 0.67.196: 예약된 2턴 기술이 먼저 날아와 쓰러뜨리면 유턴·퀵턴을 쓸 기회가 없다 — 바로 교체 */
+  const _willDie=hpr<.27/Math.max(1,coachSwitchMul(u))||forcedFirst;
   if(!_willDie)return null;
  }
  /* 0.67.154: 퀵턴으로 각성한 돌핀맨을 벤치에만 묶어 두지 않는다. 현재 공격보다 훨씬 강하고,
@@ -6610,7 +6616,11 @@ function switchPick(u,foes,team,env,turn){
   const imminentKO=currentChoice?.m?.c!=="x"&&currentChoice?.t&&calcDmg(u,currentChoice.m,currentChoice.t,1,env).v*.9>=currentChoice.t.hpNow;
   if(!imminentKO&&!TAC.switchVeto(u,best,foes,env))return {...best,reason:"영웅폼 공격수 투입"};
  }
- if((urgent||matchupBad)&&tactical&&!TAC.switchVeto(u,best,foes,env))return {...best,reason:urgent?"위험 회피":"상성 개선"};
+ /* 0.67.196: 예약 기술을 대신 받아 줄 동료가 있으면 한 턴에 하나뿐인 교체 순위에서 앞세운다(다른 칸의 단순 상성 교체보다 급하다). */
+ const lockSum=p=>foes.reduce((z,d)=>{const lk=lockedHit(d,p);return z+(lk||0)},0),lockGain=lockSum(u)-lockSum(best.to),lockBonus=lockGain>=u.hpNow*.3?Math.min(90,lockGain*.6):0;
+ /* 예약 공격을 대신 받는 교체는 들어온 동료가 그 턴을 확실히 버티고(두 상대가 모두 노려도 HP 95% 미만) 남는 것보다 위험이 확실히 작으면 허용 */
+ const lockTactical=lockBonus>0&&urgent&&best.risk<best.to.hpNow*.95&&best.risk<currentIn*.75&&best.score+lockBonus>currentScore;
+ if((urgent||matchupBad)&&(tactical||lockTactical)&&!TAC.switchVeto(u,best,foes,env))return {...best,score:best.score+lockBonus,reason:urgent?(lockBonus?"예약 공격 회피":"위험 회피"):"상성 개선"};
  if(false&&hpr<.5&&best.score>currentScore+8&&best.risk<best.to.hpNow*.62)return {...best,reason:"장기전 체력 순환"};
  if(hpr<.38&&best.score>currentScore+12&&best.risk<best.to.hpNow*.58)return {...best,reason:"체력 보존"};
  return null;
