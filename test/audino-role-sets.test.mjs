@@ -123,3 +123,30 @@ test('트릭룸형: 빠른 상대·느린 동료면 첫 턴 트릭룸을 깐다'
   const t1 = log.slice(0, log.indexOf('— 2턴 —'));
   assert.ok(t1.includes('다부니의 트릭룸!') && t1.includes('이상한 공간이 펼쳐졌다!'), log.join('\n'));
 });
+
+/* 0.67.210: 공격기가 없는 다부니는 쓸 만한 기술이 없을 때 대체 선택(fallbackPickMove)으로 기술 목록 첫 칸을 골라
+ * 우리 편이 깐 트릭룸을 다음 턴 스스로 해제하고, 걸 대상이 없는 앵콜을 연타해 실패했다. */
+const pairs = log => log.map((l, i) => [l, log[i + 1] || '']);
+const sturdyDuo = (moves, item) => [
+  player('au', 531, '다부니', moves, [400, 60, 200, 60, 200, 50], ['노말'], '치유의마음', item),
+  player('sl', 464, '거대코뿌리', ['스톤에지', '지진', '방어'], [300, 160, 250, 75, 250, 45], ['땅', '바위'], '하드록'),
+];
+
+test('트릭룸형: 우리 편이 깐 트릭룸을 할 일이 없다고 스스로 해제하지 않는다', () => {
+  for (let sd = 1; sd <= 6; sd++) {
+    const fast = player('fs1', 135, '쥬피썬더', ['10만볼트', '섀도볼', '방어'], [140, 85, 80, 130, 115, 150], ['전기'], '축전');
+    const fairy = player('md1', 36, '픽시', ['문포스', '방어'], [170, 80, 93, 115, 110, 80], ['페어리'], '매직가드');
+    const log = battle(sd, sturdyDuo(['트릭룸', '치유파동', '도우미', '방어'], '멘탈허브'), [fast, fairy]).log;
+    assert.ok(log.includes('이상한 공간이 펼쳐졌다!'), log.join('\n'));
+    for (const [a, b] of pairs(log)) assert.ok(!(a === '다부니의 트릭룸!' && b === '공간이 원래대로 돌아왔다.'), log.join('\n'));
+  }
+});
+
+test('앵콜형: 앵콜을 걸 대상이 없거나 이미 걸려 있으면 앵콜을 연타하지 않는다', () => {
+  for (let sd = 1; sd <= 6; sd++) {
+    const zard = player('fs1', 6, '리자몽', ['화염방사', '에어슬래시'], [150, 90, 85, 130, 90, 120], ['불꽃', '비행'], '맹화');
+    const fairy = player('md1', 36, '픽시', ['문포스'], [170, 80, 93, 115, 110, 80], ['페어리'], '매직가드');
+    const log = battle(sd, sturdyDuo(['앵콜', '도우미', '전기자석파', '방어'], '자뭉열매'), [zard, fairy]).log;
+    for (const [a, b] of pairs(log)) assert.ok(!(a === '다부니의 앵콜!' && b === '하지만 실패했다!'), log.join('\n'));
+  }
+});
