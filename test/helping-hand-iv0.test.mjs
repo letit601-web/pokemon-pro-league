@@ -93,9 +93,10 @@ const frail = i => player('fr' + i, 143, '허약' + i, ['몸통박치기'], [40,
 const tank = i => player('tk' + i, 143, '철벽' + i, ['몸통박치기'], [300, 60, 200, 40, 150, 30], ['노말'], '둔감');
 const turn1 = log => log.slice(0, log.indexOf('— 2턴 —'));
 
-test('개체값은 모두 0: Lv.50 이상해꽃(80/82/83/100/100/80) 무보정 실수치', () => {
+test('개체값은 HP만 31, 나머지 0: Lv.50 이상해꽃(80/82/83/100/100/80) 무보정 실수치', () => {
   const st = E.levelStats({ hp: 80, atk: 82, def: 83, spa: 100, spd: 100, spe: 80 }, 50, { n: '성실', up: null, dn: null });
-  assert.deepEqual({ ...st }, { hp: 140, atk: 87, def: 88, spa: 105, spd: 105, spe: 85 });
+  assert.deepEqual({ ...E.levelStats({ hp: 80, atk: 82, def: 83, spa: 100, spd: 100, spe: 80 }, 50, null, 31) }, { hp: 155, atk: 102, def: 103, spa: 120, spd: 120, spe: 100 });
+  assert.deepEqual({ ...st }, { hp: 155, atk: 87, def: 88, spa: 105, spd: 105, spe: 85 });
 });
 
 test('코치 판단 뒤 선수 실수치는 개체값 0 그대로 되돌아온다', () => {
