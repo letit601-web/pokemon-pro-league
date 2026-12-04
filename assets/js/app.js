@@ -4788,6 +4788,37 @@ const ROLE_SETS={
    items:()=>({primary:"하양허브",alt:"기합의띠",third:"생명의구슬",key:"하양허브",why:"인파이트 하락을 지우며 소모돼 곡예 발동(스피드 2배·애크러뱃 위력 2배). 하양허브가 없으면 기합의띠가 깨질 때 곡예 발동"}),
    match:mv=>mv.includes("페이탈클로")&&mv.includes("인파이트")&&mv.includes("애크러뱃")}
  ],
+ /* 0.67.195 홍수몬(107) — 격투, 종족값 50/105/79/35/110/76. 코치가 속이기/방어/퀵가드/인파이트만 줘서 고스트 상대에게 때릴 기술이 없었다.
+    더블 실전 샘플 세 가지로 나눈다. 모든 세트가 고스트를 칠 수단(탁쳐서떨구기·냉동펀치 등)을 갖도록 한다.
+    ① 돌격조끼 서포트·대면형(정신력) — 속이기 / 드레인펀치 / 탁쳐서떨구기 / 냉동펀치·마하펀치·페인트
+    ② 기합의띠·탈출버튼 기점형(정신력) — 속이기 / 코칭·도우미 / 인파이트 / 판별·페인트(리그에 고스트가 있으면 탁쳐서떨구기)
+    ③ 철주먹 펀치글러브 어태커(철주먹) — 드레인펀치 / 마하펀치·불릿펀치 / 냉동펀치 / 판별·속이기 */
+ 107:[
+  {id:"av_support",name:"돌격조끼 서포트·대면형",needs:["속이기","드레인펀치"],attackOnly:true,
+   /* 기본 세트. 리그가 특수 위주일수록(특방 110 + 돌격조끼) 우대. */
+   score:x=>54+(x.physical===null?0:(.5-x.physical)*30)-x.coachAggro*4,
+   moves:x=>{const g=hcGhostHit(x),flex=hcAvFlex(x,g);
+    return{list:["속이기","드레인펀치",g,flex],fallback:["냉동펀치","마하펀치","페인트","탁쳐서떨구기","번개펀치","불꽃펀치","인파이트"],
+     why:"특방 110에 돌격조끼를 더해 특수 공격을 버티며 속이기로 동료의 랭크업·트릭룸 전개를 돕고, 드레인펀치로 회복하며 싸운다. "+hcGhostWhy(g)+", "+hcFlexWhy(flex,x)}},
+   items:()=>({primary:"돌격조끼",alt:"기합의띠",third:"자뭉열매",key:"돌격조끼",why:"특방 110을 돌격조끼로 보강해 특수 어태커 앞에서 버팀(변화기 없는 공격기 4개)"}),
+   match:mv=>mv.includes("속이기")&&mv.includes("드레인펀치")&&mv.every(n=>MV[n]&&MV[n].c!=="x")&&!hcIronMatch(mv)},
+  {id:"sash_support",name:"기합의띠·탈출버튼 기점형",needs:["속이기","인파이트"],
+   /* 물리 동료(코칭)·강한 동료(도우미)가 많을수록 우대. 도우미·코칭 둘 다 없으면 이 세트는 의미가 없다. */
+   score:x=>(x.ok("코칭")||x.ok("도우미")?40:-99)+Math.min(12,hcPhysMates(x).length*4)+(x.trickRoom?6:0)-x.coachAggro*6,
+   moves:x=>{const sup=hcSupport(x),last=hcSashLast(x);
+    return{list:["속이기",sup,"인파이트",last],fallback:["판별","페인트","탁쳐서떨구기","냉동펀치","도우미","코칭","드레인펀치"],
+     why:"기합의띠로 한 번은 버티며 속이기로 첫 턴 상대 하나를 묶고, "+(sup==="코칭"?"코칭으로 "+hcPhysMates(x).slice(0,2).map(q=>q.name).join("·")+" 같은 물리 동료의 공격·방어를 올린다":"도우미로 동료의 화력을 1.5배로")+". 인파이트로 자속 최대 화력, "+hcSashLastWhy(last)}},
+   items:()=>({primary:"기합의띠",alt:"탈출버튼",third:"자뭉열매",key:"기합의띠",why:"HP 50으로 얇아 기합의띠로 속이기·지원 행동을 보장(띠가 다른 동료에게 가면 탈출버튼으로 맞고 빠지며 에이스를 내보냄)"}),
+   match:mv=>mv.includes("속이기")&&mv.includes("인파이트")&&(mv.includes("코칭")||mv.includes("도우미"))},
+  {id:"ironfist_glove",name:"철주먹 펀치글러브 어태커",needs:["드레인펀치","냉동펀치"],canAttackOnly:true,
+   /* 공격적인 코치, 접촉하면 손해를 보는 상대(까칠한피부·철가시·울퉁불퉁멧·정전기·불꽃몸 등)가 많은 리그일수록 우대. */
+   score:x=>46+x.coachAggro*12+x.share(q=>HC_CONTACT_AB.has(q.ability)||q.item==="울퉁불퉁멧")*40+(x.ok("마하펀치")||x.ok("불릿펀치")?0:-30),
+   moves:x=>{const pr=hcPrio(x),last=x.attackOnly||x.ok("속이기")&&!(x.coachAggro>.3&&x.ok("판별"))?"속이기":"판별";
+    return{list:["드레인펀치",pr,"냉동펀치",last],fallback:["마하펀치","불릿펀치","판별","속이기","번개펀치","불꽃펀치","탁쳐서떨구기"],
+     why:"철주먹(×1.2)과 펀치글러브(×1.1, 비접촉)로 까칠한피부·울퉁불퉁멧·정전기 같은 접촉 반응 없이 때린다. 드레인펀치로 회복량 극대화, "+(pr==="불릿펀치"?"리그 페어리를 불릿펀치 선공으로 견제":"마하펀치로 선공 마무리")+", 냉동펀치로 땅·비행·드래곤·풀과 고스트를 타격, "+(last==="속이기"?"속이기로 행동권 확보":"판별로 집중 공격을 피하며 턴 관리")}},
+   items:()=>({primary:"펀치글러브",alt:"생명의구슬",third:"돌격조끼",key:"펀치글러브",why:"펀치 기술 ×1.1에 접촉 판정이 사라져 접촉 반응 특성·도구를 무시"}),
+   match:mv=>hcIronMatch(mv)}
+ ],
  160:[
   {id:"sf_orb_dance",name:"우격다짐 생명의구슬 에이스형",needs:["아쿠아브레이크","냉동펀치","용의춤"],
    /* 기본 세트. 공격적인 코치·날따름 동료가 있으면 우대, 트릭룸 팀이면(용의춤 스피드 상승이 역효과) 돌격형에 양보. */
@@ -4822,6 +4853,34 @@ function snFlex(x){
 function snFlexWhy(n,x){return({"도발":"리그 상대의 트릭룸·능력 상승·장판 변화기를 도발로 봉쇄","페인트":"방어를 든 리그 상대가 많아 방어를 뚫는 페인트(우선도 +2)로 마무리","유턴":"유턴으로 치고 빠지며 동료를 전개","방어":"방어로 상대 집중 공격을 피함"}[n]||(n?n+"로 견제":"견제기"))+(x.foes.length?"":"(리그 정보가 부족해 기본값)")}
 /* 0.67.190: 부가 상태이상 기대값 — 페이탈클로처럼 여러 상태이상 중 하나를 거는 기술은 평균 */
 function secAilValue(a){const V={slp:20,frz:18,par:14,brn:13,psn:7,cnf:9};return Array.isArray(a)?a.reduce((z,k)=>z+(V[k]||6),0)/Math.max(1,a.length):(V[a]||6)}
+/* 0.67.195: 홍수몬 세트 보조 함수 — 고스트를 칠 기술(탁쳐서떨구기 우선, 없으면 리그 상대에게 가장 잘 드는 속성 펀치) */
+const HC_CONTACT_AB=new Set(["까칠한피부","철가시","정전기","불꽃몸","독가시","헤롱헤롱바디","포자","미라","솜털"]);
+function hcGhostShare(x){return x.share(q=>(q.type||[]).includes("고스트"))}
+function hcGhostHit(x){
+ if(x.ok("탁쳐서떨구기"))return "탁쳐서떨구기";
+ const c=["냉동펀치","번개펀치","불꽃펀치"].filter(x.ok);if(!c.length)return null;if(!x.foes.length)return c[0];
+ return c.map(n=>[n,lxCoverGain(x,n,[["드레인펀치",112]])]).reduce((b,g)=>g[1]>b[1]?g:b)[0];
+}
+function hcGhostWhy(g){return g==="탁쳐서떨구기"?"격투 기술이 안 드는 고스트와 에스퍼는 탁쳐서떨구기로 치면서 도구를 떨군다":g?"격투 기술이 안 드는 고스트는 "+g+"로 친다":"고스트를 칠 기술이 없다"}
+/* 넷째 칸: 냉동펀치(땅·드래곤·비행 견제) / 마하펀치(선공 마무리) / 페인트(방어 관통) 중 리그 상대에 맞춰 */
+function hcAvFlex(x,g){
+ const c=[];const prot=x.share(q=>(q.moves||[]).some(n=>n==="방어"||n==="판별"||n==="킹실드"||n==="니들가드"||n==="토치카"||n==="트랩셸"));
+ if(x.ok("냉동펀치")&&g!=="냉동펀치")c.push(["냉동펀치",x.foes.length?lxCoverGain(x,"냉동펀치",[["드레인펀치",112],["탁쳐서떨구기",65]])/x.foes.length:20]);
+ if(x.ok("마하펀치"))c.push(["마하펀치",12]);if(x.ok("페인트"))c.push(["페인트",prot*36]);
+ if(!c.length)return null;return c.reduce((b,q)=>q[1]>b[1]?q:b)[0];
+}
+function hcFlexWhy(n,x){return({"냉동펀치":"냉동펀치로 땅·드래곤·비행·풀 상대를 견제","마하펀치":"마하펀치로 선공 마무리","페인트":"방어를 든 리그 상대가 많아 페인트(우선도 +2)로 방어를 뚫는다"}[n]||(n?n+"로 견제":"견제기"))+(x.foes.length?"":"(리그 정보가 부족해 기본값)")}
+function hcPhysMates(x){return x.others.filter(q=>q.stats&&(q.stats.atk||0)>=(q.stats.spa||0)&&(q.stats.atk||0)>=90)}
+function hcSupport(x){if(x.ok("코칭")&&hcPhysMates(x).length)return "코칭";return x.ok("도우미")?"도우미":x.ok("코칭")?"코칭":null}
+/* 기점형의 넷째 칸: 리그에 고스트가 있으면 인파이트로 못 치는 상대를 대비해 고스트 견제기, 없으면 방어를 든 상대가 많을 때 페인트, 그 밖에는 판별 */
+function hcSashLast(x){
+ if(!x.foes.length||hcGhostShare(x)>=.04){const g=hcGhostHit(x);if(g)return g}
+ const prot=x.share(q=>(q.moves||[]).some(n=>n==="방어"||n==="판별"||n==="킹실드"||n==="니들가드"||n==="토치카"));
+ if(x.ok("페인트")&&prot>=.3)return "페인트";return x.ok("판별")?"판별":x.ok("페인트")?"페인트":null;
+}
+function hcSashLastWhy(n){return n==="판별"?"판별로 턴을 번다":n==="페인트"?"페인트로 상대 방어를 뚫는다":hcGhostWhy(n)}
+function hcPrio(x){const f=x.share(q=>(q.type||[]).includes("페어리"));if(x.ok("불릿펀치")&&(f>=.12||!x.ok("마하펀치")))return "불릿펀치";return x.ok("마하펀치")?"마하펀치":x.ok("불릿펀치")?"불릿펀치":null}
+function hcIronMatch(mv){return mv.includes("드레인펀치")&&mv.includes("냉동펀치")&&(mv.includes("마하펀치")||mv.includes("불릿펀치"))&&!mv.includes("탁쳐서떨구기")}
 /* 0.67.168: 장크로다일 세트 보조 함수 */
 function fgRedirect(x){return x.others.some(q=>(q.moves||[]).some(n=>n==="날따름"||n==="분노가루"))}
 /* 견제기: 아쿠아브레이크·냉동펀치(우격다짐 ×1.3)보다 리그 상대에게 더 들어가는 몫. 우격다짐 적용 기술은 ×1.3,
@@ -4878,6 +4937,7 @@ const ROLE_SET_ABILITY={317:{ab:"해감액",why:"흡수기로 HP를 빼앗으려
  /* 0.67.164: 세트마다 특성이 다른 종은 bySet으로 둔다. fit은 코치 특성 선택에서의 가산점(근성은 기본 가치가 위협보다 낮아 크게). */
  861:{ab:"짓궂은마음",why:"벽·도발·막말내뱉기 같은 변화기가 선공 +1(악 타입 상대에게는 변화기가 통하지 않음)"},
  264:{bySet:{drum_espeed:{ab:"먹보",fit:34,why:"HP 절반 이하에서 열매 발동 — 배북 직후 바로 회복"},simple_support:{ab:"속보",fit:40,why:"상태이상(맹독구슬)일 때 스피드 1.5배 — 아군보다 먼저 심플빔"}}},
+ 107:{bySet:{av_support:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않음"},sash_support:{ab:"정신력",fit:30,why:"상대의 속이기에 풀죽지 않고 위협도 받지 않아 지원 행동을 보장"},ironfist_glove:{ab:"철주먹",fit:34,why:"펀치 기술 위력 ×1.2"}}},
  903:{bySet:{fakeout_sash:{ab:"독수",fit:30,why:"접촉 기술(속이기·페이탈클로·인파이트)이 30% 확률로 독 — 페이탈클로의 상태이상과 함께 압박"},unburden_herb:{ab:"곡예",fit:36,why:"하양허브·기합의띠가 소모되면 스피드 2배"}}},
  405:{bySet:{intimidate_support:{ab:"위협",fit:16,why:"등장 시 상대 둘의 공격 1랭크 하락"},guts_orb:{ab:"근성",fit:40,why:"상태이상일 때 공격 1.5배·화상 공격 반감 무시"}}}};
 /* 0.67.179: 특성 재평가 뒤 두 번째 코칭에서 동료 기술이 바뀌어 세트가 뒤집히면(직구리 배북형↔심플빔형) 특성이 이전 세트 것으로 남았다.
