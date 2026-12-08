@@ -3885,7 +3885,9 @@ if(LEARN.has(598)){const fl=LEARN.get(598);[["씨뿌리기",1],["자이로볼",1
 function disguiseAbsorb(d,dmg,log){if(d.ability==="탈"&&!d.bust&&dmg>0){d.bust=true;const rd=Math.min(Math.max(0,d.hpNow-1),Math.max(1,Math.floor(d.stats.hp/8)));d.hpNow-=rd;log.push(d.name+"의 탈! 탈이 대신 공격을 받아 정체가 드러났다! ("+rd+" 피해)");return 0}return dmg}
 const SUB_BYPASS_MOVES=new Set(["폭음파","하이퍼보이스","소란피기","벌레의야단법석","바크아웃","에코보이스","돌림노래","멸망의노래","싱크로노이즈","스케일노이즈","물거품아리아","오버드라이브","목청껏외치기"]);
 const ALLADJ=new Set(["지진","땅고르기","분연","방전","꽃보라","오물웨이브","파도타기","폭음파","자폭","대폭발","세차게휘두르기","물거품아리아","파라볼라차지","깜짝헤드","싱크로노이즈"]);
-function allyHitCost(u,m,k,env){if(!ALLADJ.has(m.n)||!env||!env.teams)return 0;let c=0;env.teams[u.s].slice(0,2).filter(p=>p.hpNow>0).forEach(p=>{if(p===u||hasAbility(p,"텔레파시",env))return;const r=calcDmg(u,m,p,k,env);if(r.eff>0)c+=r.v*1.3});return c}
+/* 0.67.217: 동료까지 맞히는 범위기(지진·파도타기·방전 등)의 동료 피해 비용 — 종전에는 피해×1.3만 봐서, 이번 턴 먼저 움직이는 상대에게 맞아 깎인 동료를 우리 범위기가 마무리하는 일이 있었다(리그 540경기 동료 KO 25회). 내 기술이 나가기 전 먼저 움직이는 상대의 예상 피해(대상 확률 50%)를 빼고 남을 HP를 기준으로, 쓰러뜨리면 큰 비용을 더한다. */
+function allyPreHitDamage(u,p,env){try{const key=env.turn+"|"+u.id+"|"+p.id+"|"+p.hpNow;env._aphd=env._aphd&&env._aphdT===env.turn?env._aphd:new Map();env._aphdT=env.turn;if(env._aphd.has(key))return env._aphd.get(key);let dmg=0;const foes=(env.teams[1-u.s]||[]).slice(0,2).filter(d=>d&&d.hpNow>0);const _sv=env._ppProbe,_cu0=env._cu;env._ppProbe=true;env._cu=true;try{for(const d of foes){if(foeAsleepNow(d)||TAC.first(u,d,env))continue;const ch=chooseMove(d,[p],env);if(ch&&ch.m&&ch.m.c!=="x")dmg+=(ch.v||0)*(foes.length>1?.5:.8)}}catch(e){}finally{env._ppProbe=_sv;env._cu=_cu0}env._aphd.set(key,dmg);return dmg}catch(e){return 0}}
+function allyHitCost(u,m,k,env){if(!ALLADJ.has(m.n)||!env||!env.teams)return 0;let c=0;env.teams[u.s].slice(0,2).filter(p=>p.hpNow>0).forEach(p=>{if(p===u||hasAbility(p,"텔레파시",env))return;const r=calcDmg(u,m,p,k,env);if(r.eff>0){c+=r.v*1.3;if(!env._ppProbe){const left=p.hpNow-allyPreHitDamage(u,p,env);if(r.v>=left)c+=60}}});return c}
 /* 0.58.91: 남은 본가 기술 추가 */
 let CUR_ENV=null;
 MOVES.push(
@@ -6983,7 +6985,7 @@ function updateBattleTactic(side,teams,env,turn,log){
  if(!mine.length||!foes.length)return;
  const count=h=>(h.rock?1:0)+h.spikes+h.toxic+(h.web?1:0),ownHaz=count(env.hazards[side]),foeHaz=count(env.hazards[1-side]);
  const has=(arr,fx)=>arr.some(p=>p.moves.some(n=>MV[n]?.c==="x"&&MV[n].fx.split(",")[0]===fx));
- const speed=p=>bstat(p,"spe")*(env.side[p.s]?.tw?2:1),edge=mine.reduce((z,p)=>z+foes.reduce((a,f)=>a+(speed(p)>speed(f)?1:speed(p)===speed(f)?.5:0),0)/foes.length,0)/mine.length;
+ const speed=p=>bstat(p,"spe")*(env.side[p.s]?.tw?2:1),edge0=mine.reduce((z,p)=>z+foes.reduce((a,f)=>a+(speed(p)>speed(f)?1:speed(p)===speed(f)?.5:0),0)/foes.length,0)/mine.length,edge=env.tr?1-edge0:edge0;/* 0.67.217: 트릭룸 중에는 느린 쪽이 먼저 움직인다 */
  const hp=arr=>arr.reduce((z,p)=>z+p.hpNow/Math.max(1,p.stats.hp),0)/arr.length;
  const boosted=foes.some(p=>Object.values(p.st||{}).reduce((z,v)=>z+Math.max(0,v),0)>=2);
  let next=null,why="";
@@ -6993,8 +6995,11 @@ function updateBattleTactic(side,teams,env,turn,log){
  else if(hp(mine)<.52&&foes.some(f=>Math.max(bstat(f,"atk"),bstat(f,"spa"))>88)&&(has(mine,"rf")||has(mine,"ls"))){next="defensive_shell";why="아군 체력이 낮고 상대 화력이 높아 벽 전개를 우선한다."}
  else if(foeHaz===0&&turn>=3&&teams[1-side].filter(p=>p.hpNow>0).length>2&&has(mine,"hazard")&&hp(mine)>.62){next="hazard_pressure";why="아군이 안정적인 동안 설치기로 교체 압박을 준비한다."}
  if(!sd.tactic)sd.tactic={id:"",until:0};
- if(next&&turn>=sd.tactic.until&&next!==sd.tactic.id){sd.tactic={id:next,until:turn+2};env.tacticHistory.push({side,turn,id:next,reason:why});log.push("🎯 "+(side?"원정팀":"홈팀")+" 코치 전술 변경: "+({field_clear:"전장 정리",break_setup:"강화 차단",speed_shift:"속도 전술 전환",defensive_shell:"수비벽 전개",hazard_pressure:"설치기 압박"}[next])+" — "+why)}
- else if(!next&&turn>=sd.tactic.until&&sd.tactic.id){sd.tactic={id:"",until:turn+1};log.push("🎯 "+(side?"원정팀":"홈팀")+" 코치가 상황을 재평가하고 기본 작전으로 복귀한다.")}
+ /* 0.67.217: 전술 왕복 줄이기(리그 540경기 중 31~43경기에서 「속도 전술 전환 ↔ 기본 작전 복귀」가 2턴 간격으로 반복) — 들어갈 때보다 느슨한 조건으로 유지하고(순풍·트릭룸·벽이 깔려 있는 동안은 목적 달성 중이라 유지), 한 번 바꾸면 3턴은 지키며, 방금 끝낸 전술은 2턴 동안 다시 꺼내지 않는다. */
+ const _cur=sd.tactic.id;if(!next&&_cur){const _ourSpeed=sd.tw>0||(env.tr&&env.trSide===side);if(_cur==="speed_shift"&&(has(mine,"tw")||has(mine,"tr"))&&(edge<.5||_ourSpeed)){next=_cur;why=""}else if(_cur==="defensive_shell"&&(has(mine,"rf")||has(mine,"ls"))&&(hp(mine)<.6||sd.rf>0||sd.ls>0)){next=_cur;why=""}else if(_cur==="break_setup"&&boosted){next=_cur;why=""}}
+ if(next&&next!==_cur&&sd.tactic.off&&sd.tactic.off.id===next&&turn<sd.tactic.off.turn+2)next=_cur||null;
+ if(next&&turn>=sd.tactic.until&&next!==sd.tactic.id){sd.tactic={id:next,until:turn+3};env.tacticHistory.push({side,turn,id:next,reason:why});log.push("🎯 "+(side?"원정팀":"홈팀")+" 코치 전술 변경: "+({field_clear:"전장 정리",break_setup:"강화 차단",speed_shift:"속도 전술 전환",defensive_shell:"수비벽 전개",hazard_pressure:"설치기 압박"}[next])+" — "+why)}
+ else if(!next&&turn>=sd.tactic.until&&sd.tactic.id){sd.tactic={id:"",until:turn+1,off:{id:sd.tactic.id,turn}};log.push("🎯 "+(side?"원정팀":"홈팀")+" 코치가 상황을 재평가하고 기본 작전으로 복귀한다.")}
 }
 function hazGrounded(p){return !!p&&!!(CUR_ENV&&CUR_ENV.grav>0||(!(p.type||[]).includes("비행")&&!hasAbility(p,"부유")&&p.item!=="풍선"))}
 function applyEntryHazards(p,side,env,log){if(!p||p.hpNow<=0||p._hazardsApplied)return; p._hazardsApplied=true;const h=env.hazards?.[side];if(!h)return;/* 0.58.90 본가식: 통굽부츠는 모든 설치기를 무시하고, 압정·독압정·끈적끈적네트는 땅에 닿아 있는 포켓몬에게만 통한다(비행타입·부유·풍선 제외). */if(p.item==="통굽부츠")return;const gr=hazGrounded(p);if(h.rock&&!hasAbility(p,"매직가드",env)){const eff=typeMultiplier("바위",p.type||[]);const dmg=Math.max(1,Math.floor(p.stats.hp*eff/8));p.hpNow=Math.max(0,p.hpNow-dmg);log.push("🪨 스텔스록! "+p.name+"이(가) 바위 파편에 "+dmg+" 피해를 입었다.")}if(p.hpNow<=0)return;if(h.spikes&&gr&&!hasAbility(p,"매직가드",env)){const frac=[0,1/8,1/6,1/4][Math.min(3,h.spikes)],dmg=Math.max(1,Math.floor(p.stats.hp*frac));p.hpNow=Math.max(0,p.hpNow-dmg);log.push("압정! "+p.name+"이(가) "+dmg+" 피해를 입었다.")}if(p.hpNow<=0)return;if(h.toxic&&gr&&!p.type.includes("강철")){if(p.type.includes("독")){h.toxic=0;log.push(p.name+"이(가) 독압정을 흡수해 제거했다!")}else if(!p.ail)applyAil(p,"psn",log,env.terrain,h.toxic>=2)}if(p.hpNow<=0)return;if(h.web&&gr){const before=p.st.spe||0;p._stDrop=true;p.st.spe=Math.max(-6,before-1);if(p.st.spe<before&&env.turn)globalThis.PPL_BATTLE_AI.recordStatDropThisTurn(p,env);log.push("끈적끈적네트! "+p.name+"의 스피드가 떨어졌다.")}syncMiniorForm(p,log)}
