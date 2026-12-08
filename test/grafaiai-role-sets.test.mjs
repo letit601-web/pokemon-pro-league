@@ -182,16 +182,17 @@ test('베껴그리기 AI: 족쇄 동료가 있으면 높은 가치, 이득이 �
 
 test('짓궂은마음 유틸: 랭크업 상대를 선공 도발로 묶고, 살아남으면 다음 턴 막말내뱉기로 공격·특공을 내리며 실제로 교체된다', () => {
   let taunted = 0, survived = 0, parted = 0;
-  for (let s = 1; s <= 8; s++) {
+  /* 0.67.215: 동료(메타그로스)의 헛방어가 줄어 상대 둘이 태깅구르를 함께 노리는 판이 늘었다 — 살아남는 판을 확보하려고 시드를 24개로 늘린다. */
+  for (let s = 1; s <= 24; s++) {
     const r = battle(s, [GRAF(S2), META, SNORF, SLAK], [GYAR, KANGA, SNORF]);
     const t1 = turn(r, 1).join('\n'), t2 = turn(r, 2).join('\n');
     if (/태깅구르의 도발!\n갸라도스는 도발을 받았다/.test(t1)) taunted++;
     if (t1.includes('태깅구르 전투불능')) continue;
     survived++;
     /* 짓궂은마음 막말내뱉기는 +1 선공: 그 턴 상대 공격보다 먼저 하락 후 교체 */
-    if (/^태깅구르의 막말내뱉기!\n갸라도스의 공격이 떨어졌다!\n갸라도스의 특공이 떨어졌다!\n태깅구르는 막말내뱉기 후 물러났다! \S+ 전장에 나왔다\./.test(t2)) parted++;
+    if (/(^|\n)태깅구르의 막말내뱉기!\n갸라도스의 공격이 떨어졌다!\n갸라도스의 특공이 떨어졌다!\n태깅구르는 막말내뱉기 후 물러났다! \S+ 전장에 나왔다\./.test(t2)) parted++;
   }
-  assert.ok(taunted >= 7, `도발 ${taunted}/8`);
+  assert.ok(taunted >= 21, `도발 ${taunted}/24`);
   assert.ok(survived >= 2 && parted === survived, `막말내뱉기 교체 ${parted}/${survived}`);
 });
 

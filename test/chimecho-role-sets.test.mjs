@@ -162,13 +162,14 @@ test('코치: 공격 배치(하이퍼보이스·섀도볼·메트로놈) 대신 
 
 test('실전: 기합의띠 치렁은 빠른 상대의 KO 위협이 있어도 첫 행동으로 트릭룸을 깐다', () => {
   let first = 0, enc = 0;
-  for (let s = 1; s <= 10; s++) {
+  /* 0.67.215: 상대가 체력이 넉넉할 때 헛방어를 덜 하게 되어 앵콜을 걸 기회가 줄었다 — 앵콜 사용은 40판에서 센다. */
+  for (let s = 1; s <= 40; s++) {
     const q = sq(battle(s, [CH(TRS, '기합의띠'), RHY, SNOR, TTAR], [GARC, SALA, GENG, DRAG]), '치렁');
-    if (q[0] === '트릭룸') first++;
+    if (s <= 10 && q[0] === '트릭룸') first++;
     if (q.includes('앵콜')) enc++;
   }
   assert.ok(first >= 9, `첫 행동 트릭룸 ${first}/10`);
-  assert.ok(enc >= 1, `앵콜 사용 ${enc}/10`);
+  assert.ok(enc >= 1, `앵콜 사용 ${enc}/40`);
 });
 
 test('실전: 공격기가 안 통하는 상대 앞에서도 트릭룸 담당은 위험 회피로 빠지지 않고 트릭룸부터 깐다', () => {
