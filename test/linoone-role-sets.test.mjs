@@ -154,8 +154,11 @@ test('코치: 특수형 대신 두 실전 세트 중 하나 — 배북형은 먹
 
 test('날따름 동료가 있으면 배북형은 날따름 턴에 배북을 쓰고, 이후 신속·약점기로 공격한다', () => {
   let drum1 = 0, prio = 0;
+  /* 0.67.215: 상대 AI가 HP가 깎인 날따름 동료(픽시)의 방어를 예측해 배북 직후의 직구리를 먼저 노리게 되었다.
+   * 배북 이후 공격 흐름을 보려고, 이 시나리오의 팬텀은 배북한 직구리보다 느린 개체로 둔다. */
+  const SLOW_GENG = player('g3', 94, '팬텀', ['섀도볼', '오물폭탄', '방어', '10만볼트'], [135, 85, 80, 135, 95, 60], ['고스트', '독'], '저주받은바디');
   for (let s = 1; s <= 8; s++) {
-    const r = battle(s, [LIN(DRUM, '무화열매', '먹보'), CLEF, META], [GENG, SCIZ, SNORF]);
+    const r = battle(s, [LIN(DRUM, '무화열매', '먹보'), CLEF, META], [SLOW_GENG, SCIZ, SNORF]);
     const t1 = turn1(r);
     if (t1.includes('직구리의 배북!') && t1.includes('픽시의 날따름!')) drum1++;
     const q = sq(r, '직구리');
