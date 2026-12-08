@@ -41,7 +41,7 @@ const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const boot = 'PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept browser bootstrap');
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},getState(){return state},makePlayer,toSpec,evolvePlayer,ensureAbility,coachBrief,battle,DEX,basePool,ensureAiStaff,staffWinRates,isAiStaffClub,staffSquad,staffSquadCands,pickSquad,initLeagueProgress,AI_STAFF};'),
+  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},getState(){return state},makePlayer,toSpec,evolvePlayer,ensureAbility,coachBrief,battle,DEX,basePool,ensureAiStaff,staffWinRates,isAiStaffClub,staffSquad,staffSquadCands,staffLoadoutCands,staffMoveOk,pickSquad,pickSquadOrig,initLeagueProgress,AI_STAFF,MV};'),
 context, { filename: 'app.js' });
 const E = context.__PPL_TEST__;
 
@@ -125,7 +125,7 @@ test('전력분석팀: 연습 시뮬레이션은 기록·능력치를 바꾸지 
   const sq = E.staffSquad(me, foe);
   assert.equal(sq.length, 4);
   assert.equal(new Set(sq.map(p => p.id)).size, 4);
-  assert.ok(sq.every(p => me.players.includes(p)));
+  assert.ok(sq.every(p => me.players.some(q => q.id === p.id)), '로스터 안의 선수만 나간다');
   assert.equal(snap(), before, '연습 경기는 출전·피해·KO·분석 기록과 능력치를 바꾸지 않는다');
   assert.equal(JSON.stringify(st.moveBook || null), mb, '리그 기술 기록도 남기지 않는다');
 });
@@ -146,4 +146,33 @@ test('전력분석팀: 배속 구단의 실제 경기에만 분석 메모가 남
   assert.ok(!m.log.some(l => l.includes(foe.name + ' 전력분석팀')), '상대 구단에는 분석팀이 없다');
   /* 실제 경기 기록은 정상적으로 남는다 */
   assert.ok(me.players.some(p => p.apps > 0));
+});
+
+test('전력분석팀 장비 조정: 이번 상대에게 맞춘 도구·기술 후보를 만들되, 실제 선수의 시즌 장비는 바꾸지 않는다', () => {
+  const st = league(9090);
+  const me = st.clubs.find(c => c.id === 'hoenn'), foe = st.clubs.find(c => c.id === 'galar');
+  const S = E.pickSquadOrig(me, foe), opp = E.pickSquadOrig(foe, me).slice(0, 4);
+  const before = JSON.stringify(me.players.map(p => [p.item || null, p.moves]));
+  const L = E.staffLoadoutCands(me, S, opp);
+  assert.ok(L.cands.length > 1, '후보가 하나 이상 생긴다');
+  assert.equal(L.cands[0], S, '첫 후보는 기준 편성 그대로');
+  for (const T of L.cands.slice(1)) {
+    assert.equal(T.length, S.length);
+    const diff = T.map((p, i) => p !== S[i]).filter(Boolean).length;
+    assert.equal(diff, 1, '후보마다 한 선수의 도구 또는 기술 하나만 바뀐다');
+    const i = T.findIndex((p, k) => p !== S[k]), a = S[i], b = T[i];
+    assert.equal(b.id, a.id);
+    const items = T.map(p => p.item).filter(Boolean);
+    assert.equal(new Set(items).size, items.length, '출전 4마리끼리 도구가 겹치지 않는다');
+    if (b.item !== a.item) assert.deepEqual([...b.moves], [...a.moves]);
+    else {
+      const out = a.moves.filter(n => !b.moves.includes(n)), inn = b.moves.filter(n => !a.moves.includes(n));
+      assert.equal(out.length, 1); assert.equal(inn.length, 1);
+      assert.ok((a.learned || []).includes(inn[0]), '이미 익힌 기술로만 바꾼다');
+      assert.ok(E.staffMoveOk(inn[0]) && E.staffMoveOk(out[0]), '공격기끼리만 바꾼다(변화기·선공기·위험한 기술 제외)');
+      assert.ok(L.notes.get(T).includes('기술'));
+    }
+  }
+  assert.equal(JSON.stringify(me.players.map(p => [p.item || null, p.moves])), before);
+  assert.ok(!E.staffMoveOk('힘껏펀치') && !E.staffMoveOk('파괴광선') && !E.staffMoveOk('솔라빔') && !E.staffMoveOk('방어') && !E.staffMoveOk('신속'));
 });

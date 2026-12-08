@@ -7650,7 +7650,7 @@ function palaQuickFirst(u,env,foes){try{
    능력치·레벨·아이템·명중 같은 보정은 전혀 없다. 경기 전에 상대 구단의 예상 출전 명단(상대 코치가 실제로 고를 편성)을 상대로
    후보 편성(기본 편성·대기 선수 교체·선봉 조합)을 실제 경기 엔진으로 연습 시뮬레이션해, 가장 결과가 좋은 4마리와 선봉 2마리를 고른다.
    연습 경기는 기록(출전·피해·KO·기술 통계·리그 기술 기록)을 남기지 않는다. */
-const AI_STAFF={MIN_G:8,K1:1,TOP:3,K2:2,KEEP:.12};
+const AI_STAFF={MIN_G:8,K1:1,TOP:3,K2:2,KEEP:.12,LOAD:true,LK1:1,LTOP:3,LK2:2};
 let _staffSim=0,_staffForce=null;const _staffNote=new Map();
 function staffWinRates(){const R={};const add=(t,cur)=>{(t||[]).forEach(x=>{if(!x||!x.id)return;const r=R[x.id]||(R[x.id]={g:0,s:0,pts:0,diff:0});const w=x.w||0,d=x.d||0,l=x.l||0;r.g+=w+d+l;r.s+=w+d*.5;r.pts+=x.pts||0;r.diff+=x.diff||0})};
  (state.completed||[]).forEach(se=>{if(se&&se.format==="league"&&Array.isArray(se.standings))add(se.standings)});
@@ -7660,7 +7660,7 @@ function ensureAiStaff(){const cur=state.aiStaff;if(cur&&cur.clubId&&state.clubs
  if(cs.length<2||cs.some(c=>!(R[c.id]&&R[c.id].g>=AI_STAFF.MIN_G)))return null;
  const rate=c=>R[c.id].s/R[c.id].g,low=[...cs].sort((a,b)=>rate(a)-rate(b)||R[a.id].pts/R[a.id].g-R[b.id].pts/R[b.id].g||R[a.id].diff/R[a.id].g-R[b.id].diff/R[b.id].g)[0];
  const r=R[low.id];state.aiStaff={clubId:low.id,season:state.season,rate:Math.round(rate(low)*1000)/1000,games:r.g};
- try{addEvent("staff","AI 코치진 개편 — "+low.name+" 전력분석팀 창설","리그 사무국 발표: 정규리그 통산 승률 "+(rate(low)*100).toFixed(1)+"%("+r.g+"경기)로 최하위인 "+low.name+"에 "+coachLabel(low)+"을 돕는 전력분석팀이 합류했다. 능력치·레벨·아이템 보정은 일절 없으며, 매 경기 전 상대의 예상 출전 명단을 상대로 후보 편성을 연습 시뮬레이션해 실제 경기에서 가장 좋은 결과를 낸 출전 4마리와 선봉을 고른다. 오로지 실전 운영으로 승부한다.",state.season,[low.id],[],4)}catch(e){}
+ try{addEvent("staff","AI 코치진 개편 — "+low.name+" 전력분석팀 창설","리그 사무국 발표: 정규리그 통산 승률 "+(rate(low)*100).toFixed(1)+"%("+r.g+"경기)로 최하위인 "+low.name+"에 "+coachLabel(low)+"을 돕는 전력분석팀이 합류했다. 능력치·레벨·아이템 보정은 일절 없으며, 매 경기 전 상대의 예상 출전 명단을 상대로 후보 편성을 연습 시뮬레이션해 실제 경기에서 가장 좋은 결과를 낸 출전 4마리와 선봉을 고르고, 이어서 이번 상대에 맞춘 도구·기술 조정안도 연습 시뮬레이션으로 검증해 더 나은 것만 채택한다. 오로지 실전 운영으로 승부한다.",state.season,[low.id],[],4)}catch(e){}
  return state.aiStaff}
 const isAiStaffClub=c=>!!(c&&state.aiStaff&&state.aiStaff.clubId&&state.aiStaff.clubId===c.id);
 function staffSquadCands(base,pool){const out=[base],seen=new Set([base.map(p=>p.id).join("|")]),push=s=>{const k=s.map(p=>p.id).join("|");if(!seen.has(k)){seen.add(k);out.push(s)}};
@@ -7673,15 +7673,42 @@ function staffSquadCands(base,pool){const out=[base],seen=new Set([base.map(p=>p
 function staffEval(c,foe,S,opp,k){let v=0;const sv=_staffForce;_staffForce=new Map([[c.id,S],[foe.id,opp]]);_staffSim++;
  try{for(let i=0;i<k;i++){const r=battle(c,foe);const sh=((r.scoreA||0)+1)/((r.scoreA||0)+(r.scoreB||0)+2);v+=(r.winnerId===c.id?1:r.winnerId==null?.5:0)+.5*sh}}
  finally{_staffSim--;_staffForce=sv}return v}
+/* 후보 경쟁: 1차는 후보마다 K1회, 2차는 상위 TOP개에 K2회 추가. 기준안은 같은 점수면 유지(KEEP 가산) */
+function staffRace(c,foe,cands,opp,base,K1,TOP,K2){let sims=0;const sc=cands.map(S=>{const v=staffEval(c,foe,S,opp,K1);sims+=K1;return{S,v,n:K1}});
+ sc.sort((a,b)=>b.v/b.n-a.v/a.n);sc.slice(0,TOP).forEach(x=>{x.v+=staffEval(c,foe,x.S,opp,K2);x.n+=K2;sims+=K2});
+ const fin=sc.slice(0,TOP).map(x=>({...x,m:x.v/x.n+(x.S===base?AI_STAFF.KEEP:0)})).sort((a,b)=>b.m-a.m);return{best:fin[0].S,sims,score:fin[0].v/fin[0].n}}
+/* 0.67.221: 경기별 장비 조정 — 고른 편성 그대로, 이번 상대에게 맞춘 도구·기술 후보를 만든다.
+   도구: 구단 도구 적합도(ITM) 상위 후보 중 이번 출전 4마리가 쓰지 않는 것(대기 선수 도구도 이번 경기엔 비어 있다).
+   기술: 이미 익힌 기술 중, 상대 예상 출전에게 가장 잘 통하는 공격기로 가장 덜 통하는 공격기를 바꾼다(변화기·선공기는 그대로).
+   전용 도구 보유·수동 기술 고정·특수 기술 구성(메타몽·킬가르도·돌핀맨·창파나이트) 선수는 건드리지 않는다. 실제 선수의 시즌 장비는 바뀌지 않는다. */
+const _stS=(p,k)=>(p&&p.stats&&p.stats[k])||50;
+const STAFF_MV_SKIP=new Set(["힘껏펀치","대폭발","자폭","미스트볼트","트랩셸","카운터","미러코트","메탈버스트","분노의앞니","지구던지기","나이트헤드","기사회생","바둥바둥","원수갚기","객기"]);
+function staffMoveOk(n){const m=MV[n];return!!(m&&m.c!=="x"&&m.p>0&&!(m.pr>0)&&!STAFF_MV_SKIP.has(n)&&!RECHARGE_MOVES.has(n)&&!(typeof CHARGE_META!=="undefined"&&CHARGE_META[n]))}
+function staffMoveVal(p,n,opp){const m=MV[n];if(!staffMoveOk(n))return 0;const stab=(p.type||[]).includes(m.t)?1.5:1,acc=Math.min(100,m.q||100)/100;let v=0;
+ opp.forEach(f=>{const ty=f.type||["노말"];const eff=typeof typeMultiplier==="function"?typeMultiplier(m.t,ty):1;const r=m.c==="p"?_stS(p,"atk")/Math.max(1,_stS(f,"def")):_stS(p,"spa")/Math.max(1,_stS(f,"spd"));v+=m.p*stab*eff*r*acc});
+ return v/Math.max(1,opp.length)*(m.a?1.35:1)}
+function staffLoadoutCands(c,S,opp){const out=[S],notes=new Map([[S,""]]);const fixedP=p=>!p||p.lockedMoves&&p.lockedMoves.length||[235,681,964].includes(+p.dex)||p.item==="창파나이트";
+ const held=S.map(p=>p.item).filter(Boolean);
+ S.forEach((p,i)=>{
+  /* 도구 */
+  try{const cur=p.item,fx=typeof ITM!=="undefined"&&ITM.CATALOG?(ITM.CATALOG.find(d=>d.id===cur)||{}).cat:null;
+   if(!(cur&&fx==="전용")&&p.item!=="창파나이트"){const rk=ITM.rankPlayer(p,c.players).ranked.filter(e=>e.cat!=="전용"&&e.id!==cur&&!held.includes(e.id)).slice(0,2);
+    rk.forEach(e=>{const T=[...S];T[i]={...p,item:e.id};out.push(T);notes.set(T,p.name+" 도구 「"+(cur||"없음")+"」→「"+e.id+"」")})}}catch(e){}
+  /* 기술 */
+  try{if(!fixedP(p)&&(p.moves||[]).length>=2){const mv=p.moves,atk=mv.filter(staffMoveOk);if(atk.length){
+   const worst=atk.map(n=>({n,v:staffMoveVal(p,n,opp)})).sort((a,b)=>a.v-b.v)[0];
+   const pool=[...new Set(p.learned||[])].filter(n=>!mv.includes(n)&&staffMoveOk(n));
+   const bestN=pool.map(n=>({n,v:staffMoveVal(p,n,opp)})).sort((a,b)=>b.v-a.v)[0];
+   if(bestN&&bestN.v>worst.v*1.3+1){const T=[...S];T[i]={...p,moves:mv.map(n=>n===worst.n?bestN.n:n)};out.push(T);notes.set(T,p.name+" 기술 「"+worst.n+"」→「"+bestN.n+"」")}}}}catch(e){}
+ });
+ return{cands:out,notes}}
 function staffSquad(c,foe){const base=pickSquadOrig(c,foe);if(!foe||base.length<2)return base;
  try{const pool=c.players.filter(p=>!(p.inj>0)),opp=pickSquadOrig(foe,c);if(!opp.length)return base;
   const cands=staffSquadCands(base,pool);if(cands.length<2)return base;
-  /* 1차: 후보마다 K1회, 2차: 상위 TOP개에 K2회 추가. 기본 편성은 같은 점수면 유지(KEEP 가산) */
-  let sims=0;const sc=cands.map(S=>{const v=staffEval(c,foe,S,opp,AI_STAFF.K1);sims+=AI_STAFF.K1;return{S,v,n:AI_STAFF.K1}});
-  sc.sort((a,b)=>b.v/b.n-a.v/a.n);sc.slice(0,AI_STAFF.TOP).forEach(x=>{x.v+=staffEval(c,foe,x.S,opp,AI_STAFF.K2);x.n+=AI_STAFF.K2;sims+=AI_STAFF.K2});
-  const fin=sc.slice(0,AI_STAFF.TOP).map(x=>({...x,m:x.v/x.n+(x.S===base?AI_STAFF.KEEP:0)})).sort((a,b)=>b.m-a.m);const best=fin[0].S;
+  const A=AI_STAFF,r1=staffRace(c,foe,cands,opp,base,A.K1,A.TOP,A.K2);let best=r1.best,sims=r1.sims,eq="";
+  if(A.LOAD){const L=staffLoadoutCands(c,best,opp.slice(0,4));if(L.cands.length>1){const r2=staffRace(c,foe,L.cands,opp,best,A.LK1,A.LTOP,A.LK2);sims+=r2.sims;eq=L.notes.get(r2.best)||"";best=r2.best}}
   const nm=xs=>xs.map(p=>p.name).join("·");
-  _staffNote.set(c.id,"🧪 "+c.name+" 전력분석팀: 상대 예상 출전("+nm(opp.slice(0,4))+")을 상대로 후보 편성 "+cands.length+"개를 연습 시뮬레이션 "+sims+"회 — "+(best===base?"기본 편성 유지":"출전 "+nm(best.slice(0,4))+" 채택")+" (선봉 "+nm(best.slice(0,2))+")");
+  _staffNote.set(c.id,"🧪 "+c.name+" 전력분석팀: 상대 예상 출전("+nm(opp.slice(0,4))+")을 상대로 후보 편성 "+cands.length+"개를 연습 시뮬레이션 "+sims+"회 — "+(best.every((p,i)=>base[i]&&p.id===base[i].id)?"기본 편성 유지":"출전 "+nm(best.slice(0,4))+" 채택")+" (선봉 "+nm(best.slice(0,2))+")"+(eq?" · 장비 조정: "+eq:""));
   return best}catch(e){return base}}
 function pickSquad(c,foe){if(_staffForce&&c&&_staffForce.has(c.id))return[..._staffForce.get(c.id)];if(!_staffSim&&foe&&!c.full&&isAiStaffClub(c))return staffSquad(c,foe);return pickSquadOrig(c,foe)}
 function pickSquadOrig(c,foe){
@@ -10519,7 +10546,7 @@ function prsPanel(club){
  <p class="muted"><small>코치마다 <b>성향</b>(공격형·수비형·전략형·실험형·균형형)과 <b>능력치 5개</b>가 있고, 시즌마다 성과를 평가해 경험치를 쌓아 레벨이 오르면 능력치가 자랍니다. 이 값들은 앞 단계 AI(선수단 선택·아이템 배분·경기 중 전술·학습)가 판단하는 <b>입력의 크기를 조금씩</b> 바꿉니다(선수단 점수 ±6%, 아이템 점수 ±6점 등으로 제한). 능력치가 높다고 승리가 정해지지는 않습니다. 성과가 좋았던 행동은 <b>구단 문화</b>로 쌓여 코치가 바뀌어도 이어집니다.</small></p>
  <div class="actions" style="gap:6px;margin:6px 0"><button class="${on?"primary":""}" onclick="prsToggle()">${on?"개성·성장 사용 중 — 누르면 끔":"개성·성장 꺼짐(0.66.2 판단) — 누르면 켬"}</button></div>`;
  const clubsT=state.clubs.filter(c=>c.players.length>=ROSTER_MIN).map(c=>{const S=PRS.summary(c),R=S.R;
-  return`<tr${club&&c.id===club.id?' style="background:rgba(255,255,255,.06)"':""}><td>${esc(c.name)}</td><td>${esc(coachOf(c))}${isAiStaffClub(c)?' <span title="전력분석팀: 경기 전 연습 시뮬레이션으로 출전 편성을 정한다(능력치 보정 없음)">🧪</span>':""}</td><td>${S.style.n}</td><td>Lv.${R.lv}</td><td>${R.ab.map(x=>Math.round(x)).join(" · ")}</td><td>${fmt(S.v.a,2)} / ${fmt(S.v.s,2)} / ${fmt(S.v.x,2)}</td></tr>`}).join("");
+  return`<tr${club&&c.id===club.id?' style="background:rgba(255,255,255,.06)"':""}><td>${esc(c.name)}</td><td>${esc(coachOf(c))}${isAiStaffClub(c)?' <span title="전력분석팀: 경기 전 연습 시뮬레이션으로 출전 편성과 도구·기술을 정한다(능력치 보정 없음)">🧪</span>':""}</td><td>${S.style.n}</td><td>Lv.${R.lv}</td><td>${R.ab.map(x=>Math.round(x)).join(" · ")}</td><td>${fmt(S.v.a,2)} / ${fmt(S.v.s,2)} / ${fmt(S.v.x,2)}</td></tr>`}).join("");
  const lg=`<p class="gold">구단별 전략 색깔 <small class="muted">(성향 벡터: 공격성(+공격/−수비) / 전략성 / 실험성 · 코치 성향 + 구단 문화)</small></p><table><thead><tr><th>구단</th><th>코치</th><th>성향</th><th>레벨</th><th>분석 · 아이템 · 전술 · 적응 · 육성</th><th>공격성 / 전략성 / 실험성</th></tr></thead><tbody>${clubsT}</tbody></table>`;
  if(!club)return head+lg+'<p class="muted">구단을 선택하면 코치의 상세 기록을 볼 수 있습니다.</p>';
  const S=PRS.summary(club),R=S.R,P0=(typeof profFor==="function"&&profFor(club.generation,coachOf(club)))||null;
