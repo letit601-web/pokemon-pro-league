@@ -1,7 +1,7 @@
 {
   "name": "pokemon-pro-league",
   "private": true,
-  "version": "0.67.218",
+  "version": "0.67.219",
   "scripts": {
     "test": "node --test",
     "validate": "node scripts/validate.mjs"
