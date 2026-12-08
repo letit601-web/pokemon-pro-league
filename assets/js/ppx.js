@@ -856,6 +856,9 @@ function canTry(env,u,m,foes){
     if(!md||!md.hooks||typeof md.hooks.onTryMove!=="function")return true;
     begin(env);const E=env._px;
     const sFlow=E.flow,sCur=E.curMove,sLen=LOG.length;
+    /* 0.67.218: 사전 점검이 onTryMove의 부작용(보호기 연속 사용 카운트 stall_streak/stall_turn 등)을 남기지 않도록 사용자의 extra를 되돌린다.
+       종전에는 AI 점검이 같은 턴에 카운트를 먼저 써 버려, 실제 사용 때는 늘 '연속 아님'으로 판정되어 스레드트랩·블로킹·화염의수호가 연속으로 100% 성공했다. */
+    const sEx=u._px?Object.assign({},u._px.extra):null;
     let failed=false;
     try{
       E.curMove=mv;E.flow={failed:false,redirect:null,mv};
@@ -863,7 +866,7 @@ function canTry(env,u,m,foes){
       const tr=resolveTargets(u,mv,m,foes,ally);
       const r=call(md.hooks.onTryMove,u,{move:mv,target:tr.list[0]},{},"move:"+m.n);
       failed=(r===false||E.flow.failed);
-    }finally{E.flow=sFlow;E.curMove=sCur;if(LOG.length>sLen)LOG.length=sLen}
+    }finally{E.flow=sFlow;E.curMove=sCur;if(LOG.length>sLen)LOG.length=sLen;if(sEx&&u._px)u._px.extra=sEx}
     return !failed;
   }catch(e){return true}
 }
