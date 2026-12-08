@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+/* 0.67.220: AI 코치진 전력분석팀 — 통산 승률 최하위 구단 배속, 연습 시뮬레이션 편성(기록·능력치 불변), 경기 로그. */
+
+const root = process.cwd();
+let seed = 7;
+const seededMath = Object.create(Math);
+seededMath.random = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+const element = () => ({
+  innerHTML: '', textContent: '', hidden: false, style: {}, value: {}, dataset: {},
+  classList: { add() {}, remove() {}, toggle() {} },
+  addEventListener() {}, appendChild() {}, remove() {}, select() {}, click() {},
+});
+const document = {
+  getElementById: element, querySelectorAll: () => [], querySelector: () => null,
+  addEventListener() {}, createElement: element,
+  body: { appendChild() {}, removeChild() {} },
+};
+const context = vm.createContext({
+  console, Math: seededMath, Date, setTimeout() {}, clearTimeout() {},
+  performance: { now: () => 0 },
+  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  alert() {}, confirm: () => true, navigator: {}, Blob, URL, structuredClone,
+  document, window: { scrollY: 0, scrollTo() {}, addEventListener() {}, matchMedia: () => ({ matches: false }) },
+});
+for (const file of [
+  'effect-db.js', 'pokemon-weights.js', 'ppx.js', 'security-helpers.js',
+  'move-info.js', 'battle-log.js', 'battle-ai.js', 'official-env-learnsets.js',
+  'battle-damage.js', 'official-meta.js',
+]) {
+  vm.runInContext(fs.readFileSync(path.join(root, 'assets/js', file), 'utf8'), context, { filename: file });
+}
+const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
+const boot = 'PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();';
+assert.ok(app.includes(boot), 'test harness must intercept browser bootstrap');
+vm.runInContext(app.replace(boot,
+  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},getState(){return state},makePlayer,toSpec,evolvePlayer,ensureAbility,coachBrief,battle,DEX,basePool,ensureAiStaff,staffWinRates,isAiStaffClub,staffSquad,staffSquadCands,pickSquad,initLeagueProgress,AI_STAFF};'),
+context, { filename: 'app.js' });
+const E = context.__PPL_TEST__;
+
+function standings(rates) {
+  /* rates: {clubId: [w,d,l]} */
+  return Object.entries(rates).map(([id, [w, d, l]]) => ({ id, name: id, w, d, l, pts: w * 3 + d, diff: (w - l) * 10 }));
+}
+function league(seedValue) {
+  seed = seedValue;
+  const st = E.starterState();
+  E.setState(st);
+  for (const c of st.clubs) {
+    const pool = E.basePool(c.generation, []).filter(o => !o.leg), specs = [];
+    while (specs.length < 6 && pool.length) specs.push(E.toSpec(pool.splice(Math.floor(seededMath.random() * pool.length), 1)[0], c.generation));
+    c.players = specs.map(sp => { const p = E.makePlayer(sp, c, 50); let g = 0; while (g++ < 4 && E.evolvePlayer(p, 1)) {} E.ensureAbility(p); return p; });
+  }
+  for (const c of st.clubs) E.coachBrief(c, 1);
+  return st;
+}
+
+test('전력분석팀: 모든 구단이 최소 경기 수를 채우기 전에는 배속하지 않는다', () => {
+  const st = E.starterState();
+  E.setState(st);
+  assert.equal(E.ensureAiStaff(), null);
+  const r = {};
+  st.clubs.forEach((c, i) => { r[c.id] = i === 0 ? [1, 0, 3] : [2, 0, 2]; });
+  st.leagueProgress = { season: st.season, standings: standings(r) };
+  assert.equal(E.ensureAiStaff(), null, '4경기씩으로는 아직 이르다');
+  assert.equal(st.aiStaff, undefined);
+});
+
+test('전력분석팀: 지난 시즌들과 진행 중 시즌을 합친 통산 승률 최하위 구단에 배속되고, 이후 순위가 바뀌어도 남는다', () => {
+  const st = E.starterState();
+  E.setState(st);
+  st.season = 3;
+  const ids = st.clubs.map(c => c.id);
+  const s1 = {}, s2 = {}, cur = {};
+  ids.forEach(id => { s1[id] = [8, 0, 8]; s2[id] = [8, 0, 8]; cur[id] = [2, 0, 2]; });
+  s1.hoenn = [4, 0, 12]; s2.hoenn = [9, 1, 6];   /* 통산 13승 1무 18패 + 진행 중 */
+  s1.kanto = [5, 2, 9]; s2.kanto = [5, 0, 11];   /* 통산 10승 2무 20패 → 최하위 */
+  cur.kanto = [3, 0, 1]; cur.hoenn = [1, 0, 3];  /* kanto 13승 2무 21패(.389) vs hoenn 14승 1무 21패(.403) */
+  st.completed = [
+    { season: 1, format: 'league', standings: standings(s1) },
+    { season: 2, format: 'league', standings: standings(s2) },
+    { season: 2, format: 'allstar' },
+  ];
+  st.leagueProgress = { season: 3, standings: standings(cur) };
+  const R = E.staffWinRates();
+  assert.equal(R.kanto.g, 36);
+  assert.equal(R.hoenn.s, 14.5);
+  const a = E.ensureAiStaff();
+  assert.equal(a.clubId, 'kanto');
+  assert.ok(st.events.some(e => e.type === 'staff' && e.clubIds.includes('kanto')), '배속 사건이 기록된다');
+  assert.ok(E.isAiStaffClub(st.clubs.find(c => c.id === 'kanto')));
+  assert.ok(!E.isAiStaffClub(st.clubs.find(c => c.id === 'hoenn')));
+  /* kanto가 반등해 다른 구단이 최하위가 되어도 분석팀은 kanto에 남는다 */
+  st.leagueProgress.standings = standings({ ...cur, kanto: [30, 0, 0], hoenn: [0, 0, 30] });
+  assert.equal(E.ensureAiStaff().clubId, 'kanto');
+  assert.equal(st.events.filter(e => e.type === 'staff').length, 1);
+});
+
+test('전력분석팀: 완료된 시즌이 진행 기록으로 남아 있어도 이중 집계하지 않는다', () => {
+  const st = E.starterState();
+  E.setState(st);
+  st.season = 1;
+  const r = {};
+  st.clubs.forEach(c => { r[c.id] = [8, 0, 8]; });
+  st.completed = [{ season: 1, format: 'league', standings: standings(r) }];
+  st.leagueProgress = { season: 1, standings: standings(r) };
+  assert.equal(E.staffWinRates().kanto.g, 16);
+});
+
+test('전력분석팀: 연습 시뮬레이션은 기록·능력치를 바꾸지 않고 로스터 안의 4마리 편성을 고른다', () => {
+  const st = league(4242);
+  const me = st.clubs.find(c => c.id === 'hoenn'), foe = st.clubs.find(c => c.id === 'kanto');
+  assert.equal(me.players.length, 6);
+  const snap = () => JSON.stringify(st.clubs.map(c => c.players.map(p => [p.id, p.apps, p.damage, p.kos, p.wins, p.analytics || null, p.stats, p.level, p.item || null, p.moves])));
+  const before = snap(), mb = JSON.stringify(st.moveBook || null);
+  const cands = E.staffSquadCands(me.players.slice(0, 4), me.players);
+  assert.equal(cands.length, 1 + 2 * 4 + 5, '기본 + 대기 2명×4칸 + 다른 선봉 5조합');
+  const sq = E.staffSquad(me, foe);
+  assert.equal(sq.length, 4);
+  assert.equal(new Set(sq.map(p => p.id)).size, 4);
+  assert.ok(sq.every(p => me.players.includes(p)));
+  assert.equal(snap(), before, '연습 경기는 출전·피해·KO·분석 기록과 능력치를 바꾸지 않는다');
+  assert.equal(JSON.stringify(st.moveBook || null), mb, '리그 기술 기록도 남기지 않는다');
+});
+
+test('전력분석팀: 배속 구단의 실제 경기에만 분석 메모가 남고, 출전 선수 능력치는 원래 그대로다', () => {
+  const st = league(777);
+  const me = st.clubs.find(c => c.id === 'hoenn'), foe = st.clubs.find(c => c.id === 'johto');
+  const m0 = E.battle(foe, me);
+  assert.ok(!m0.log.some(l => l.includes('전력분석팀')), '배속 전에는 메모가 없다');
+  st.aiStaff = { clubId: 'hoenn', season: 1, rate: .3, games: 16 };
+  const m = E.battle(foe, me);
+  const note = m.log.find(l => l.includes('전력분석팀'));
+  assert.ok(note && note.includes(me.name), note);
+  assert.ok(/연습 시뮬레이션 \d+회/.test(note), note);
+  assert.equal(m.log.filter(l => l.includes('전력분석팀')).length, 1);
+  assert.equal(m.squadBIds.length, 4);
+  assert.ok(m.squadBIds.every(id => me.players.some(p => p.id === id)));
+  assert.ok(!m.log.some(l => l.includes(foe.name + ' 전력분석팀')), '상대 구단에는 분석팀이 없다');
+  /* 실제 경기 기록은 정상적으로 남는다 */
+  assert.ok(me.players.some(p => p.apps > 0));
+});
