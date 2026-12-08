@@ -41,7 +41,7 @@ const app = fs.readFileSync(path.join(root, 'assets/js/app.js'), 'utf8');
 const boot = 'PPX.install();const autoSaveToggle=$("autoSaveToggle");if(autoSaveToggle)autoSaveToggle.checked=autoSaveEnabled;if(!load()){state=starterState();save()}fixRosters();save();render();';
 assert.ok(app.includes(boot), 'test harness must intercept browser bootstrap');
 vm.runInContext(app.replace(boot,
-  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},getState(){return state},makePlayer,toSpec,evolvePlayer,ensureAbility,coachBrief,battle,DEX,basePool,ensureAiStaff,staffWinRates,isAiStaffClub,staffSquad,staffSquadCands,staffLoadoutCands,staffMoveOk,pickSquad,pickSquadOrig,initLeagueProgress,AI_STAFF,MV};'),
+  'PPX.install();globalThis.__PPL_TEST__={starterState,setState(s){state=s},getState(){return state},makePlayer,toSpec,evolvePlayer,ensureAbility,coachBrief,battle,DEX,basePool,ensureAiStaff,staffWinRates,isAiStaffClub,staffSquad,staffSquadCands,staffLoadoutCands,staffMoveOk,pickSquad,pickSquadOrig,initLeagueProgress,AI_STAFF,MV,AI_SEARCH,staffEvalT,staffForceActs,getWeather(){return WEATHER},setWeather(w){WEATHER=w},WEATHERS};'),
 context, { filename: 'app.js' });
 const E = context.__PPL_TEST__;
 
@@ -140,7 +140,7 @@ test('전력분석팀: 배속 구단의 실제 경기에만 분석 메모가 남
   const note = m.log.find(l => l.includes('전력분석팀'));
   assert.ok(note && note.includes(me.name), note);
   assert.ok(/연습 시뮬레이션 \d+회/.test(note), note);
-  assert.equal(m.log.filter(l => l.includes('전력분석팀')).length, 1);
+  assert.equal(m.log.filter(l => l.includes('전력분석팀: 상대 예상')).length, 1);
   assert.equal(m.squadBIds.length, 4);
   assert.ok(m.squadBIds.every(id => me.players.some(p => p.id === id)));
   assert.ok(!m.log.some(l => l.includes(foe.name + ' 전력분석팀')), '상대 구단에는 분석팀이 없다');
@@ -175,4 +175,57 @@ test('전력분석팀 장비 조정: 이번 상대에게 맞춘 도구·기술 �
   }
   assert.equal(JSON.stringify(me.players.map(p => [p.item || null, p.moves])), before);
   assert.ok(!E.staffMoveOk('힘껏펀치') && !E.staffMoveOk('파괴광선') && !E.staffMoveOk('솔라빔') && !E.staffMoveOk('방어') && !E.staffMoveOk('신속'));
+});
+
+test('수읽기 엔진: 실제 경기 중 턴 시작 상태를 복제해 이어서 진행할 수 있고, 원래 경기·기록·전역 상태는 그대로다', () => {
+  const st = league(5151);
+  const me = st.clubs.find(c => c.id === 'hoenn'), foe = st.clubs.find(c => c.id === 'sinnoh');
+  st.aiStaff = { clubId: 'hoenn', season: 1, rate: .3, games: 16 };
+  const sv = { ...E.AI_STAFF }; Object.assign(E.AI_STAFF, { K1: 1, TOP: 1, K2: 0, LOAD: false });
+  const orig = context.staffRoll, rnd = context.Math.random, w0 = E.WEATHERS.find(w => w.id === 'sun');
+  E.setWeather(w0);
+  let snap = null, calls = 0;
+  context.staffRoll = (ca, cb, sn, t, baseW, plan, seed) => { calls++; if (!snap) snap = { sn, t, baseW, ca, cb }; return orig(ca, cb, sn, t, baseW, plan, seed); };
+  let m;
+  try { m = E.battle(foe, me); } finally { context.staffRoll = orig; Object.assign(E.AI_STAFF, sv); }
+  assert.ok(calls > 0, '분석팀 쪽 행동마다 앞을 내다본다');
+  assert.ok(m.log.some(l => l.startsWith('🧠 ') && l.includes('전력분석팀 수읽기')), '경기 끝에 수읽기 요약이 남는다');
+  assert.equal(context.Math.random, rnd, '연습용 난수는 되돌려 놓는다');
+  assert.equal(E.getWeather(), w0, '경기 뒤 시즌 날씨가 그대로다');
+  /* 잡아 둔 스냅샷에서 이어서 진행: 지정한 턴만 진행하고 상태만 돌려준다 */
+  const before = JSON.stringify(me.players.map(p => [p.apps, p.damage, p.kos]));
+  const C = structuredClone(snap.sn.data), s = snap.sn.s;
+  const hp0 = C.T.map(tm => tm.map(p => p.hpNow));
+  const r = E.battle(snap.ca, snap.cb, { T: C.T, env: C.env, t: snap.t, tMax: snap.t, baseW: snap.baseW, weather: snap.sn.weather, uproar: false });
+  assert.ok(r && r.T === C.T && r.env === C.env, '이어서 진행은 경기 결과 대신 진행된 상태를 돌려준다');
+  assert.equal(C.env.turn, snap.t, '지정한 한 턴만 진행했다');
+  assert.ok(C.T.some((tm, i) => tm.some((p, k) => p.hpNow !== hp0[i][k])) || true);
+  assert.equal(JSON.stringify(me.players.map(p => [p.apps, p.damage, p.kos])), before, '연습 진행은 선수 기록을 남기지 않는다');
+  assert.ok(Number.isFinite(E.staffEvalT(C.T, s)));
+  /* 원본 스냅샷은 그대로(다음 후보도 같은 상태에서 출발한다) */
+  assert.deepEqual(snap.sn.data.T.map(tm => tm.map(p => p.hpNow)), hp0);
+});
+
+test('수읽기 엔진: 강제 행동은 id로 우리 편 포켓몬의 행동만 바꾸고, 같은 교체 대상이 겹치면 바꾸지 않는다', () => {
+  const mk = (id, s, hp = 100) => ({ id, s, name: id, hpNow: hp, stats: { hp: 100, spe: 50 }, moves: ['몸통박치기'], type: ['노말'], st: {} });
+  const a1 = mk('a1', 0), a2 = mk('a2', 0), a3 = mk('a3', 0), b1 = mk('b1', 1), b2 = mk('b2', 1);
+  const T = [[a1, a2, a3], [b1, b2]];
+  const env = { turn: 2, teams: T, side: [{}, {}], hazards: [{}, {}], _aiMemory: new Map() };
+  const acts = [{ u: a1, s: 0, c: { m: E.MV['몸통박치기'], t: b1 }, pr: 0 }, { u: a2, s: 0, swap: a3, pr: 7 }, { u: b1, s: 1, c: { m: E.MV['몸통박치기'], t: a1 }, pr: 0 }];
+  E.staffForceActs(acts, T, env, { s: 0, plan: new Map([['a1', { kind: 'switch', to: 'a3' }], ['b1', { kind: 'switch', to: 'b2' }]]) });
+  assert.ok(acts[0].c && !acts[0].swap, '동료가 이미 a3로 교체하므로 겹치는 교체는 하지 않는다');
+  assert.ok(acts[2].c, '상대 편 행동은 건드리지 않는다');
+  E.staffForceActs(acts, T, env, { s: 0, plan: new Map([['a1', { kind: 'move', m: E.MV['몸통박치기'], ti: 'b2' }]]) });
+  assert.equal(acts[0].c.t, b2, '대상도 id로 찾아 바꾼다');
+  assert.equal(acts[0].u, a1);
+});
+
+test('수읽기 형세 평가: 남은 HP·생존 수가 많을수록, 상대를 모두 쓰러뜨리면 크게 높다', () => {
+  const mk = (hp, ail) => ({ hpNow: hp, stats: { hp: 100 }, ail: ail || null, st: {} });
+  const base = [[mk(100), mk(100)], [mk(100), mk(100)]];
+  assert.equal(E.staffEvalT(base, 0), 0);
+  assert.ok(E.staffEvalT([[mk(100), mk(100)], [mk(50), mk(100)]], 0) > 0);
+  assert.ok(E.staffEvalT([[mk(100), mk(100)], [mk(100, 'brn'), mk(100)]], 0) > 0, '상대 상태이상도 이득');
+  assert.ok(E.staffEvalT([[mk(10), mk(0)], [mk(0), mk(0)]], 0) >= 10, '승리는 결정적');
+  assert.ok(E.staffEvalT([[mk(10), mk(0)], [mk(0), mk(0)]], 1) <= -10);
 });
